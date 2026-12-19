@@ -1,0 +1,210 @@
+"""Sample the verified offline desktop and its own WebView2 children on synthetic files."""
+
+import argparse
+import ctypes
+from ctypes import wintypes
+import json
+import os
+from pathlib import Path
+from statistics import median
+import subprocess
+import tempfile
+from time import perf_counter, sleep
+
+from . import package_windows as packaging, smoke_windows, verify_windows
+
+
+def index_complete(path, expected):
+    try:
+        cache = json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, PermissionError, json.JSONDecodeError):
+        return False
+    return (isinstance(cache, dict) and len(cache) == expected > 0 and
+            all(isinstance(row, dict) and row.get("events_checked") is True for row in cache.values()))
+
+
+class AppWindow:
+    def __init__(self, process):
+        self.process = process
+        self.api = ctypes.WinDLL("user32", use_last_error=True)
+        self.callback = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        self.api.EnumWindows.argtypes = [self.callback, wintypes.LPARAM]
+        self.api.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+        self.api.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+        self.api.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+        self.api.IsWindowVisible.argtypes = [wintypes.HWND]
+        self.api.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+        self.handle = None
+
+    def owned(self, handle):
+        owner = wintypes.DWORD()
+        self.api.GetWindowThreadProcessId(handle, ctypes.byref(owner))
+        if self.process.poll() is not None or owner.value != self.process.pid:
+            return False
+        title = ctypes.create_unicode_buffer(128)
+        self.api.GetWindowTextW(handle, title, len(title))
+        return title.value == "Liang SC Manager"
+
+    def hide(self):
+        @self.callback
+        def locate(handle, unused):
+            if self.owned(handle):
+                self.handle = handle
+                return False
+            return True
+
+        if not self.handle:
+            self.api.EnumWindows(locate, 0)
+        if not self.handle or not self.owned(self.handle):
+            return False
+        if self.api.IsWindowVisible(self.handle):
+            self.api.ShowWindow(self.handle, 0)
+        return not self.api.IsWindowVisible(self.handle)
+
+    def close(self):
+        if not self.handle or not self.owned(self.handle):
+            raise RuntimeError("Cannot identify the test desktop's own top-level window.")
+        if not self.api.PostMessageW(self.handle, 0x0010, 0, 0):
+            raise ctypes.WinError(ctypes.get_last_error())
+
+
+class Tree:
+    def __init__(self, process):
+        import psutil
+        self.psutil = psutil
+        self.root = psutil.Process(process.pid)
+        self.observed = set()
+        self.cpu = {}
+
+    def sample(self):
+        processes = [self.root, *self.root.children(recursive=True)]
+        self.observed.update(processes)
+        totals = dict(processes=0, webview=0, private_resident=0, private_commit=0,
+                      working_set=0, handles=0, threads=0)
+        for process in processes:
+            try:
+                with process.oneshot():
+                    name = process.name().lower()
+                    memory = process.memory_full_info()
+                    handles = process.num_handles()
+                    threads = process.num_threads()
+                    times = process.cpu_times()
+            except self.psutil.NoSuchProcess:
+                if process == self.root:
+                    raise RuntimeError("Desktop exited while sampling.")
+                continue
+            self.cpu[process] = times.user + times.system
+            totals["processes"] += 1
+            totals["webview"] += int(name == "msedgewebview2.exe")
+            totals["private_resident"] += memory.uss
+            totals["private_commit"] += memory.private
+            totals["working_set"] += memory.wset
+            totals["handles"] += handles
+            totals["threads"] += threads
+        return {**totals, "cpu_seconds": sum(self.cpu.values()), "time": perf_counter()}
+
+    def wait_closed(self, process, window):
+        self.observed.update(self.root.children(recursive=True))
+        start = perf_counter()
+        window.close()
+        if process.wait(timeout=15) != 0:
+            raise RuntimeError("Desktop did not exit normally.")
+        elapsed = perf_counter() - start
+        while any(child.is_running() for child in self.observed if child != self.root):
+            if perf_counter() - start > 15:
+                raise RuntimeError("An observed WebView2 helper remained running.")
+            sleep(0.01)
+        return {"main_ms": round(elapsed * 1000), "observed_tree_ms": round((perf_counter() - start) * 1000)}
+
+
+def summarize(samples, processors):
+    if len(samples) < 2 or min(sample["webview"] for sample in samples) < 1:
+        raise ValueError("An idle interval with live WebView2 children is required.")
+    first, last = samples[0], samples[-1]
+    duration = last["time"] - first["time"]
+    cpu = last["cpu_seconds"] - first["cpu_seconds"]
+    if duration <= 0 or cpu < 0 or processors < 1:
+        raise ValueError("Invalid resource counters.")
+    output = {"seconds": round(duration, 3), "intervals": len(samples) - 1,
+              "cpu_one_core_pct": round(100 * cpu / duration, 4),
+              "cpu_machine_pct": round(100 * cpu / duration / processors, 4)}
+    for field in first.keys() - {"time", "cpu_seconds"}:
+        values = [sample[field] for sample in samples]
+        output[field] = dict(first=values[0], median=median(values), last=values[-1], peak=max(values))
+    return output
+
+
+def measure(directory, settle, seconds):
+    documents = directory / "临时资料 SC2"
+    smoke_windows.fixture(documents)
+    original = smoke_windows.snapshot(documents)
+    expected = sum(path.suffix.lower() == ".sc2replay" for path in original)
+    data = directory / "LiangSCManager" / "Native"
+    environment = dict(os.environ, TMP=str(directory), TEMP=str(directory), LOCALAPPDATA=str(directory))
+    if any(key.upper().startswith("WEBVIEW2_") for key in environment):
+        raise RuntimeError("Use a clean environment without external WebView2 overrides.")
+    startup = subprocess.STARTUPINFO()
+    startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    startup.wShowWindow = subprocess.SW_HIDE
+    executable = packaging.DIST / packaging.EXE_NAME
+    start = perf_counter()
+    process = subprocess.Popen([executable, "--documents", documents], cwd=packaging.DIST,
+                               env=environment, startupinfo=startup, creationflags=subprocess.CREATE_NO_WINDOW)
+    try:
+        window = AppWindow(process)
+        tree = Tree(process)
+        scan = []
+        while True:
+            if process.poll() is not None or perf_counter() - start > 45:
+                raise RuntimeError("Timed out waiting for the hidden synthetic index.")
+            hidden = window.hide()
+            scan.append(tree.sample())
+            if hidden and index_complete(data / "index.json", expected):
+                break
+            sleep(0.05)
+        ready = perf_counter()
+        while perf_counter() - ready < settle:
+            sleep(min(1, max(0, settle - (perf_counter() - ready))))
+            tree.sample()
+        samples = [tree.sample()]
+        for tick in range(1, seconds + 1):
+            sleep(max(0, samples[0]["time"] + tick - perf_counter()))
+            if not window.hide():
+                raise RuntimeError("The test window was lost.")
+            samples.append(tree.sample())
+        processors = os.cpu_count() or 1
+        idle = summarize(samples, processors)
+        close = tree.wait_closed(process, window)
+    finally:
+        if process.poll() is None:
+            process.terminate()
+            process.wait(timeout=10)
+    if smoke_windows.snapshot(documents) != original:
+        raise RuntimeError("Synthetic files changed during the run.")
+    cache = sum(path.stat().st_size for path in data.rglob("*") if path.is_file())
+    return {"exe_sha256": packaging.sha256(executable), "logical_processors": processors,
+            "synthetic_replays": expected, "settle_seconds": settle, "index_ms": round((ready - start) * 1000),
+            "scan_samples": len(scan), "scan_peak": {key: max(row[key] for row in scan)
+                                                   for key in ("private_resident", "private_commit", "working_set")},
+            "idle": idle, "close": close, "storage_bytes_after_close": cache}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--quick", action="store_true", help="Two seconds each for setup validation, not a benchmark")
+    options = parser.parse_args()
+    verify_windows.check_manifest()
+    if packaging.channel_settings():
+        raise SystemExit("This test requires an offline build.")
+    import psutil
+    if not hasattr(psutil.Process(), "num_handles"):
+        raise SystemExit("Requires Windows psutil.")
+    duration = 2 if options.quick else 60
+    with tempfile.TemporaryDirectory(prefix="tree-", dir=packaging.OUT, ignore_cleanup_errors=True) as folder:
+        report = measure(Path(folder), duration, duration)
+    report["temporary_directory_removed"] = not Path(folder).exists()
+    print(json.dumps(report, indent=2, sort_keys=True))
+
+
+if __name__ == "__main__":
+    main()

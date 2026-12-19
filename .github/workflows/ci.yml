@@ -38,7 +38,7 @@ jobs:
           'RUSTUP_TOOLCHAIN=stable-x86_64-pc-windows-gnu' >> $env:GITHUB_ENV
       - run: python -m pip install cryptography==46.0.3 ruff==0.12.0 playwright==1.60.0
       - run: python -m ruff check scripts
-      - run: python -m unittest scripts.test_native_release -v
+      - run: python -m unittest scripts.test_native_release scripts.test_measure_resources -v
       - run: npm ci --prefix web --no-audit --no-fund
       - name: Build native desktop, portable ZIP and per-user MSI
         run: python -X utf8 scripts/package_windows.py --installer

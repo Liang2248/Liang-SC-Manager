@@ -53,6 +53,8 @@ cargo test --release --locked --manifest-path native/Cargo.toml
 
 打包脚本重映射工作区、用户主目录和 Cargo 缓存路径，并检查 EXE 未含本机构建目录。桌面自检使用本次 EXE 与临时双账号样本，校验游戏样本文件未改变。指定 `--documents` 时只对获准的资料目录做只读扫描。界面用例需要安装标准路径下的 Microsoft Edge；Playwright 使用独立无头实例、合成数据和离线页面，不连接用户的浏览器。自检和界面测试都不会调用游戏或安装器。可选执行 `python -X utf8 -m scripts.measure_windows` 重复测量合成启动和虚拟列表，口径见[性能记录](PERFORMANCE.md)。
 
+可选进程树测量：在 Windows x64 的开发 Python 环境安装 `psutil==7.0.0`，运行 `python -X utf8 -m scripts.measure_resources`。仅对验包通过的离线版运行，使用合成资料和临时应用目录；`--quick` 只检查采样流程，不替代完整的 60 秒静置和 60 秒采样。`temporary_directory_removed` 为假表示系统仍可能占用临时文件，不要强制停止系统服务。开发依赖不打入发行包。
+
 ## 更新与独立发布
 
 1. 默认构建不设置 `LIANG_UPDATE_REPOSITORY`、`LIANG_UPDATE_PUBLIC_KEY_B64`，保持离线。授权的发布环境同时提供 `owner/repository` 和 Ed25519 原始 32 字节公钥的标准 Base64，构建、验包和签发时使用同一配置。详细的请求、确认和验签规则见 [原生更新组件](UPDATE-V2.md)。
