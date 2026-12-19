@@ -4,6 +4,13 @@
            Manufacturer="Liang SC Manager contributors" UpgradeCode="17F37B4E-0CCF-49F2-A657-825634ABB2B3">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited" />
     <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version is already installed." />
+    <Property Id="WEBVIEW2_MACHINE">
+      <RegistrySearch Id="WebViewMachine" Root="HKLM" Key="SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" Name="pv" Type="raw" Win64="no" />
+    </Property>
+    <Property Id="WEBVIEW2_USER">
+      <RegistrySearch Id="WebViewUser" Root="HKCU" Key="SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}" Name="pv" Type="raw" Win64="no" />
+    </Property>
+    <Condition Message="Microsoft Edge WebView2 Runtime is required. Install the Evergreen Standalone Installer (x64) from https://developer.microsoft.com/microsoft-edge/webview2/ before running setup again."><![CDATA[Installed OR (WEBVIEW2_MACHINE AND WEBVIEW2_MACHINE <> "0.0.0.0") OR (WEBVIEW2_USER AND WEBVIEW2_USER <> "0.0.0.0")]]></Condition>
     <MediaTemplate EmbedCab="yes" />
     <Directory Id="TARGETDIR" Name="SourceDir">
       <Directory Id="LocalAppDataFolder">

@@ -17,6 +17,14 @@ pub fn label(data: &Value, key: &str) -> String {
 pub fn digest(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
+pub(crate) fn entry_id(path: &Path) -> String {
+    digest(
+        path.to_string_lossy()
+            .replace('/', "\\")
+            .to_lowercase()
+            .as_bytes(),
+    )
+}
 pub fn read_small(path: &Path, limit: u64) -> Answer<Vec<u8>> {
     files::local(path, false)?;
     let file = fs::File::open(path).map_err(|_| "无法打开文件，请检查权限并重新扫描。")?;
@@ -293,7 +301,7 @@ impl Library {
                 } else {
                     "地图进度"
                 };
-                let id = digest(path.to_string_lossy().to_lowercase().as_bytes());
+                let id = entry_id(&path);
                 self.entries.insert(
                     id.clone(),
                     Entry {

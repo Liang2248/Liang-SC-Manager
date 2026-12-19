@@ -32,11 +32,11 @@ type Snapshot = {
 }
 type Candidate = { source: Entry; count: number; map: string }
 type Row = { item: Entry; title: string; role: string; date: string; subtitle: string; terms: string; status: string;
-  candidates: Candidate[]; ambiguous: number; mark?: Mark; confirmed?: Link; alias?: string }
+  candidates: Candidate[]; ambiguous: number; mark?: Mark; confirmed?: Link; linkedSource?: Entry; alias?: string }
 type Operation = 'rename' | 'move' | 'archive' | 'export' | 'backup' | 'play'
 type Modal = { type: 'files'; action: Operation; rows: Row[] } | { type: 'name' | 'note' | 'link'; row: Row }
 type Jump = { scope: string; page: Page; id: string; source?: string; wholeRole?: boolean }
-type Indices = { roles: Map<string, string>; choices: Map<string, Map<string, Candidate>>; count: Map<string, number> }
+type Indices = { roles: Map<string, string>; replays: Map<string, Entry>; choices: Map<string, Map<string, Candidate>>; count: Map<string, number> }
 type Filters = { kind: string; race: string; span: string; sort: string }
 const defaults: Filters = { kind: '', race: '', span: '', sort: '' }
 const actions: Record<Operation, string> = {
@@ -54,10 +54,11 @@ let nextJump: Jump | undefined
 const stem = (name: string) => name.replace(/\.SC2(?:Replay|Bank|Save)$/i, '')
 const fold = (text: string) => text.trim().toLowerCase()
 const titleOf = (record: Entry) => record.summary?.map?.trim() || stem(record.name)
-const keyOf = (record: Entry, name = record.name) => [record.account, record.profile, fold(stem(name))].join('\u0000')
+const keyOf = (record: Entry, name = record.name) => [record.account, record.profile, fold(name).replace(/\.sc2bank$/, '')].join('\u0000')
 const dateOf = (record: Entry) => record.summary?.date || record.date
 const sameRole = (left: Entry, right: Entry) => Boolean(left.account && left.profile && left.account === right.account && left.profile === right.profile)
-const mapSave = (entry: Entry) => Boolean(entry.account && entry.profile && entry.kind !== '游戏存档' && entry.kind !== '游戏备份')
+const canLink = (entry: Entry) => Boolean(entry.account && entry.profile && (entry.kind === '地图进度' || entry.kind === '角色进度'))
+const mapSave = (entry: Entry) => canLink(entry) && entry.kind === '地图进度'
 const matchingName = (entry: Entry, source: Entry) => sameRole(entry, source) && mapSave(entry) && (source.summary?.banks ?? []).some(name => keyOf(source, name) === keyOf(entry))
 const cause = (error: unknown) => error instanceof Error ? error.message : String(error)
 function bytes(value: number) {
@@ -96,14 +97,20 @@ function catalog(data: Snapshot, replays: Entry[], saves: Entry[]): Indices {
       choices.set(key, list)
     }
   }
-  return { roles, choices, count }
+  return { roles, choices, count, replays: new Map(replays.map(entry => [entry.id, entry])) }
 }
-function rowInfo(item: Entry, isReplay: boolean, prefs: Snapshot['prefs'], index: Indices): Row {
+function rowInfo(item: Entry, isReplay: boolean, prefs: Snapshot['prefs'], index: Indices, origin?: Entry): Row {
   const role = index.roles.get(item.account + '/' + item.profile) || (item.account ? '当前角色' : '本机共享')
   const mark = isReplay ? prefs.marks?.[item.id] : undefined
   const summary = item.summary
   const players = summary?.players || []
-  const confirmed = prefs.links?.[item.id]
+  const confirmed = canLink(item) ? prefs.links?.[item.id] : undefined
+  const source = confirmed?.replayId ? index.replays.get(confirmed.replayId) : undefined
+  let linkedSource: Entry | undefined
+  if (confirmed?.map && source && sameRole(item, source)) {
+    const currentMap = source.summary?.map
+    if (!currentMap || fold(currentMap) === fold(confirmed.map)) linkedSource = source
+  }
   const alias = prefs.saveNames?.[item.id]
   const canMatch = !isReplay && mapSave(item)
   const key = canMatch ? keyOf(item) : ''
@@ -112,20 +119,24 @@ function rowInfo(item: Entry, isReplay: boolean, prefs: Snapshot['prefs'], index
   const namedMap = confirmed?.map || (candidates.length === 1 ? candidates[0].map : '')
   const title = isReplay ? titleOf(item) : alias || namedMap || stem(item.name).replace(/([a-z])([A-Z])/g, '$1 $2')
   const date = dateOf(item)
-  const status = isReplay ? summary?.error ? '读取失败' : !summary ? '待解析' : item.kind :
-    !canMatch ? item.kind : confirmed?.map ? '已确认' : candidates.length > 1 ? candidates.length + ' 张待核对' :
-      candidates.length === 1 ? '待核对' : ambiguous > 1 ? '同名进度' : item.kind
+  let status = item.kind
+  if (isReplay) status = summary?.error ? '读取失败' : !summary ? '待解析' : item.kind
+  else if (confirmed?.map) {
+    if (!linkedSource) status = '来源缺失'
+    else status = origin && origin.id !== linkedSource.id ? '待核对' : '已确认'
+  } else if (candidates.length) status = candidates.length > 1 ? candidates.length + ' 张待核对' : '待核对'
+  else if (ambiguous > 1) status = '同名进度'
   const playerNames = players.map(player => player.name).slice(0, 3).join(' · ')
   const subtitle = isReplay ? playerNames ? playerNames + (players.length > 3 ? ' 等 ' + players.length + ' 人' : '') : role :
     namedMap || alias ? stem(item.name) + ' · ' + role : role
   const terms = [title, subtitle, role, item.kind, item.name, item.date, date, status, mark?.text, confirmed?.map,
     ...candidates.map(choice => choice.map), ...players.flatMap(player => [player.name, player.clan, player.race, player.result])]
-  return { item, title, role, date, status, subtitle, candidates, ambiguous, mark, confirmed, alias, terms: fold(terms.join(' ')) }
+  return { item, title, role, date, status, subtitle, candidates, ambiguous, mark, confirmed, linkedSource, alias, terms: fold(terms.join(' ')) }
 }
 function sourceMatches(row: Row, source: Entry) {
-  if (!mapSave(row.item) || !sameRole(row.item, source)) return false
+  if (row.linkedSource?.id === source.id) return true
   const map = source.summary?.map?.trim()
-  if (row.confirmed?.map) return row.confirmed.replayId === source.id || Boolean(map && fold(row.confirmed.map) === fold(map))
+  if (row.confirmed?.map && (!map || fold(row.confirmed.map) !== fold(map))) return false
   if (map && row.confirmed?.excluded?.includes(fold(map))) return false
   return matchingName(row.item, source)
 }
@@ -199,12 +210,10 @@ function LinkMap({ row, replays, close, assign }: {row: Row; replays: Entry[]; c
   const [busy, setBusy] = useState(false)
   const [limit, setLimit] = useState(35)
   const choices = useMemo(() => {
-    const seen = new Set<string>()
     return replays.filter(item => {
       const map = item.summary?.map?.trim()
-      if (!sameRole(item, row.item) || !map || seen.has(fold(map))) return false
-      if (query && !fold([map, item.name, dateOf(item)].join(' ')).includes(fold(query))) return false
-      seen.add(fold(map)); return true
+      if (!sameRole(item, row.item) || !map) return false
+      return !query || fold([map, item.name, dateOf(item)].join(' ')).includes(fold(query))
     })
   }, [replays, query, row.item])
   const chosen = choices.find(entry => entry.id === selected)
@@ -213,11 +222,11 @@ function LinkMap({ row, replays, close, assign }: {row: Row; replays: Entry[]; c
     setBusy(true)
     try { await assign(chosen); close() } catch (reason) { setBusy(false); setError(cause(reason)) }
   }
-  return <Panel title="指定这份进度所属的地图" message={'从同一角色的录像中选择地图。仅更改管理器内的标签，不会修改「' + row.item.name + '」。'} busy={busy} close={close}>
+  return <Panel title="指定这份进度所属的地图" message={'选择同一角色的一场录像作为来源。仅更改管理器内的标签，不会修改「' + row.item.name + '」。'} busy={busy} close={close}>
     <input type="text" value={query} onChange={event => { setQuery(event.target.value); setLimit(35) }} autoFocus placeholder="搜索录像中的地图或日期" />
-    <div className="lib-review-list">{choices.slice(0, limit).map(item => <button key={item.id} className="lib-map-option" aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}>
+    <div className="lib-review-list">{choices.slice(0, limit).map(item => <button key={item.id} title={item.path} className="lib-map-option" aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}>
       <MapPin size={16} /><span><b>{titleOf(item)}</b><small>{dateOf(item)} · {item.name}</small></span>{selected === item.id && <Check size={16} />}
-    </button>)}{choices.length > limit && <button className="lib-link" onClick={() => setLimit(limit + 70)}>显示更多地图</button>}
+    </button>)}{choices.length > limit && <button className="lib-link" onClick={() => setLimit(limit + 70)}>显示更多录像</button>}
       {!choices.length && <p className="lib-quiet">未找到已解析的地图。可以先为存档起名，稍后再试。</p>}</div>
     {error && <p className="lib-error" role="alert">{error}</p>}
     <div className="lib-footer"><button className="lib-btn" onClick={close} disabled={busy}>取消</button><button className="lib-btn lib-primary" disabled={!chosen || busy} onClick={save}>确认地图</button></div>
@@ -293,7 +302,7 @@ function Results({ rows, replay, selected, focus, pick, toggle, selectAll, open,
             {!replay&&!row.confirmed?.map&&row.ambiguous>1&&<span className="lib-tag amber">同名</span>}
             {item.summary?.error&&<CircleAlert size={14} className="lib-error" aria-label="解析失败"/>}
           </span><small title={row.subtitle}>{row.subtitle}</small></div>
-          {replay?<span className="lib-value">{duration(item.summary?.duration)}</span>:<span className={'lib-value'+(row.confirmed?.map?' lib-ok':'')} title={row.status}>{row.status}</span>}
+          {replay?<span className="lib-value">{duration(item.summary?.duration)}</span>:<span className={'lib-value'+(row.status==='已确认'?' lib-ok':'')} title={row.status}>{row.status}</span>}
           <div className="lib-label lib-date"><span>{row.date.slice(0,10)}</span><small>{replay&&!item.summary?.date?'文件 ':''}{row.date.slice(11,16)}</small></div>
         </div>
       })}</div>:<div className="lib-empty"><Search size={24}/><b>没有匹配的{replay?'录像':'存档'}</b><button className="lib-link" onClick={reset}>查看当前范围的全部文件</button></div>}
@@ -306,7 +315,7 @@ function ReplayInfo({ row, matches, show, star, note, play }: {
   const info=row.item.summary
   const players=info?.players??[]
   const names=info?.banks??[]
-  const status=info?.error || info?.bank_status || (!info?.events_checked?'正在等待解析录像中的存档线索。':!names.length?'这局录像没有提供可匹配的存档名。':'此角色目录中没有找到同名进度。')
+  const status=info?.error || info?.bank_status || (!info?.events_checked?'正在等待解析录像中的存档线索。':!names.length?'这局录像没有提供可匹配的存档名。':'此角色下没有可推荐的同名地图进度。')
   return <>
     <div className="lib-flex lib-hero"><span className="lib-emblem"><Film size={22}/></span><div className="lib-label"><h2>{row.title}</h2><small>{row.item.kind} · {duration(info?.duration)}</small></div>
       <button aria-pressed={Boolean(row.mark?.star)} aria-label={row.mark?.star?'取消收藏':'收藏这局'} className={'lib-icon'+(row.mark?.star?' lib-star':'')} title={row.mark?.star?'取消收藏':'收藏这局'} onClick={star}><Star size={18} fill={row.mark?.star?'currentColor':'none'}/></button></div>
@@ -322,45 +331,60 @@ function ReplayInfo({ row, matches, show, star, note, play }: {
     </section>
     <section className="lib-block"><div className="lib-flex"><b>地图存档</b><span className="lib-fill"/>{matches.length>0&&<button className="lib-link" onClick={()=>show()}>查看 {matches.length} 份<ChevronRight size={14}/></button>}</div>
       {matches.length ? <>{matches.slice(0,3).map(match=><button className="lib-ref" key={match.item.id} onClick={()=>show(match.item.id)}>
-        <span className="lib-label"><b>{match.alias||stem(match.item.name)}</b><small>{match.confirmed?.map?'已确认':match.ambiguous>1?'同名，待核对':'候选文件'} · {match.item.date}</small></span><ChevronRight size={15}/></button>)}
-        <small>只列出同一角色下的候选或已确认的地图存档。</small></> : <small>{status}</small>}
+        <span className="lib-label"><b>{match.alias||stem(match.item.name)}</b><small>{match.linkedSource?.id===row.item.id?'已确认':match.ambiguous>1?'同名，待核对':'候选文件'} · {match.item.folder && match.item.folder+' · '}{match.item.date}</small></span><ChevronRight size={15}/></button>)}
+        {(info?.bank_status || !names.length) && <small>{status}</small>}
+        <small>候选仅依据此角色的同名地图进度，请核对文件位置。</small></> : <small>{status}</small>}
       {!matches.length&&<button className="lib-link" onClick={()=>show()}>浏览此角色的存档<ArrowUpRight size={14}/></button>}
     </section>
     <section className="lib-block"><div className="lib-flex"><b>备注</b><span className="lib-fill"/><button className="lib-link" onClick={note}><Pencil size={13}/>{row.mark?.text?'编辑备注':'添加备注'}</button></div>{row.mark?.text&&<p>{row.mark.text}</p>}</section>
   </>
 }
-function SaveInfo({ row, rename, chooseMap, confirm, exclude, clear, show, backup, source }: {
-  row: Row; rename:()=>void; chooseMap:()=>void; confirm:(candidate:Candidate)=>void; exclude:(map:string)=>void;
-  clear:(all:boolean)=>void; show:(id:string)=>void; backup:()=>void; source?:Entry
+function SaveInfo({ row, rename, chooseMap, confirm, exclude, clear, show, backup, origin }: {
+  row: Row; rename:()=>void; chooseMap:()=>void; confirm:(source:Entry)=>void; exclude:(map:string)=>void;
+  clear:(all:boolean)=>void; show:(id:string)=>void; backup:()=>void; origin?:Entry
 }) {
-  const { item, confirmed, candidates } = row
+  const { item, confirmed, candidates, linkedSource } = row
   const [limit,setLimit] = useState(4)
   const excluded=confirmed?.excluded||[]
-  const status=item.kind==='游戏存档'?'这是游戏保存的完整进度，可在游戏内读取。':item.kind==='游戏备份'?'这是游戏留下的历史副本，不参与地图推断。':!item.account?'这份进度在共享目录中，不属于某个账号。':'从同一角色的录像中查找记录过这个存档名的地图。'
+  const status: Record<string, string> = {
+    游戏存档: '这是游戏保存的完整进度，可在游戏内读取。',
+    游戏备份: '这是游戏留下的历史副本，不参与地图推断。',
+    本机共享: '这份进度在共享目录中，不属于某个账号。',
+    角色进度: '这份进度保存在角色的 Banks 根目录，仅支持手动选择地图。',
+    地图进度: '从同一角色的录像中查找记录过这个存档名的地图。',
+  }
   return <>
     <div className="lib-flex lib-hero"><span className="lib-emblem"><MapIcon size={22}/></span><div className="lib-label"><h2>{row.title}</h2><small>{item.kind} · {bytes(item.size)}</small></div>
       <button className="lib-icon" title="给存档起名" aria-label="给存档起名" onClick={rename}><Pencil size={16}/></button></div>
     <div className="lib-line"><UserRound size={14}/>{row.role}</div><div className="lib-line"><Clock3 size={14}/>修改于 {item.date}</div>
     <button className="lib-btn lib-primary lib-wide" onClick={backup}><DatabaseBackup size={16}/>备份这份存档</button>
-    <section className="lib-block"><div className="lib-flex"><b>{mapSave(item)?'属于哪张地图？':'这是什么文件？'}</b></div>
+    <section className="lib-block"><div className="lib-flex"><b>{canLink(item)?'属于哪张地图？':'这是什么文件？'}</b></div>
+      {mapSave(item) && item.folder && <small title={item.path}>存档分组 · {item.folder}</small>}
       {mapSave(item) && row.ambiguous>1 && <div className="lib-warning"><TriangleAlert size={16}/><span>此角色有 {row.ambiguous} 份同名进度，分别保存在不同目录。请核对修改时间和文件位置。</span></div>}
       {confirmed?.map ? <>
-        <div className="lib-confirmed"><CheckCircle2 size={15}/><b>已确认 · {confirmed.map}</b></div>
-        {source && <button className="lib-ref" onClick={()=>show(source.id)}><span className="lib-label"><b>查看来源录像</b><small>{dateOf(source)} · {stem(source.name)}</small></span><ChevronRight size={15}/></button>}
+        {!linkedSource ? <div className="lib-warning"><TriangleAlert size={16}/><span>「{confirmed.map}」的来源录像缺失或地图已变化。请重新选择来源录像或撤销确认。</span></div> : <>
+          {origin && linkedSource.id!==origin.id ?
+            <div className="lib-warning"><TriangleAlert size={16}/><span>本局仅匹配到同名进度。手动确认的来源是另一场录像。</span></div> :
+            <div className="lib-confirmed"><CheckCircle2 size={15}/><b>已确认 · {confirmed.map}</b></div>}
+          <button className="lib-ref" title={linkedSource.path} onClick={()=>show(linkedSource.id)}><span className="lib-label"><b>查看来源录像</b><small>{dateOf(linkedSource)} · {stem(linkedSource.name)}</small></span><ChevronRight size={15}/></button>
+        </>}
         <button className="lib-link" onClick={()=>clear(false)}><RotateCcw size={14}/>撤销这次确认</button>
       </> : <>
-        <small>{status}</small>
+        <small>{status[item.kind] || item.kind}</small>
         {mapSave(item)&&!candidates.length&&<small>暂无匹配。你可以先给这份存档起名。</small>}
         {candidates.length>1&&<small>有 {candidates.length} 张地图使用了同一存档名，需逐一核对。</small>}
-        {candidates.slice(0,limit).map(candidate=><div className="lib-candidate" key={candidate.map}>
-          <button className="lib-ref" title="查看这张地图的来源录像" onClick={()=>show(candidate.source.id)}><span className="lib-label"><b>{candidate.map}</b><small>{candidate.count} 场录像 · 最近 {dateOf(candidate.source).slice(0,10)}</small></span><ArrowUpRight size={14}/></button>
-          <div className="lib-flex"><button className="lib-link" onClick={()=>confirm(candidate)}><Check size={14}/>确认这张地图</button><span className="lib-fill"/><button className="lib-link lib-muted" onClick={()=>exclude(candidate.map)}>排除此地图</button></div>
-        </div>)}
+        {candidates.slice(0,limit).map(candidate=>{
+          const source = origin?.summary?.map && fold(origin.summary.map)===fold(candidate.map) && matchingName(item,origin) ? origin : candidate.source
+          return <div className="lib-candidate" key={candidate.map}>
+            <button className="lib-ref" title={source.path} onClick={()=>show(source.id)}><span className="lib-label"><b>{candidate.map}</b><small>{candidate.count} 场录像 · 来源 {dateOf(source)}</small><small>{source.name}</small></span><ArrowUpRight size={14}/></button>
+            <div className="lib-flex"><button className="lib-link" onClick={()=>confirm(source)}><Check size={14}/>确认这张地图</button><span className="lib-fill"/><button className="lib-link lib-muted" onClick={()=>exclude(candidate.map)}>排除此地图</button></div>
+          </div>
+        })}
         {candidates.length>limit&&<button className="lib-link" onClick={()=>setLimit(limit+10)}>查看其他候选</button>}
       </>}
-      {mapSave(item)&&<button className="lib-link" onClick={chooseMap}><Link2 size={14}/>从录像中选择地图</button>}
+      {canLink(item)&&<button className="lib-link" onClick={chooseMap}><Link2 size={14}/>{confirmed?.map?'重新选择来源录像':'从录像中选择地图'}</button>}
       {!!excluded.length && <button className="lib-link lib-muted" onClick={()=>clear(true)}>重新显示已排除的 {excluded.length} 张地图</button>}
-      {mapSave(item)&&<small>确认、排除和起名只影响本机显示。</small>}
+      {canLink(item)&&<small>标记和起名只影响本机显示。</small>}
     </section>
     <div className="lib-tip"><ShieldCheck size={15}/><small>备份后可在“备份与恢复”中选择之前的版本。</small></div>
   </>
@@ -403,9 +427,10 @@ function Workspace({ data, scope, account, profile, page, invoke, refresh, notic
     const index=catalog(snapshot,replays,saves)
     return {replays,saves,index}
   },[snapshot.replays,snapshot.saves,snapshot.accounts,snapshot.profiles,account,profile])
-  const saveRows=useMemo(()=>base.saves.map(item=>rowInfo(item,false,prefs,base.index)),[base,prefs.links,prefs.saveNames])
+  const source=base.index.replays.get(origin)
+  const clueSource=initial?.wholeRole ? undefined : source
+  const saveRows=useMemo(()=>base.saves.map(item=>rowInfo(item,false,prefs,base.index,clueSource)),[base,prefs.links,prefs.saveNames,clueSource])
   const library=useMemo(()=>replay?base.replays.map(item=>rowInfo(item,true,prefs,base.index)):saveRows,[replay,base,prefs.marks,saveRows])
-  const source=origin?base.replays.find(row=>row.id===origin):undefined
   const results=useMemo(()=>{
     const terms=fold(query).split(/\s+/).filter(Boolean)
     const records=library.filter(row=>{
@@ -486,7 +511,7 @@ function Workspace({ data, scope, account, profile, page, invoke, refresh, notic
   }
   async function assign(row:Row,source:Entry){
     const map=source.summary?.map?.trim()
-    if(!map||!sameRole(row.item,source)||!mapSave(row.item)) throw new Error('请选择同一角色下的地图录像。')
+    if(!map||!sameRole(row.item,source)||!canLink(row.item)) throw new Error('请选择同一角色下的地图录像。')
     await link(row,{map,replayId:source.id,excluded:row.confirmed?.excluded?.filter(name=>name!==fold(map))})
     notice('已标记为「'+map+'」的进度。')
   }
@@ -524,8 +549,8 @@ function Workspace({ data, scope, account, profile, page, invoke, refresh, notic
             {replay?<ReplayInfo row={focus} matches={matches} play={()=>openFiles('play',[focus])} star={()=>report(mark(focus,{star:!focus.mark?.star}))}
               note={()=>setModal({type:'note',row:focus})} show={id=>jump('saves',id||'',focus.item.id,!matches.length)}/>:
               <SaveInfo row={focus} rename={()=>setModal({type:'name',row:focus})} chooseMap={()=>setModal({type:'link',row:focus})}
-                source={base.replays.find(item=>item.id===focus.confirmed?.replayId&&sameRole(focus.item,item))}
-                confirm={candidate=>report(assign(focus,candidate.source))} exclude={map=>report(link(focus,{excluded:[...new Set([...(focus.confirmed?.excluded||[]),fold(map)])]}))}
+                origin={clueSource}
+                confirm={entry=>report(assign(focus,entry))} exclude={map=>report(link(focus,{excluded:[...new Set([...(focus.confirmed?.excluded||[]),fold(map)])]}))}
                 clear={excluded=>report(link(focus,excluded?{excluded:[]}:{map:undefined,replayId:undefined}))} show={id=>jump('replays',id)} backup={()=>openFiles('backup',[focus])}/>}
           </div>
           <div className="lib-file"><span className="lib-label"><b title={focus.item.path}>{focus.item.name}</b><small>{bytes(focus.item.size)} · {focus.item.date}</small></span>

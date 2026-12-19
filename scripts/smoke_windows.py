@@ -8,11 +8,14 @@ from pathlib import Path
 import subprocess
 import tempfile
 from time import perf_counter
+import zipfile
 
 if __package__:
     from . import package_windows as packaging
+    from . import verify_windows as verify
 else:
     import package_windows as packaging
+    import verify_windows as verify
 
 
 def fixture(root):
@@ -35,9 +38,10 @@ def snapshot(root):
             for path in root.rglob("*") if path.is_file()}
 
 
-def check(documents, directory):
-    executable = packaging.DIST / packaging.EXE_NAME
-    loader = packaging.DIST / packaging.LOADER_NAME
+def check(documents, directory, *, payload=None):
+    payload = payload or packaging.DIST
+    executable = payload / packaging.EXE_NAME
+    loader = payload / packaging.LOADER_NAME
     packaging.check_pe(executable)
     packaging.check_pe(loader, dll=True)
     manifest = json.loads((packaging.OUT / "release-manifest.json").read_text(encoding="utf8"))
@@ -54,7 +58,7 @@ def check(documents, directory):
         raise ValueError("Expected an absolute StarCraft II documents directory containing Accounts.")
     env = dict(os.environ, TMP=str(directory), TEMP=str(directory), LOCALAPPDATA=str(directory))
     started = perf_counter()
-    process = subprocess.run([executable, "--check", "--documents", documents], cwd=packaging.DIST,
+    process = subprocess.run([executable, "--check", "--documents", documents], cwd=payload,
                              env=env, timeout=52, creationflags=subprocess.CREATE_NO_WINDOW)
     elapsed = round((perf_counter() - started) * 1000)
     reports = list(directory.glob("LiangCheck-*/check.log"))
@@ -73,12 +77,33 @@ def check(documents, directory):
     return {"synthetic": isolated, "process_ms": elapsed, "stages_ms": stages}
 
 
+def check_portable(directory):
+    archive = packaging.DIST / packaging.portable_name(packaging.version_of(packaging.ROOT))
+    verify.check_portable(archive)
+    payload = directory / "便携版 SC2"
+    payload.mkdir()
+    expected = {name: packaging.sha256(packaging.DIST / name) for name in verify.PAYLOAD.values()}
+    with zipfile.ZipFile(archive) as bundle:
+        for name in expected:
+            (payload / name).write_bytes(bundle.read(name))
+    def validate():
+        if {path.name: packaging.sha256(path) for path in payload.iterdir()} != expected:
+            raise RuntimeError("Extracted portable payload differs from this release.")
+    validate()
+    result = check(None, directory, payload=payload)
+    validate()
+    return {"portable": True, **result}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--documents", type=Path, help="Read-only local fixture instead of generated data")
+    inputs = parser.add_mutually_exclusive_group()
+    inputs.add_argument("--documents", type=Path, help="Read-only local fixture instead of generated data")
+    inputs.add_argument("--portable", action="store_true", help="Run the extracted ZIP with synthetic accounts")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="smoke-", dir=packaging.OUT, ignore_cleanup_errors=True) as temp:
-        print(json.dumps(check(args.documents, Path(temp))))
+        result = check_portable(Path(temp)) if args.portable else check(args.documents, Path(temp))
+        print(json.dumps(result))
 
 
 if __name__ == "__main__":

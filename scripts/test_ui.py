@@ -33,7 +33,7 @@ def replay(identifier: str, account: str, character: str, filename: str, map_nam
            player: str, bank_names: list[str], date: str) -> dict:
     return {"id": identifier, "account": account, "profile": character,
             "kind": "多人对局", "date": date, "name": filename,
-            "size": 145_000, "path": f"C:/SYNTHETIC-ONLY/Replays/{filename}",
+            "size": 145_000, "path": f"C:/SYNTHETIC-ONLY/Accounts/{account}/{character}/Replays/Multiplayer/{filename}",
             "summary": {"map": map_name, "date": date, "duration": 834, "build": "Synthetic 1.0",
                         "players": [{"name": player, "clan": "[TEST]", "profile": character,
                                      "team": "1", "race": "人族", "result": "胜利"},
@@ -41,10 +41,14 @@ def replay(identifier: str, account: str, character: str, filename: str, map_nam
                         "banks": bank_names, "events_checked": True}}
 
 
-def bank(identifier: str, account: str, character: str, filename: str, date: str, folder: str) -> dict:
-    return {"id": identifier, "account": account, "profile": character, "kind": "地图存档",
+def bank(identifier: str, account: str, character: str, filename: str, date: str, folder: str,
+         kind: str = "地图进度") -> dict:
+    root = f"C:/SYNTHETIC-ONLY/Accounts/{account}/{character}" if account else "C:/SYNTHETIC-ONLY"
+    directory = "Saves" if kind == "游戏存档" else "Banks"
+    parent = f"{root}/{directory}/{folder}".rstrip("/")
+    return {"id": identifier, "account": account, "profile": character, "kind": kind,
             "date": date, "name": filename, "size": 2_048,
-            "path": f"C:/SYNTHETIC-ONLY/Accounts/{account}/{character}/{folder}/{filename}"}
+            "folder": parent.split("/")[-1], "path": f"{parent}/{filename}"}
 
 
 def fixture() -> dict:
@@ -452,6 +456,149 @@ class OfflineUITest(unittest.TestCase):
         restore, = self.requests("restore")
         self.assertEqual(restore["id"], "synthetic-recovery")
         self.assertEqual(restore["selection"], [{"index": 0, "current": "before-synthetic-one"}])
+
+    def scan_fixture(self, model: dict) -> None:
+        self.page.evaluate("model => { window.__syntheticModel = model }", model)
+        self.page.get_by_title("重新扫描 F5").click()
+
+    def test_grouped_bank_scope_and_manual_character_bank(self) -> None:
+        model = fixture()
+        owner, other = (account["id"] for account in model["accounts"])
+        character, sibling, _ = (role["id"] for role in model["profiles"])
+        model["profiles"][2]["id"] = character
+        model["replays"] = [model["replays"][0],
+            replay("sibling", owner, sibling, "Sibling.SC2Replay", "其他角色地图", "模拟玩家乙",
+                   ["ProfileAlphaBank"], "2026-12-19 10:00:00"),
+            replay("other", other, character, "Other.SC2Replay", "其他账号地图", "模拟玩家丙",
+                   ["ProfileAlphaBank"], "2026-12-18 10:00:00")]
+        filename = "ProfileAlphaBank.SC2Bank"
+        date = "2026-12-17 10:00:00"
+        model["saves"] = [model["saves"][0],
+            bank("direct", owner, character, filename, date, "", "角色进度"),
+            bank("backup", owner, character, filename, date, "Group/backup", "游戏备份"),
+            bank("ordinary", owner, character, "ProfileAlphaBank.SC2Save", date, "", "游戏存档"),
+            bank("shared", "", "", filename, date, "", "本机共享"),
+            bank("sibling-bank", owner, sibling, filename, date, "SiblingGroup"),
+            bank("other-bank", other, character, filename, date, "OtherGroup")]
+        self.scan_fixture(model)
+        self.go("录像库")
+        rows = self.page.get_by_role("option")
+        detail = self.page.locator(".lib-aside")
+        expect(rows).to_contain_text(["合成海岸线", "其他角色地图", "其他账号地图"])
+        self.button("查看 1 份", detail).click()
+        expect(rows).to_have_count(1)
+        expect(detail).to_contain_text("存档分组 · SyntheticMapAlpha")
+        expect(detail.locator(".lib-candidate")).to_have_count(1)
+        expect(detail).not_to_contain_text("同名进度")
+        self.button("查看全部存档").click()
+        self.button("地图进度").click()
+        expect(rows).to_contain_text(["合成海岸线", "其他角色地图", "其他账号地图"])
+        self.button("全部").click()
+        for kind in ("游戏备份", "游戏存档", "本机共享"):
+            rows.filter(has_text=kind).click()
+            expect(detail.locator(".lib-candidate")).to_have_count(0)
+            expect(self.button("从录像中选择地图", detail)).to_have_count(0)
+        rows.filter(has_text="角色进度").click()
+        expect(detail).to_contain_text("仅支持手动选择地图")
+        expect(detail.locator(".lib-candidate")).to_have_count(0)
+        self.button("从录像中选择地图", detail).click()
+        choices = self.dialog.locator(".lib-map-option")
+        expect(choices).to_have_count(1)
+        choices.click()
+        self.button("确认地图", self.dialog).click()
+        expect(detail).to_contain_text("已确认 · 合成海岸线")
+        self.assertEqual(self.requests("preferences")[-1]["changes"]["links"]["direct"]["replayId"], "replay-synthetic-a")
+        self.button(re.compile("查看来源录像"), detail).click()
+        expect(self.button("查看 2 份", detail)).to_be_visible()
+        expect(detail.locator(".lib-ref").filter(has_text="已确认")).to_contain_text("Banks")
+        rows.filter(has_text="其他账号地图").click()
+        expect(self.button("查看 1 份", detail)).to_be_visible()
+        expect(detail).to_contain_text("OtherGroup")
+        expect(detail).not_to_contain_text("已确认")
+
+    def test_exclude_map_and_undo_confirmation_independently(self) -> None:
+        model = fixture()
+        original = model["replays"][0]
+        model["replays"] = [original, replay("alternative", original["account"], original["profile"],
+            "New.SC2Replay", "另一张地图", "同一玩家", ["profilealphabank.SC2Bank"], "2026-12-21 11:00:00")]
+        model["saves"] = model["saves"][:1]
+        self.scan_fixture(model)
+        self.go("地图存档")
+        detail = self.page.locator(".lib-aside")
+        candidates = detail.locator(".lib-candidate")
+        expect(candidates).to_have_count(2)
+        self.button("排除此地图", candidates.filter(has_text="合成海岸线")).click()
+        expect(candidates).to_have_count(1)
+        expect(candidates).to_contain_text("另一张地图")
+        self.go("录像库")
+        self.page.get_by_role("option").filter(has_text="合成海岸线").click()
+        expect(detail.locator(".lib-ref")).to_have_count(0)
+        self.go("地图存档")
+        self.button("确认这张地图", detail).click()
+        expect(detail).to_contain_text("已确认 · 另一张地图")
+        self.button("撤销这次确认", detail).click()
+        expect(candidates).to_have_count(1)
+        self.assertEqual(self.requests("preferences")[-1]["changes"]["links"]["bank-synthetic-a"],
+                         {"excluded": ["合成海岸线"]})
+        self.button("重新显示已排除的 1 张地图", detail).click()
+        expect(candidates).to_have_count(2)
+        self.assertEqual(self.requests("preferences")[-1]["changes"]["links"], {})
+
+    def test_same_title_replay_evidence_and_missing_source(self) -> None:
+        model = fixture()
+        original = model["replays"][0]
+        model["saves"] = model["saves"][:1]
+        model["replays"] = [original]
+        for day, player, names in [(21, "另一场有线索", ["ProfileAlphaBank", "PROFILEALPHABANK.sc2bank"]),
+                                   (22, "无事件场次", []), (23, "不同存档名", ["OtherBank"])]:
+            model["replays"].append(replay(f"match-{day}", original["account"], original["profile"],
+                f"Game-{day}.SC2Replay", "合成海岸线", player, names, f"2026-12-{day} 10:00:00"))
+        model["replays"][1]["summary"]["bank_status"] = "只读取了部分开局事件"
+        model["replays"][2]["summary"]["bank_status"] = "本局没有游戏事件"
+        self.scan_fixture(model)
+        self.go("录像库")
+        rows = self.page.get_by_role("option")
+        detail = self.page.locator(".lib-aside")
+        rows.filter(has_text="模拟玩家甲").click()
+        self.button("查看 1 份", detail).click()
+        expect(detail.locator(".lib-candidate")).to_contain_text("2 场录像")
+        expect(detail.locator(".lib-candidate")).to_contain_text("Synthetic-A.SC2Replay")
+        self.button("确认这张地图", detail).click()
+        expect(detail).to_contain_text("已确认 · 合成海岸线")
+        self.assertEqual(self.requests("preferences")[-1]["changes"]["links"]["bank-synthetic-a"]["replayId"], original["id"])
+        self.button("返回录像").click()
+        expect(detail.locator(".lib-ref")).to_contain_text("已确认")
+        rows.filter(has_text="无事件场次").click()
+        expect(detail).to_contain_text("本局没有游戏事件")
+        expect(detail.locator(".lib-ref")).to_have_count(0)
+        rows.filter(has_text="不同存档名").click()
+        expect(detail.locator(".lib-ref")).to_have_count(0)
+        rows.filter(has_text="另一场有线索").click()
+        expect(detail).to_contain_text("只读取了部分开局事件")
+        expect(detail.locator(".lib-ref")).to_contain_text("候选文件")
+        self.button("查看 1 份", detail).click()
+        expect(rows).to_contain_text("待核对")
+        expect(detail).to_contain_text("手动确认的来源是另一场录像")
+        expect(detail).to_contain_text("Synthetic-A")
+        self.page.evaluate("window.__syntheticModel.replays.shift()")
+        self.page.get_by_title("重新扫描 F5").click()
+        expect(rows).to_contain_text("来源缺失")
+        expect(detail).to_contain_text("来源录像缺失")
+        expect(self.button("撤销这次确认", detail)).to_be_visible()
+        self.button("重新选择来源录像", detail).click()
+        choices = self.dialog.locator(".lib-map-option")
+        expect(choices).to_have_count(3)
+        choices.filter(has_text="Game-22.SC2Replay").click()
+        self.button("确认地图", self.dialog).click()
+        expect(detail).to_contain_text("Game-22")
+        self.assertEqual(self.requests("preferences")[-1]["changes"]["links"]["bank-synthetic-a"]["replayId"], "match-22")
+        self.button(re.compile("查看来源录像"), detail).click()
+        expect(detail).to_contain_text("本局没有游戏事件")
+        expect(detail.locator(".lib-ref")).to_contain_text("已确认")
+        self.button("查看 1 份", detail).click()
+        self.button("撤销这次确认", detail).click()
+        expect(rows).to_have_count(0)
+        self.assertEqual(self.requests("preferences")[-1]["changes"]["links"], {})
 
     def test_replay_map_link_and_account_character_isolation(self) -> None:
         self.go("录像库")

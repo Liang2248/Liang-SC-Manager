@@ -30,12 +30,12 @@ python -X utf8 scripts/verify_windows.py
 
 - 版本从 `native/Cargo.toml` 的 `package.version` 读取，采用 MSI 三段十进制版本，范围 0–255、0–255、0–65535。升级版本后同步更新 Cargo 锁文件。
 - `out/dist/LiangSCManager.exe` 是本次 Release 生成的 `liang-sc-manager.exe` 副本，内嵌 `web/dist/index.html`。GNU 版需在同目录保留 `WebView2Loader.dll`。DLL 来自本次 Cargo 运行报告的 `webview2-com-sys` 构建输出的 x64 目录，打包与验包都会核对其架构、类型和固定摘要。只复制 EXE 会导致加载失败。调整依赖时先核对锁文件、上游 DLL 和许可，再更新预期摘要。
-- `out/dist/LiangSCManager-X.Y.Z-x64-portable.zip` 只打包本次暂存的 EXE、Loader、`LICENSE` 和 `THIRD_PARTY_NOTICES.md`。成员顺序和时间戳固定，解压时将四个文件保留在同一目录。`out/dist/LiangSCManager-X.Y.Z-x64.msi` 内嵌以上四个文件，按当前用户安装至 `%LOCALAPPDATA%\Programs\LiangSCManager`，并创建开始菜单快捷方式。工具不会自动安装 WebView2 运行时。
+- `out/dist/LiangSCManager-X.Y.Z-x64-portable.zip` 只打包本次暂存的 EXE、Loader、`LICENSE` 和 `THIRD_PARTY_NOTICES.md`。成员顺序和时间戳固定，解压时将四个文件保留在同一目录。`out/dist/LiangSCManager-X.Y.Z-x64.msi` 内嵌以上四个文件，按当前用户安装至 `%LOCALAPPDATA%\Programs\LiangSCManager`，并创建开始菜单快捷方式。工具不会自动安装 WebView2 运行时。首次安装会先检查当前用户或系统 32 位注册表视图中的 WebView2 Evergreen 版本；缺失或仅为 `0.0.0.0` 时提示预先安装 x64 独立运行时。维护和卸载不依赖该检测。该检查不能证明运行时文件完整。
 - `out/release-manifest.json` 记录工具链、版本、目标、源码与页面摘要、更新通道配置摘要及每个发行文件的文件名、长度和 SHA-256。取用文件时只看本次清单，输出目录可能留有其他版本。清单用于发现过期或不一致的本地构建，不替代发布签名。
 
 ## 验证与自动化
 
-`scripts/verify_windows.py` 对照同一源码树、已构建的前端页、环境中的通道配置和当前发行目录。除核对 ZIP 本身的摘要，还要核对四个成员的名称、长度和解压后的 SHA-256 是否与发行目录逐项一致。完整验包还会通过 Windows Installer **只读**打开 MSI 数据库，核对版本、架构、文件表、安装范围、HKCU 注册表项、开始菜单、升级标识、降级限制和事务顺序。从内嵌 CAB 提取四个已知文件到独立临时目录，逐个复核摘要和名称。整个验包流程不调用 `msiexec`，也不启动应用。
+`scripts/verify_windows.py` 对照同一源码树、已构建的前端页、环境中的通道配置和当前发行目录。除核对 ZIP 本身的摘要，还要核对四个成员的名称、长度和解压后的 SHA-256 是否与发行目录逐项一致。完整验包还会通过 Windows Installer **只读**打开 MSI 数据库，核对版本、架构、文件表、安装范围、运行时检测的注册表范围与执行顺序、HKCU 注册表项、开始菜单、升级标识、降级限制和事务顺序。从内嵌 CAB 提取四个已知文件到独立临时目录，逐个复核摘要和名称。整个验包流程不调用 `msiexec`，也不启动应用。
 
 以下命令复核构建逻辑、更新协议和原生测试。`cryptography` 仅用于发布工具和对应测试。运行 Rust 测试前先构建前端；测试进程若需要 Loader，可按下列命令让系统从发行目录查找。Windows CI 使用同样的 GNU 目标，核验通过后仅上传本次指定文件和清单，不会签发或发布 Release。
 
@@ -44,13 +44,14 @@ python -m pip install cryptography==46.0.3 ruff==0.12.0 playwright==1.60.0
 python -m unittest scripts.test_native_release -v
 python -m ruff check scripts
 python -X utf8 scripts/smoke_windows.py
+python -X utf8 scripts/smoke_windows.py --portable
 python -X utf8 -m unittest scripts.test_ui -v
 $env:PATH = (Resolve-Path 'out/dist').Path + ';' + $env:PATH
 $env:CARGO_ENCODED_RUSTFLAGS = python -c "from scripts.package_windows import cargo_env; print(cargo_env()['CARGO_ENCODED_RUSTFLAGS'])"
 cargo test --release --locked --manifest-path native/Cargo.toml
 ```
 
-打包脚本重映射工作区、用户主目录和 Cargo 缓存路径，并检查 EXE 未含本机构建目录。桌面自检使用本次 EXE 与临时双账号样本，校验游戏样本文件未改变。指定 `--documents` 时只对获准的资料目录做只读扫描。界面用例需要安装标准路径下的 Microsoft Edge；Playwright 使用独立无头实例、合成数据和离线页面，不连接用户的浏览器。自检和界面测试都不会调用游戏或安装器。
+打包脚本重映射工作区、用户主目录和 Cargo 缓存路径，并检查 EXE 未含本机构建目录。桌面自检使用本次 EXE 与临时双账号样本，校验游戏样本文件未改变。指定 `--documents` 时只对获准的资料目录做只读扫描。界面用例需要安装标准路径下的 Microsoft Edge；Playwright 使用独立无头实例、合成数据和离线页面，不连接用户的浏览器。自检和界面测试都不会调用游戏或安装器。可选执行 `python -X utf8 -m scripts.measure_windows` 重复测量合成启动和虚拟列表，口径见[性能记录](PERFORMANCE.md)。
 
 ## 更新与独立发布
 

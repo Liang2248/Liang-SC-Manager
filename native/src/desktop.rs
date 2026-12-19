@@ -1,12 +1,13 @@
 use crate::{
     files::{self, Change},
     library::{
-        digest, documents, find_game, installed, json_read, label, persist, read_small, valid_name,
-        Answer, Library,
+        digest, documents, entry_id, find_game, installed, json_read, label, persist, read_small,
+        valid_name, Answer, Library,
     },
     schemes, update,
 };
 use serde_json::{json, Value};
+mod annotations;
 use std::{
     collections::{HashMap, HashSet},
     fs,
@@ -186,7 +187,7 @@ impl Desktop {
         };
         let mut changes = vec![];
         let mut used = 0u64;
-        let mut moved = vec![];
+        let mut moved = HashMap::new();
         for token in selection {
             let entry = self
                 .library
@@ -218,10 +219,7 @@ impl Desktop {
                     return Err("录像已变化，请重新扫描。".into());
                 }
                 if destination.is_none() {
-                    moved.push((
-                        entry.id.clone(),
-                        digest(path.to_string_lossy().to_lowercase().as_bytes()),
-                    ))
+                    moved.insert(entry.id.clone(), entry_id(&path));
                 }
                 changes.push(Change {
                     path,
@@ -241,19 +239,7 @@ impl Desktop {
                 });
             }
         }
-        let result = files::apply(&self.root, &self.storage, title, changes)?;
-        if !moved.is_empty() {
-            let mut marks = self.prefs["marks"].clone();
-            if let Some(map) = marks.as_object_mut() {
-                for (old, new) in moved {
-                    if let Some(value) = map.get(&old).cloned() {
-                        map.insert(new, value);
-                    }
-                }
-                self.preference(&json!({"marks":marks}))?;
-            }
-        }
-        Ok(result)
+        self.commit_files(title, changes, moved, None)
     }
     pub fn dispatch(&mut self, action: &str, args: &Value) -> Answer {
         if self.checking
@@ -308,7 +294,9 @@ impl Desktop {
             "history" => files::history(&self.root, &self.storage),
             "restore" => {
                 confirm(args)?;
-                files::restore(&self.root, &self.storage, &id, &args["selection"])
+                let changes =
+                    files::restore_plan(&self.root, &self.storage, &id, &args["selection"])?;
+                self.commit_files("恢复所选版本", changes, HashMap::new(), Some(&id))
             }
             "reveal" => {
                 let entry = self.library.get(&id)?;

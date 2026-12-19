@@ -295,12 +295,24 @@ def check_package(installer):
                 or any(code.strip("{}").upper() != UPGRADE_CODE for code, *_ in upgrades)
                 or {tuple(fields) for _, *fields in upgrades} != expected_ranges):
             raise SystemExit("MSI 升级或降级检测范围不符。")
-        conditions = {expression.strip() for expression, in rows("LaunchCondition", "Condition")}
+        conditions = {expression.strip(): hint for expression, hint in rows("LaunchCondition", "Condition", "Description")}
         if "NOT WIX_DOWNGRADE_DETECTED" not in conditions:
             raise SystemExit("MSI 缺少阻止降级的启动条件。")
+        runtime = ('Installed OR (WEBVIEW2_MACHINE AND WEBVIEW2_MACHINE <> "0.0.0.0") '
+                   'OR (WEBVIEW2_USER AND WEBVIEW2_USER <> "0.0.0.0")')
+        if "Evergreen Standalone Installer (x64)" not in conditions.get(runtime, ""):
+            raise SystemExit("MSI 缺少 WebView2 安装前检查或离线准备指引。")
+        key = r"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+        search = sorted(rows("AppSearch", "Property", "Signature_"))
+        registry_search = sorted(rows("RegLocator", "Signature_", "Root", "Key", "Name", "Type"))
+        if (search != [["WEBVIEW2_MACHINE", "WebViewMachine"], ["WEBVIEW2_USER", "WebViewUser"]]
+                or registry_search != [["WebViewMachine", "2", key, "pv", "2"], ["WebViewUser", "1", key, "pv", "2"]]):
+            raise SystemExit("MSI 的 WebView2 运行时搜索范围与预期不一致。")
 
         sequence = dict(rows("InstallExecuteSequence", "Action", "Sequence"))
         try:
+            if not int(sequence["AppSearch"]) < int(sequence["LaunchConditions"]) < int(sequence["InstallInitialize"]):
+                raise SystemExit("MSI 必须先检测运行时，再检查启动条件和开始安装。")
             timing = [int(sequence[action]) for action in
                       ("FindRelatedProducts", "InstallInitialize", "RemoveExistingProducts", "InstallFiles", "InstallFinalize")]
         except (KeyError, ValueError) as exc:

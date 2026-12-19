@@ -25,6 +25,7 @@ const INVALID: &str = "操作记录无效或已损坏。";
 const STALE: &str = "文件已变化或同名文件已存在，请刷新后重新预览。";
 const OUTSIDE: &str = "目标不在当前资料允许的目录或文件类型中。";
 const BACKUP_ERROR: &str = "原件备份缺失或校验不符，已停止恢复。";
+const READ_ONLY: &str = "文件为只读，已停止写入。";
 const UNSAFE: &str = "无法处理链接、重解析点或云端占位文件，请先保留普通本地副本。";
 type Checked<T> = Result<T, String>;
 
@@ -308,7 +309,7 @@ fn open_read(path: &Path, mutable: bool) -> Checked<File> {
             .permissions()
             .readonly()
     {
-        return Err("文件为只读，已停止写入。".into());
+        return Err(READ_ONLY.into());
     }
     stamp(&file)?;
     Ok(file)
@@ -1049,6 +1050,14 @@ fn inspect(
     if index > progress.applied || (!item.backup_only && actual != item.after) {
         return Ok(("存在外部改动，已保护", false, actual));
     }
+    if actual.is_some()
+        && fs::symlink_metadata(&path)
+            .map_err(file_error)?
+            .permissions()
+            .readonly()
+    {
+        return Ok((READ_ONLY, false, actual));
+    }
     if let Some(expected) = &item.before {
         let backup = storage.join("backups").join(&record.id).join(relative);
         let (identity, content) = current(&backup, false)
@@ -1122,6 +1131,16 @@ pub fn history(root: &Path, storage: &Path) -> Checked<Value> {
 }
 
 pub fn restore(root: &Path, storage: &Path, id: &str, selection: &Value) -> Checked<Value> {
+    let changes = restore_plan(root, storage, id, selection)?;
+    apply(root, storage, "恢复所选版本", changes)
+}
+
+pub(crate) fn restore_plan(
+    root: &Path,
+    storage: &Path,
+    id: &str,
+    selection: &Value,
+) -> Checked<Vec<Change>> {
     separate(root, storage)?;
     let (record, progress) = load(storage, id)?;
     if record.root != root_id(root)? {
@@ -1175,7 +1194,7 @@ pub fn restore(root: &Path, storage: &Path, id: &str, selection: &Value) -> Chec
             external: false,
         });
     }
-    apply(root, storage, "恢复所选版本", changes)
+    Ok(changes)
 }
 
 #[cfg(test)]
