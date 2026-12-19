@@ -3,12 +3,14 @@
 import argparse
 import ctypes
 from ctypes import wintypes
+from datetime import datetime
 import json
 import os
 from pathlib import Path
 from statistics import median
 import subprocess
 import tempfile
+from itertools import pairwise
 from time import perf_counter, sleep
 
 from . import package_windows as packaging, smoke_windows, verify_windows
@@ -134,7 +136,41 @@ def summarize(samples, processors):
     return output
 
 
-def measure(directory, settle, seconds):
+def sample_plan(seconds, interval_seconds, window_seconds):
+    if min(seconds, window_seconds, interval_seconds) < 1:
+        raise ValueError("Sampling durations and intervals must be positive.")
+    window = min(seconds, window_seconds)
+    if seconds % window or window % interval_seconds:
+        raise ValueError("Use whole windows per run and whole sample intervals per window.")
+    return seconds // interval_seconds, window // interval_seconds
+
+
+def analyze_samples(samples, processors, seconds, interval_seconds, window_seconds):
+    intervals, stride = sample_plan(seconds, interval_seconds, window_seconds)
+    if len(samples) != intervals + 1:
+        raise ValueError("Incomplete sampling run.")
+    gaps = []
+    for previous, current in pairwise(samples):
+        gap = current["time"] - previous["time"]
+        if gap <= 0 or current["cpu_seconds"] < previous["cpu_seconds"]:
+            raise ValueError("Non-monotonic time or CPU counters.")
+        gaps.append(gap)
+    if samples[-1]["time"] - samples[0]["time"] < seconds:
+        raise ValueError("Sampling ended before the requested duration.")
+    idle = summarize(samples, processors)
+    windows = []
+    for start in range(0, intervals, stride):
+        report = summarize(samples[start:start + stride + 1], processors)
+        report["starts_after_seconds"] = round(samples[start]["time"] - samples[0]["time"], 3)
+        windows.append(report)
+    return {"requested_sample_seconds": seconds, "sample_interval_seconds": interval_seconds,
+            "sample_count": len(samples), "largest_sampling_gap_seconds": round(max(gaps), 3),
+            "gaps_over_3x_interval": sum(gap > 3 * interval_seconds for gap in gaps),
+            "window_summaries": windows, "idle": idle}
+
+
+def measure(directory, settle, seconds, interval_seconds=1, window_seconds=600):
+    intervals, _ = sample_plan(seconds, interval_seconds, window_seconds)
     documents = directory / "临时资料 SC2"
     smoke_windows.fixture(documents)
     original = smoke_windows.snapshot(documents)
@@ -147,6 +183,7 @@ def measure(directory, settle, seconds):
     startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
     startup.wShowWindow = subprocess.SW_HIDE
     executable = packaging.DIST / packaging.EXE_NAME
+    executable_hash = packaging.sha256(executable)
     start = perf_counter()
     process = subprocess.Popen([executable, "--documents", documents], cwd=packaging.DIST,
                                env=environment, startupinfo=startup, creationflags=subprocess.CREATE_NO_WINDOW)
@@ -167,13 +204,17 @@ def measure(directory, settle, seconds):
             sleep(min(1, max(0, settle - (perf_counter() - ready))))
             tree.sample()
         samples = [tree.sample()]
-        for tick in range(1, seconds + 1):
-            sleep(max(0, samples[0]["time"] + tick - perf_counter()))
+        for tick in range(1, intervals + 1):
+            deadline = samples[0]["time"] + tick * interval_seconds
+            sleep(max(0, deadline - perf_counter()))
             if not window.hide():
                 raise RuntimeError("The test window was lost.")
-            samples.append(tree.sample())
+            sample = tree.sample()
+            if sample["webview"] < 1:
+                raise RuntimeError("No live WebView2 child was present during idle sampling.")
+            samples.append(sample)
         processors = os.cpu_count() or 1
-        idle = summarize(samples, processors)
+        analysis = analyze_samples(samples, processors, seconds, interval_seconds, window_seconds)
         close = tree.wait_closed(process, window)
     finally:
         if process.poll() is None:
@@ -182,28 +223,51 @@ def measure(directory, settle, seconds):
     if smoke_windows.snapshot(documents) != original:
         raise RuntimeError("Synthetic files changed during the run.")
     cache = sum(path.stat().st_size for path in data.rglob("*") if path.is_file())
-    return {"exe_sha256": packaging.sha256(executable), "logical_processors": processors,
-            "synthetic_replays": expected, "settle_seconds": settle, "index_ms": round((ready - start) * 1000),
+    if packaging.sha256(executable) != executable_hash:
+        raise RuntimeError("The measured executable changed during the run.")
+    return {**analysis, "exe_sha256": executable_hash, "logical_processors": processors,
+            "synthetic_replays": expected, "settle_seconds": settle,
+            "index_ms": round((ready - start) * 1000),
             "scan_samples": len(scan), "scan_peak": {key: max(row[key] for row in scan)
                                                    for key in ("private_resident", "private_commit", "working_set")},
-            "idle": idle, "close": close, "storage_bytes_after_close": cache}
+            "close": close, "storage_bytes_after_close": cache}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--quick", action="store_true", help="Two seconds each for setup validation, not a benchmark")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--quick", action="store_true", help="Two-second setup check, not a benchmark")
+    mode.add_argument("--soak-hours", type=int, help="Run the isolated synthetic desktop for up to 24 hours")
+    parser.add_argument("--sample-interval", type=int, default=1,
+                        help="Seconds between process-tree samples (default: 1)")
+    parser.add_argument("--window-seconds", type=int, default=600,
+                        help="Report per-window resource trends (default: 600)")
     options = parser.parse_args()
+    if options.soak_hours is not None and not 1 <= options.soak_hours <= 24:
+        parser.error("--soak-hours must be a whole number from 1 to 24")
+    settle = 2 if options.quick else 60
+    duration = options.soak_hours * 3600 if options.soak_hours else settle
+    try:
+        sample_plan(duration, options.sample_interval, options.window_seconds)
+    except ValueError as error:
+        parser.error(str(error))
     verify_windows.check_manifest()
     if packaging.channel_settings():
         raise SystemExit("This test requires an offline build.")
     import psutil
     if not hasattr(psutil.Process(), "num_handles"):
         raise SystemExit("Requires Windows psutil.")
-    duration = 2 if options.quick else 60
     with tempfile.TemporaryDirectory(prefix="tree-", dir=packaging.OUT, ignore_cleanup_errors=True) as folder:
-        report = measure(Path(folder), duration, duration)
+        report = measure(Path(folder), settle, duration, options.sample_interval, options.window_seconds)
     report["temporary_directory_removed"] = not Path(folder).exists()
+    if options.soak_hours:
+        output = packaging.OUT / f"process-tree-{datetime.now():%Y%m%d-%H%M%S}-{os.getpid()}.json"
+        report["report_file"] = output.name
+        with output.open("x", encoding="utf-8") as stream:
+            json.dump(report, stream, indent=2, sort_keys=True)
     print(json.dumps(report, indent=2, sort_keys=True))
+    if report["gaps_over_3x_interval"]:
+        raise SystemExit("Interrupted sampling. Do not use this report as a continuous run.")
 
 
 if __name__ == "__main__":
