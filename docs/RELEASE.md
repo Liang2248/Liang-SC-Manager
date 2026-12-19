@@ -53,13 +53,21 @@ cargo test --release --locked --manifest-path native/Cargo.toml
 
 打包脚本重映射工作区、用户主目录和 Cargo 缓存路径，并检查 EXE 未含本机构建目录。桌面自检使用本次 EXE 与临时双账号样本，校验游戏样本文件未改变。指定 `--documents` 时只对获准的资料目录做只读扫描。界面用例需要安装标准路径下的 Microsoft Edge；Playwright 使用独立无头实例、合成数据和离线页面，不连接用户的浏览器。自检和界面测试都不会调用游戏或安装器。可选执行 `python -X utf8 -m scripts.measure_windows` 重复测量合成启动和虚拟列表，口径见[性能记录](PERFORMANCE.md)。
 
-可选进程树测量：在 Windows x64 的开发 Python 环境安装 `psutil==7.0.0`，运行 `python -X utf8 -m scripts.measure_resources`。仅对验包通过的离线版运行，使用合成资料和临时应用目录；`--quick` 只检查采样流程，不替代完整的 60 秒静置和 60 秒采样。`temporary_directory_removed` 为假表示系统仍可能占用临时文件，不要强制停止系统服务。开发依赖不打入发行包。
+可选进程树测量：在 Windows x64 的开发 Python 环境安装 `psutil==7.0.0`，运行 `python -X utf8 -m scripts.measure_resources`。仅对验包通过的离线版运行，使用合成资料和临时应用目录。同一 Windows 会话内只允许一份新版采样器运行；命名互斥体不拦截正常使用的管理器。`--quick` 只检查采样流程，不替代完整的 60 秒静置和 60 秒采样。`temporary_directory_removed` 为假表示系统仍可能占用临时文件，不要强制停止系统服务。开发依赖不打入发行包。
 
 三个独立的压力场景均只使用合成数据，且不会写入游戏目录或调用本项目安装器。在仓库根目录执行：
 
 - `python -X utf8 -m scripts.measure_index_restart`：以隔离应用数据运行普通离线 EXE。首轮在 2,000 个截断样本的第一个 400 条检查点后请求正常关闭，再使用同一临时目录重启，逐项比对中间结果和原件。依赖上述 psutil。
 - `python -X utf8 -m scripts.measure_scan_ui`：使用独立离线 Edge 加载已验包的前端页，默认模拟 2,000 行解析，追加 `--rows 10000` 可复测万条库。每轮重扫 10 次，测量滚动、反复切页、切换详情与取消备注编辑。依赖与界面测试相同的 Playwright 和 Edge。不是原生 I/O 计时。
 - `python -X utf8 -m scripts.measure_resources --soak-hours 2 --sample-interval 5 --window-seconds 600`：静置 60 秒后每 5 秒采样，按 10 分钟分段并将报告写到 `out/process-tree-*.json`。需要保持系统运行，不会自动改变休眠设置。需核对退出码、EXE 摘要、1,441 个采样点、12 个窗口及正常关闭。超过三倍采样间隔的中断会报错，该轮不能作为连续运行证据。此模式为隐藏窗口空闲长测，不含交互压力场景。
+
+复核已有报告时，将文件名替换为本轮实际生成的文件名，保留显式采样参数：
+
+```powershell
+python -X utf8 -m scripts.measure_resources --soak-hours 2 --sample-interval 5 --window-seconds 600 --verify-report out/process-tree-YYYYMMDD-HHMMSS-PID.json
+```
+
+此命令只读核对当前离线包和已有报告，不启动桌面程序。它检查 EXE 摘要、采样时长、点数和间隔、连续窗口、关闭耗时和临时目录清理状态。长测也会在写出报告后自动核对；返回非零时，已有报告仅供诊断。复核不能代替核对原始进程退出码。
 
 ## 跨卷复测（可选）
 

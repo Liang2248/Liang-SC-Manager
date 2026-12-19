@@ -1,10 +1,12 @@
 """Sample the verified offline desktop and its own WebView2 children on synthetic files."""
 
 import argparse
+from contextlib import contextmanager
 import ctypes
 from ctypes import wintypes
 from datetime import datetime
 import json
+from math import isfinite
 import os
 from pathlib import Path
 from statistics import median
@@ -145,6 +147,60 @@ def sample_plan(seconds, interval_seconds, window_seconds):
     return seconds // interval_seconds, window // interval_seconds
 
 
+@contextmanager
+def sampler_mutex(name=r"Local\LiangSCManagerResourceSampler"):
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateMutexW.argtypes = (ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR)
+    kernel.CreateMutexW.restype = wintypes.HANDLE
+    kernel.CloseHandle.argtypes = (wintypes.HANDLE,)
+    ctypes.set_last_error(0)
+    handle = kernel.CreateMutexW(None, False, name)
+    status = ctypes.get_last_error()
+    if not handle:
+        raise ctypes.WinError(status)
+    try:
+        if status == 183:
+            raise SystemExit("A process-tree resource measurement is already running in this session.")
+        yield
+    finally:
+        kernel.CloseHandle(handle)
+
+
+def validate_soak_report(report, executable_hash, seconds, interval_seconds, window_seconds):
+    intervals, stride = sample_plan(seconds, interval_seconds, window_seconds)
+    if not isinstance(report, dict) or report.get("exe_sha256") != executable_hash:
+        raise ValueError("Measured executable does not match the verified artifact.")
+    if (report.get("requested_sample_seconds") != seconds or report.get("sample_interval_seconds") != interval_seconds
+            or report.get("sample_count") != intervals + 1 or report.get("settle_seconds") != 60):
+        raise ValueError("Wrong sampling schedule or sample count.")
+    try:
+        idle = report["idle"]
+        windows = report["window_summaries"]
+        gap = report["largest_sampling_gap_seconds"]
+        if (not isfinite(idle["seconds"]) or idle["seconds"] < seconds or idle["intervals"] != intervals
+                or report["gaps_over_3x_interval"] != 0 or not 0 < gap <= 3 * interval_seconds):
+            raise ValueError("Interrupted or incomplete sampling.")
+        if not isinstance(windows, list) or len(windows) != intervals // stride:
+            raise ValueError("Wrong number of sampling windows.")
+        boundary = 0
+        for window in windows:
+            start = window["starts_after_seconds"]
+            elapsed = window["seconds"]
+            if (window["intervals"] != stride or not isfinite(start) or not isfinite(elapsed) or elapsed <= 0
+                    or abs(start - boundary) > 0.002 or window["webview"]["first"] < 1 or window["webview"]["last"] < 1):
+                raise ValueError("Incomplete or discontinuous sampling window.")
+            boundary = start + elapsed
+        if abs(boundary - idle["seconds"]) > 0.002:
+            raise ValueError("Sampling windows do not cover the measured duration.")
+        close = report["close"]
+        if not 0 <= close["main_ms"] <= close["observed_tree_ms"] <= 15000:
+            raise ValueError("Process-tree shutdown did not complete normally.")
+    except (KeyError, TypeError, OverflowError) as error:
+        raise ValueError("Missing or invalid sampling data.") from error
+    if report.get("temporary_directory_removed") is not True:
+        raise ValueError("Temporary test data remains after sampling.")
+
+
 def analyze_samples(samples, processors, seconds, interval_seconds, window_seconds):
     intervals, stride = sample_plan(seconds, interval_seconds, window_seconds)
     if len(samples) != intervals + 1:
@@ -242,7 +298,10 @@ def main():
                         help="Seconds between process-tree samples (default: 1)")
     parser.add_argument("--window-seconds", type=int, default=600,
                         help="Report per-window resource trends (default: 600)")
+    parser.add_argument("--verify-report", type=Path, help="Check a saved soak report without launching the desktop")
     options = parser.parse_args()
+    if options.verify_report and options.soak_hours is None:
+        parser.error("--verify-report requires an explicit --soak-hours schedule")
     if options.soak_hours is not None and not 1 <= options.soak_hours <= 24:
         parser.error("--soak-hours must be a whole number from 1 to 24")
     settle = 2 if options.quick else 60
@@ -254,20 +313,36 @@ def main():
     verify_windows.check_manifest()
     if packaging.channel_settings():
         raise SystemExit("This test requires an offline build.")
+    executable_hash = packaging.sha256(packaging.DIST / packaging.EXE_NAME)
+    schedule = (duration, options.sample_interval, options.window_seconds)
+    if options.verify_report:
+        try:
+            report = json.loads(options.verify_report.read_text(encoding="utf-8"),
+                                object_pairs_hook=packaging.unique_object)
+            validate_soak_report(report, executable_hash, *schedule)
+        except (OSError, ValueError) as error:
+            parser.error(str(error))
+        print(f"Verified {options.verify_report.name}: {report['sample_count']} points for {executable_hash}")
+        return
     import psutil
     if not hasattr(psutil.Process(), "num_handles"):
         raise SystemExit("Requires Windows psutil.")
-    with tempfile.TemporaryDirectory(prefix="tree-", dir=packaging.OUT, ignore_cleanup_errors=True) as folder:
-        report = measure(Path(folder), settle, duration, options.sample_interval, options.window_seconds)
-    report["temporary_directory_removed"] = not Path(folder).exists()
-    if options.soak_hours:
-        output = packaging.OUT / f"process-tree-{datetime.now():%Y%m%d-%H%M%S}-{os.getpid()}.json"
-        report["report_file"] = output.name
-        with output.open("x", encoding="utf-8") as stream:
-            json.dump(report, stream, indent=2, sort_keys=True)
-    print(json.dumps(report, indent=2, sort_keys=True))
-    if report["gaps_over_3x_interval"]:
-        raise SystemExit("Interrupted sampling. Do not use this report as a continuous run.")
+    with sampler_mutex():
+        with tempfile.TemporaryDirectory(prefix="tree-", dir=packaging.OUT, ignore_cleanup_errors=True) as folder:
+            report = measure(Path(folder), settle, *schedule)
+        report["temporary_directory_removed"] = not Path(folder).exists()
+        if options.soak_hours:
+            output = packaging.OUT / f"process-tree-{datetime.now():%Y%m%d-%H%M%S}-{os.getpid()}.json"
+            report["report_file"] = output.name
+            with output.open("x", encoding="utf-8") as stream:
+                json.dump(report, stream, indent=2, sort_keys=True)
+            try:
+                validate_soak_report(report, executable_hash, *schedule)
+            except ValueError as error:
+                raise SystemExit(f"{output.name} is diagnostic only: {error}") from error
+        elif report["gaps_over_3x_interval"]:
+            raise SystemExit("Interrupted sampling. Do not use this report as a continuous run.")
+        print(json.dumps(report, indent=2, sort_keys=True))
 
 
 if __name__ == "__main__":

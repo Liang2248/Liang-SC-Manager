@@ -2,13 +2,65 @@
 
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
+from uuid import uuid4
 
 from . import measure_resources as metrics
 
 
 class ResourceMeasurement(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "win32", "Requires Windows named mutexes")
+    def test_another_process_cannot_sample_until_cleanup(self):
+        name = rf"Local\LiangSamplerTest-{uuid4()}"
+        command = [sys.executable, "-c", "from scripts.measure_resources import sampler_mutex\n"
+                   f"with sampler_mutex({name!r}): pass"]
+        with self.assertRaisesRegex(RuntimeError, "interrupted"):
+            with metrics.sampler_mutex(name):
+                child = subprocess.run(command, capture_output=True, timeout=15, creationflags=subprocess.CREATE_NO_WINDOW)
+                self.assertNotEqual(child.returncode, 0)
+                self.assertIn(b"already running", child.stderr)
+                raise RuntimeError("interrupted")
+        subprocess.run(command, check=True, timeout=15, creationflags=subprocess.CREATE_NO_WINDOW)
+
+    def soak_report(self):
+        rows = [dict(webview=2, time=step * 5, cpu_seconds=step) for step in range(1441)]
+        return dict(metrics.analyze_samples(rows, 8, 7200, 5, 600), exe_sha256="current", settle_seconds=60,
+                    close={"main_ms": 50, "observed_tree_ms": 310}, temporary_directory_removed=True)
+
+    def test_soak_requires_matching_build_schedule_shutdown_and_cleanup(self):
+        report = self.soak_report()
+        metrics.validate_soak_report(report, "current", 7200, 5, 600)
+        for field, value in (("exe_sha256", "old"), ("sample_count", 1440), ("sample_interval_seconds", 10),
+                             ("settle_seconds", 2), ("window_summaries", report["window_summaries"][:-1]),
+                             ("largest_sampling_gap_seconds", 15.1), ("gaps_over_3x_interval", 1),
+                             ("temporary_directory_removed", False), ("close", {}), ("idle", None)):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                metrics.validate_soak_report({**report, field: value}, "current", 7200, 5, 600)
+
+    def test_rounding_at_window_boundaries_does_not_hide_sampling_interruptions(self):
+        rows = [dict(webview=2, time=step * 5 + step * 0.000004, cpu_seconds=step) for step in range(1441)]
+        report = {**self.soak_report(), **metrics.analyze_samples(rows, 8, 7200, 5, 600)}
+        windows = report["window_summaries"]
+        self.assertNotEqual(windows[1]["starts_after_seconds"] + windows[1]["seconds"],
+                            windows[2]["starts_after_seconds"])
+        metrics.validate_soak_report(report, "current", 7200, 5, 600)
+        rows[-1]["time"] = rows[-2]["time"] + 15.0001
+        report.update(metrics.analyze_samples(rows, 8, 7200, 5, 600))
+        self.assertEqual(report["largest_sampling_gap_seconds"], 15.0)
+        with self.assertRaisesRegex(ValueError, "Interrupted"):
+            metrics.validate_soak_report(report, "current", 7200, 5, 600)
+
+    def test_soak_requires_contiguous_windows_not_just_the_right_count(self):
+        for field, value in (("starts_after_seconds", 0), ("seconds", 599), ("intervals", 118),
+                             ("seconds", float("nan")), ("webview", {"first": 0, "last": 6})):
+            report = self.soak_report()
+            report["window_summaries"][5][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                metrics.validate_soak_report(report, "current", 7200, 5, 600)
+
     def test_index_must_include_every_completed_replay(self):
         with tempfile.TemporaryDirectory() as directory:
             index = Path(directory) / "index.json"
