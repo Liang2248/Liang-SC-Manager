@@ -195,7 +195,7 @@ def validate_soak_report(report, executable_hash, seconds, interval_seconds, win
         close = report["close"]
         if not 0 <= close["main_ms"] <= close["observed_tree_ms"] <= 15000:
             raise ValueError("Process-tree shutdown did not complete normally.")
-    except (KeyError, TypeError, OverflowError) as error:
+    except (AttributeError, KeyError, TypeError, OverflowError) as error:
         raise ValueError("Missing or invalid sampling data.") from error
     if report.get("temporary_directory_removed") is not True:
         raise ValueError("Temporary test data remains after sampling.")

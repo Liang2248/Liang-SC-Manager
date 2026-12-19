@@ -36,7 +36,8 @@ class ResourceMeasurement(unittest.TestCase):
         for field, value in (("exe_sha256", "old"), ("sample_count", 1440), ("sample_interval_seconds", 10),
                              ("settle_seconds", 2), ("window_summaries", report["window_summaries"][:-1]),
                              ("largest_sampling_gap_seconds", 15.1), ("gaps_over_3x_interval", 1),
-                             ("temporary_directory_removed", False), ("close", {}), ("idle", None)):
+                             ("temporary_directory_removed", False), ("close", {}), ("idle", None),
+                             ("idle", "invalid")):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 metrics.validate_soak_report({**report, field: value}, "current", 7200, 5, 600)
 
