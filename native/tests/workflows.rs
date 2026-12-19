@@ -1,4 +1,4 @@
-use liang_sc_manager::{desktop::Desktop, keys};
+use liang_sc_manager::{desktop::Desktop, dialogs::Prompt, keys};
 use serde_json::{json, Value};
 use std::fs;
 
@@ -495,6 +495,205 @@ fn archived_replay_annotations_return_only_on_restore() {
     let restored = app.dispatch("snapshot", &json!({})).unwrap();
     assert_eq!(restored["prefs"]["marks"], marks);
     assert_eq!(restored["prefs"]["links"], links);
+}
+
+#[test]
+fn selected_locations_persist_and_isolate_preferences_across_restarts() {
+    let (space, mut app) = setup();
+    let original = space.path().join("测试资料 SC2");
+    let alternate = space.path().join("模拟重定向 资料");
+    let storage = space.path().join("local");
+    let install = space.path().join("临时模拟安装");
+    fs::create_dir_all(alternate.join("Accounts/11110001/5-S2-1-1234")).unwrap();
+    fs::create_dir_all(install.join("Versions")).unwrap();
+    fs::create_dir_all(install.join("SC2Data")).unwrap();
+    fs::write(install.join("StarCraft II.exe"), b"test fixture only").unwrap();
+    app.dispatch("bootstrap", &json!({})).unwrap();
+    app.dispatch(
+        "preferences",
+        &json!({"changes":{"aliases":{"11110001":"原目录"}}}),
+    )
+    .unwrap();
+    assert!(app
+        .dispatch_with_picker("chooseRoot", &json!({"path":alternate}), &|_| None)
+        .is_err());
+    assert!(app
+        .dispatch_with_picker("chooseRoot", &json!({}), &|_| Some(install.clone()))
+        .is_err());
+    assert!(!storage.join("location.json").exists());
+    let picked = app
+        .dispatch_with_picker("chooseRoot", &json!({"path":original}), &|prompt| {
+            assert_eq!(prompt, Prompt::Documents);
+            Some(alternate.clone())
+        })
+        .unwrap();
+    assert_eq!(picked["root"], json!(alternate));
+    assert_eq!(picked["accounts"].as_array().unwrap().len(), 1);
+    assert!(picked["prefs"]["aliases"].is_null());
+    assert!(app
+        .dispatch_with_picker("chooseInstall", &json!({}), &|_| Some(original.clone()))
+        .is_err());
+    app.dispatch_with_picker("chooseInstall", &json!({}), &|prompt| {
+        assert_eq!(prompt, Prompt::Installation);
+        Some(install.clone())
+    })
+    .unwrap();
+    app.dispatch(
+        "preferences",
+        &json!({"changes":{"aliases":{"11110001":"新目录"}}}),
+    )
+    .unwrap();
+    drop(app);
+    assert!(storage.join("location.json").is_file());
+    let mut reopened = Desktop::new(storage, None, false).unwrap();
+    let snapshot = reopened.dispatch("bootstrap", &json!({})).unwrap();
+    assert_eq!(snapshot["root"], json!(alternate));
+    assert_eq!(snapshot["install"], json!(install));
+    assert_eq!(snapshot["installed"], true);
+    assert_eq!(snapshot["accounts"][0]["label"], "新目录");
+    let previous = reopened
+        .dispatch_with_picker("chooseRoot", &json!({}), &|_| Some(original.clone()))
+        .unwrap();
+    assert_eq!(previous["prefs"]["aliases"]["11110001"], "原目录");
+    assert_eq!(previous["installed"], false);
+}
+
+#[test]
+fn hotkey_import_and_export_preserve_bytes_and_protect_existing_files() {
+    let (space, mut app) = setup();
+    app.dispatch("bootstrap", &json!({})).unwrap();
+    let name = "自定 测试";
+    let filename = format!("{name}.SC2Hotkeys");
+    let external = space.path().join(&filename);
+    let first = space
+        .path()
+        .join("测试资料 SC2/Accounts/11110001/Hotkeys")
+        .join(&filename);
+    let other = space
+        .path()
+        .join("测试资料 SC2/Accounts/22220002/Hotkeys")
+        .join(&filename);
+    let bytes =
+        "\u{feff}[Settings]\r\n[Hotkeys]\r\nTargetChoose=LeftMouseButton,Q,E\r\n[Commands]\r\n"
+            .as_bytes();
+    fs::write(&external, bytes).unwrap();
+    let mut args = json!({"account":"11110001","operation":"import","path":external});
+    assert!(app
+        .dispatch_with_picker("keysAction", &args, &|_| panic!("unconfirmed picker"))
+        .is_err());
+    args["confirmed"] = json!(true);
+    assert!(app
+        .dispatch_with_picker("keysAction", &args, &|_| None)
+        .is_err());
+    assert!(app
+        .dispatch_with_picker("keysAction", &args, &|_| Some(
+            external.with_extension("txt")
+        ))
+        .is_err());
+    assert!(!first.exists());
+    let choose = |prompt| {
+        assert_eq!(prompt, Prompt::ImportKeys);
+        Some(external.clone())
+    };
+    app.dispatch_with_picker("keysAction", &args, &choose)
+        .unwrap();
+    assert!(app
+        .dispatch_with_picker("keysAction", &args, &choose)
+        .is_err());
+    assert_eq!(fs::read(&first).unwrap(), bytes);
+    assert!(!other.exists());
+    let imported = app.dispatch("history", &json!({})).unwrap()[0]["id"].clone();
+    let destination = space.path().join("导出副本");
+    fs::create_dir(&destination).unwrap();
+    args["operation"] = json!("export");
+    args["name"] = json!(name);
+    args["hash"] = app.dispatch("keysView", &args).unwrap()["hash"].clone();
+    assert!(app
+        .dispatch_with_picker("keysAction", &args, &|_| None)
+        .is_err());
+    assert!(app
+        .dispatch_with_picker("keysAction", &args, &|_| Some(
+            other.parent().unwrap().to_owned()
+        ))
+        .is_err());
+    assert!(!other.exists());
+    let choose = |prompt| {
+        assert_eq!(prompt, Prompt::ExportKeys);
+        Some(destination.clone())
+    };
+    app.dispatch_with_picker("keysAction", &args, &choose)
+        .unwrap();
+    assert_eq!(fs::read(destination.join(&filename)).unwrap(), bytes);
+    fs::write(destination.join(&filename), b"external copy").unwrap();
+    assert!(app
+        .dispatch_with_picker("keysAction", &args, &choose)
+        .is_err());
+    undo_all(&mut app, &imported);
+    assert!(!first.exists());
+    assert_eq!(fs::read(&external).unwrap(), bytes);
+    assert_eq!(
+        fs::read(destination.join(&filename)).unwrap(),
+        b"external copy"
+    );
+}
+
+#[test]
+fn replay_batch_export_preflights_collisions_and_never_removes_sources() {
+    let (space, mut app) = setup();
+    let folder = space.path().join("导出文件夹");
+    fs::create_dir(&folder).unwrap();
+    let choose = |prompt| {
+        assert_eq!(prompt, Prompt::ExportReplays);
+        Some(folder.clone())
+    };
+    let ids = |data: &Value| {
+        data["replays"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| item["id"].clone())
+            .collect::<Vec<_>>()
+    };
+    let documents = space.path().join("测试资料 SC2");
+    let second = documents.join("Accounts/22220002/5-S2-1-1234/Replays/Multiplayer/训练.SC2Replay");
+    fs::write(&second, b"else").unwrap();
+    let initial = app.dispatch("bootstrap", &json!({})).unwrap();
+    let mut request = json!({"ids":ids(&initial),"operation":"export","confirmed":true});
+    assert_eq!(app.dispatch("duplicates", &request).unwrap(), json!([]));
+    assert!(app
+        .dispatch_with_picker("fileAction", &request, &choose)
+        .is_err());
+    assert_eq!(fs::read_dir(&folder).unwrap().count(), 0);
+    let renamed = second.with_file_name("训练 2.SC2Replay");
+    fs::rename(&second, &renamed).unwrap();
+    request["ids"] = json!(ids(&app.dispatch("snapshot", &json!({})).unwrap()));
+    assert!(app
+        .dispatch_with_picker("fileAction", &request, &|_| None)
+        .is_err());
+    fs::write(folder.join("训练 2.SC2Replay"), b"keep").unwrap();
+    assert!(app
+        .dispatch_with_picker("fileAction", &request, &choose)
+        .is_err());
+    assert_eq!(fs::read_dir(&folder).unwrap().count(), 1);
+    assert_eq!(fs::read(folder.join("训练 2.SC2Replay")).unwrap(), b"keep");
+    fs::remove_file(folder.join("训练 2.SC2Replay")).unwrap();
+    app.dispatch_with_picker("fileAction", &request, &choose)
+        .unwrap();
+    assert_eq!(fs::read(folder.join("训练 2.SC2Replay")).unwrap(), b"else");
+    assert_eq!(fs::read(folder.join("训练.SC2Replay")).unwrap(), b"demo");
+    assert_eq!(fs::read(renamed).unwrap(), b"else");
+    assert_eq!(
+        fs::read(
+            documents.join("Accounts/11110001/5-S2-1-1234/Replays/Multiplayer/训练.SC2Replay")
+        )
+        .unwrap(),
+        b"demo"
+    );
+    let history = app.dispatch("history", &json!({})).unwrap();
+    let entries = history[0]["items"].as_array().unwrap();
+    assert_eq!(entries.len(), 2);
+    assert!(entries.iter().all(|item| item["canRestore"] == false));
+    assert!(!history.to_string().contains("导出文件夹"));
 }
 
 #[test]

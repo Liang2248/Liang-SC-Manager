@@ -1,4 +1,5 @@
 use crate::{
+    dialogs::{self, Picker, Prompt},
     files::{self, Change},
     library::{
         digest, documents, entry_id, find_game, installed, json_read, label, persist, read_small,
@@ -41,12 +42,12 @@ fn ids(args: &Value) -> Answer<&[Value]> {
         .map(Vec::as_slice)
         .ok_or_else(|| "请选择文件。".into())
 }
-fn directory(title: &str) -> Answer<PathBuf> {
-    let folder = rfd::FileDialog::new()
-        .set_title(title)
-        .pick_folder()
-        .ok_or("已取消选择。")?;
+fn directory(picker: &Picker<'_>, prompt: Prompt) -> Answer<PathBuf> {
+    let folder = picker(prompt).ok_or("已取消选择。")?;
     files::local(&folder, false)?;
+    if !folder.is_dir() {
+        return Err("请选择本机文件夹。".into());
+    }
     Ok(folder)
 }
 fn play_game(path: &Path, install: &Path) -> Answer {
@@ -158,7 +159,7 @@ impl Desktop {
         self.prefs = next;
         Ok(self.prefs.clone())
     }
-    fn operate(&mut self, args: &Value) -> Answer {
+    fn operate(&mut self, args: &Value, picker: &Picker<'_>) -> Answer {
         confirm(args)?;
         let selection = ids(args)?;
         let operation = label(args, "operation");
@@ -181,7 +182,7 @@ impl Desktop {
             _ => return Err("未知文件操作。".into()),
         };
         let destination = if operation == "export" {
-            Some(directory("将录像副本导出到资料目录以外")?)
+            Some(directory(picker, Prompt::ExportReplays)?)
         } else {
             None
         };
@@ -242,6 +243,14 @@ impl Desktop {
         self.commit_files(title, changes, moved, None)
     }
     pub fn dispatch(&mut self, action: &str, args: &Value) -> Answer {
+        self.dispatch_with_picker(action, args, &dialogs::system)
+    }
+    pub fn dispatch_with_picker(
+        &mut self,
+        action: &str,
+        args: &Value,
+        picker: &Picker<'_>,
+    ) -> Answer {
         if self.checking
             && !matches!(
                 action,
@@ -266,7 +275,7 @@ impl Desktop {
             "keysView" => schemes::view(&self.library, args),
             "keysSave" | "keysAction" => {
                 confirm(args)?;
-                schemes::write(&self.library, &self.storage, action, args)
+                schemes::write(&self.library, &self.storage, action, args, picker)
             }
             "duplicates" => {
                 let mut buckets: HashMap<u64, Vec<_>> = HashMap::new();
@@ -290,7 +299,7 @@ impl Desktop {
                 }
                 Ok(json!(matches))
             }
-            "fileAction" => self.operate(args),
+            "fileAction" => self.operate(args, picker),
             "history" => files::history(&self.root, &self.storage),
             "restore" => {
                 confirm(args)?;
@@ -329,7 +338,7 @@ impl Desktop {
                 let root = if action == "resetRoot" {
                     documents()
                 } else {
-                    let folder = directory("选择包含 Accounts 的 StarCraft II 文档目录")?;
+                    let folder = directory(picker, Prompt::Documents)?;
                     files::local(&folder.join("Accounts"), false)?;
                     if !folder.join("Accounts").is_dir() {
                         return Err("请选择包含 Accounts 文件夹的目录。".into());
@@ -351,7 +360,7 @@ impl Desktop {
             "chooseInstall" | "resetInstall" => {
                 let mut prefs = self.prefs.clone();
                 prefs["install"] = if action == "chooseInstall" {
-                    let folder = directory("选择包含 StarCraft II.exe 的安装目录")?;
+                    let folder = directory(picker, Prompt::Installation)?;
                     if !installed(&folder) {
                         return Err("没有找到游戏程序、Versions 或 SC2Data。".into());
                     }

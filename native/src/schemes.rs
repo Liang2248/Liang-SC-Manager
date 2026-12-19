@@ -1,4 +1,5 @@
 use crate::{
+    dialogs::{Picker, Prompt},
     files::{self, Change},
     keys,
     library::{digest, label, read_small, valid_name, Answer, Library},
@@ -48,7 +49,13 @@ pub fn view(library: &Library, args: &Value) -> Answer {
     model["hash"] = json!(hash);
     Ok(model)
 }
-pub fn write(library: &Library, storage: &Path, action: &str, args: &Value) -> Answer {
+pub fn write(
+    library: &Library,
+    storage: &Path,
+    action: &str,
+    args: &Value,
+    picker: &Picker<'_>,
+) -> Answer {
     let account = label(args, "account");
     let name = label(args, "name");
     let operation = label(args, "operation");
@@ -65,10 +72,7 @@ pub fn write(library: &Library, storage: &Path, action: &str, args: &Value) -> A
         Ok(json!({"name":selected}))
     };
     if operation == "import" && action == "keysAction" {
-        let path = rfd::FileDialog::new()
-            .add_filter("星际争霸 II 快捷键", &["SC2Hotkeys"])
-            .pick_file()
-            .ok_or("已取消导入。")?;
+        let path = picker(Prompt::ImportKeys).ok_or("已取消导入。")?;
         if !path
             .extension()
             .is_some_and(|ext| ext.eq_ignore_ascii_case("sc2hotkeys"))
@@ -127,10 +131,11 @@ pub fn write(library: &Library, storage: &Path, action: &str, args: &Value) -> A
         return apply("设置账号默认快捷键", vec![change], &name);
     }
     if operation == "export" {
-        let folder = rfd::FileDialog::new()
-            .set_title("导出至资料目录之外的文件夹")
-            .pick_folder()
-            .ok_or("已取消导出。")?;
+        let folder = picker(Prompt::ExportKeys).ok_or("已取消导出。")?;
+        files::local(&folder, false)?;
+        if !folder.is_dir() {
+            return Err("请选择本机文件夹。".into());
+        }
         let mut change = create(folder.join(path.file_name().ok_or("文件名无效。")?), data);
         change.external = true;
         return apply("导出快捷键", vec![change], &name);
