@@ -568,6 +568,105 @@ class OfflineUITest(unittest.TestCase):
         self.page.evaluate("model => { window.__syntheticModel = model }", model)
         self.page.get_by_title("重新扫描 F5").click()
 
+    def staged_replays(self, count: int = 81) -> dict:
+        self.go("录像库")
+        model = fixture()
+        seed = model["replays"][0]
+        model["replays"] = [
+            {**seed, "id": f"progress-{index:03}", "name": f"Progress-{index:03}.SC2Replay",
+             "path": seed["path"].rsplit("/", 1)[0] + f"/Progress-{index:03}.SC2Replay",
+             "summary": {**seed["summary"], "map": f"初始-{index:03}", "events_checked": False}}
+            for index in range(count)
+        ]
+        self.page.evaluate("""() => {
+            const original = window.ipc.postMessage;
+            window.pendingScan = [];
+            window.ipc.postMessage = raw => {
+                const request = JSON.parse(raw);
+                if (request.action !== 'batch') return original(raw);
+                window.__syntheticRequests.push(request);
+                const value = {};
+                for (const id of request.args.ids) {
+                    const row = window.__syntheticModel.replays.find(item => item.id === id);
+                    value[id] = {...row.summary, events_checked: true, map: '已解析-' + id.slice(-3)};
+                }
+                window.pendingScan.push(error => window.__liangReceive({id: request.id, value, error}));
+            };
+        }""")
+        self.scan_fixture(model)
+        return model
+
+    def release_scan(self, index: int, error: str = "") -> None:
+        self.page.wait_for_function("index => window.pendingScan.length > index", arg=index)
+        self.page.evaluate("([index, error]) => window.pendingScan[index](error)", [index, error])
+
+    def test_paused_rescan_recounts_the_new_snapshot_and_ignores_late_failure(self) -> None:
+        model = self.staged_replays()
+        self.release_scan(0)
+        self.page.wait_for_function("() => window.pendingScan.length === 2")
+        self.page.get_by_title("暂停读取录像").click()
+        resume = self.page.get_by_title("继续读取录像")
+        expect(resume).to_have_text("已暂停 · 65")
+        model["replays"] = model["replays"][:3]
+        model["replays"][0]["summary"]["map"] = "新版快照"
+        self.scan_fixture(model)
+        expect(self.page.locator(".lib-hero h2")).to_have_text("新版快照")
+        expect(resume).to_have_text("已暂停 · 3")
+        self.assertEqual(len(self.requests("batch")), 2)
+        resume.click()
+        self.release_scan(2)
+        expect(self.page.get_by_title("暂停读取录像")).to_be_disabled()
+        self.release_scan(1, "已过期的读取失败")
+        self.page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+        expect(self.page.locator(".lib-hero h2")).to_have_text("已解析-000")
+        expect(self.page.get_by_title("暂停读取录像")).to_be_disabled()
+        expect(self.page.get_by_text("已过期的读取失败")).to_have_count(0)
+
+    def test_scan_failure_resumes_at_the_first_unfinished_replay(self) -> None:
+        model = self.staged_replays()
+        self.release_scan(0)
+        self.release_scan(1)
+        self.release_scan(2, "模拟读取中断")
+        resume = self.page.get_by_title("继续读取录像")
+        expect(resume).to_have_text("已暂停 · 49")
+        search = self.page.get_by_role("textbox", name="搜索录像")
+        search.fill("已解析-031")
+        expect(self.page.locator(".lib-file b")).to_have_text("Progress-031.SC2Replay")
+        resume.click()
+        for index in range(3, 7):
+            self.release_scan(index)
+        expect(self.page.get_by_title("暂停读取录像")).to_be_disabled()
+        retried = [key for batch in self.requests("batch")[3:] for key in batch["ids"]]
+        self.assertEqual(retried, [item["id"] for item in model["replays"][32:]])
+        search.fill("初始-")
+        expect(self.page.get_by_role("option")).to_have_count(0)
+
+    def test_replay_scan_tail_and_updated_annotations_remain_searchable(self) -> None:
+        model = self.staged_replays()
+        self.release_scan(0)
+        detail = self.page.locator(".lib-aside")
+        expect(detail.locator("h2")).to_have_text("已解析-000")
+        self.button("收藏这局", detail).click()
+        expect(self.button("取消收藏", detail)).to_be_visible()
+        for index in range(1, 6):
+            self.release_scan(index)
+        expect(self.page.get_by_title("暂停读取录像")).to_be_disabled()
+        requests = self.requests("batch")
+        self.assertEqual([len(batch["ids"]) for batch in requests], [16, 16, 16, 16, 16, 1])
+        self.assertEqual([batch["last"] for batch in requests], [False] * 5 + [True])
+        self.assertEqual([key for batch in requests for key in batch["ids"]], [row["id"] for row in model["replays"]])
+        search = self.page.get_by_role("textbox", name="搜索录像")
+        search.fill("已解析-080")
+        expect(detail.locator(".lib-file b")).to_have_text("Progress-080.SC2Replay")
+        search.fill("初始-")
+        expect(self.page.get_by_role("option")).to_have_count(0)
+        search.fill("")
+        self.button("收藏").click()
+        expect(self.page.get_by_role("option")).to_have_count(1)
+        expect(detail.locator("h2")).to_have_text("已解析-000")
+        self.button("取消收藏", detail).click()
+        expect(self.page.get_by_role("option")).to_have_count(0)
+
     def test_delayed_replay_batches_cannot_overwrite_new_scope_or_rescan(self) -> None:
         self.go("录像库")
         self.page.evaluate("""() => {

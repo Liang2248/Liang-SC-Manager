@@ -129,10 +129,12 @@ function App(){
    queue.current=task.catch(reason=>notice(explain(reason)));return task
  },[])
  const revision=generation.current
- useEffect(()=>{if(!data||paused||data.checking||loading)return
+ useEffect(()=>{if(!data||data.checking||loading)return
    let obsolete=false
-   const rows=data.replays.filter(entry=>!entry.summary?.events_checked).sort((left,right)=>Number(right.account===scope.account)-Number(left.account===scope.account))
+   const rows=data.replays.filter(entry=>!entry.summary?.events_checked)
    setRemaining(rows.length)
+   if(paused)return
+   rows.sort((left,right)=>Number(right.account===scope.account)-Number(left.account===scope.account))
    async function process(){
      for(let start=0;start<rows.length&&!obsolete;start+=16){
        const ids=rows.slice(start,start+16).map(row=>row.id)
@@ -143,7 +145,7 @@ function App(){
        await new Promise(resolve=>setTimeout(resolve,16))
      }
    }
-   void process().catch(reason=>{if(!obsolete){notice(explain(reason));setPaused(true)}});return()=>{obsolete=true}
+   void process().catch(reason=>{if(!obsolete&&revision===generation.current){notice(explain(reason));setPaused(true)}});return()=>{obsolete=true}
  },[revision,paused,scope.account,loading])
  useEffect(()=>{if(!data?.checking)return;let stopped=false
    async function audit(){

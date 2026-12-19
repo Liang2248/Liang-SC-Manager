@@ -111,7 +111,7 @@ function rowInfo(item: Entry, isReplay: boolean, prefs: Snapshot['prefs'], index
     const currentMap = source.summary?.map
     if (!currentMap || fold(currentMap) === fold(confirmed.map)) linkedSource = source
   }
-  const alias = prefs.saveNames?.[item.id]
+  const alias = isReplay ? undefined : prefs.saveNames?.[item.id]
   const canMatch = !isReplay && mapSave(item)
   const key = canMatch ? keyOf(item) : ''
   const candidates = [...(index.choices.get(key)?.values() ?? [])].filter(candidate => !confirmed?.excluded?.includes(fold(candidate.map)))
@@ -430,7 +430,18 @@ function Workspace({ data, scope, account, profile, page, invoke, refresh, notic
   const source=base.index.replays.get(origin)
   const clueSource=initial?.wholeRole ? undefined : source
   const saveRows=useMemo(()=>base.saves.map(item=>rowInfo(item,false,prefs,base.index,clueSource)),[base,prefs.links,prefs.saveNames,clueSource])
-  const library=useMemo(()=>replay?base.replays.map(item=>rowInfo(item,true,prefs,base.index)):saveRows,[replay,base,prefs.marks,saveRows])
+  const replayRows=useMemo(()=>new WeakMap<Entry,Row>(),[snapshot.accounts,snapshot.profiles])
+  const library=useMemo(()=>{
+    if(!replay)return saveRows
+    return base.replays.map(item=>{
+      const cached=replayRows.get(item)
+      const mark=prefs.marks?.[item.id]
+      if(cached&&cached.mark?.star===mark?.star&&cached.mark?.text===mark?.text)return cached
+      const row=rowInfo(item,true,prefs,base.index)
+      replayRows.set(item,row)
+      return row
+    })
+  },[replay,base,prefs.marks,saveRows,replayRows])
   const results=useMemo(()=>{
     const terms=fold(query).split(/\s+/).filter(Boolean)
     const records=library.filter(row=>{
