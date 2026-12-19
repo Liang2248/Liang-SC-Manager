@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Product Id="*" Name="Liang SC Manager" Language="1033" Version="$(var.Version)"
+           Manufacturer="Liang SC Manager contributors" UpgradeCode="17F37B4E-0CCF-49F2-A657-825634ABB2B3">
+    <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" InstallPrivileges="limited" />
+    <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="LocalAppDataFolder">
+        <Directory Id="Applications" Name="Programs">
+          <Directory Id="INSTALLDIR" Name="LiangSCManager">
+            <Component Id="DesktopApp" Guid="56FF38BB-BF99-458C-ACC4-6E7DBA403E52" Win64="yes">
+              <File Id="Executable" Source="out\dist\LiangSCManager.exe" />
+              <File Id="License" Source="LICENSE" />
+              <File Id="Notices" Source="THIRD_PARTY_NOTICES.md" />
+              <Shortcut Id="StartApp" Directory="ProgramMenuFolder" Name="Liang SC Manager"
+                        Target="[#Executable]" WorkingDirectory="INSTALLDIR" />
+              <RegistryValue Root="HKCU" Key="Software\LiangSCManager\Installer" Name="Version"
+                             Value="$(var.Version)" Type="string" KeyPath="yes" />
+              <RemoveFolder Id="RemoveAppDirectory" Directory="INSTALLDIR" On="uninstall" />
+            </Component>
+          </Directory>
+        </Directory>
+      </Directory>
+      <Directory Id="ProgramMenuFolder" />
+    </Directory>
+    <Feature Id="Complete" Title="Liang SC Manager" Level="1">
+      <ComponentRef Id="DesktopApp" />
+    </Feature>
+  </Product>
+</Wix>
