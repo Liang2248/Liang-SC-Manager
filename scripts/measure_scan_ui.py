@@ -1,6 +1,7 @@
 """Exercise the verified offline UI during simulated replay batches in an isolated Edge."""
 
 import json
+import argparse
 from time import perf_counter
 
 from playwright.sync_api import expect
@@ -131,7 +132,7 @@ def exercise(view, count=2000):
             raise RuntimeError("No batches during the interaction cycle.")
         view.choose_scope("")
         expect(filename).to_have_text("Scan-00000.SC2Replay")
-        page.wait_for_function("() => window.scanProbe.pending === 0", timeout=30000)
+        page.wait_for_function("() => window.scanProbe.pending === 0", timeout=max(30000, count * 12))
         expect(page.get_by_title("暂停读取录像")).to_be_disabled()
         if turn in (0, 4, 9):
             snapshots.append({"cycles": len(details), **counters(session)})
@@ -147,6 +148,10 @@ def exercise(view, count=2000):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rows", type=int, choices=(2000, 10000), default=2000,
+                        help="Synthetic replay count for each of ten rescans (default: 2000)")
+    options = parser.parse_args()
     verify_windows.check_manifest()
     if packaging.channel_settings():
         raise SystemExit("This test requires an offline build.")
@@ -154,7 +159,7 @@ def main():
     view = OfflineUITest()
     try:
         view.setUp()
-        result = exercise(view)
+        result = exercise(view, options.rows)
         view.tearDown()
     finally:
         view.doCleanups()
