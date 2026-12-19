@@ -469,6 +469,105 @@ fn partial_replay_undo_does_not_transfer_notes_to_a_different_file() {
 }
 
 #[test]
+fn replay_archive_earlier_receipt_recovers_latest_notes_after_repeated_removal() {
+    let (space, mut app) = setup();
+    let snapshot = app.dispatch("bootstrap", &json!({})).unwrap();
+    let row = &snapshot["replays"][0];
+    let id = row["id"].as_str().unwrap();
+    let path = row["path"].as_str().unwrap();
+    let links = json!({"save":{"map":"训练","replayId":id,"excluded":["其他地图"]}});
+    let other_id = snapshot["replays"][1]["id"].as_str().unwrap();
+    let latest =
+        json!({(id):{"star":true,"text":"重新标注的训练"},(other_id):{"text":"另一个账号"}});
+    let archive = json!({"operation":"archive","confirmed":true,"ids":[id]});
+    app.dispatch(
+        "preferences",
+        &json!({"changes":{"marks":{(id):{"text":"初次标注"}},"links":links}}),
+    )
+    .unwrap();
+    let first = app.dispatch("fileAction", &archive).unwrap();
+    undo_all(&mut app, &first["id"]);
+    app.dispatch("snapshot", &json!({})).unwrap();
+    app.dispatch("preferences", &json!({"changes":{"marks":latest}}))
+        .unwrap();
+    let second = app.dispatch("fileAction", &archive).unwrap();
+    assert_ne!(first["id"], second["id"]);
+    drop(app);
+    let mut reopened = Desktop::new(
+        space.path().join("local"),
+        Some(space.path().join("测试资料 SC2")),
+        false,
+    )
+    .unwrap();
+    reopened.dispatch("bootstrap", &json!({})).unwrap();
+    let restored = undo_all(&mut reopened, &first["id"]);
+    let result = reopened
+        .dispatch("resetCache", &json!({"confirmed":true}))
+        .unwrap();
+    assert_eq!(fs::read(path).unwrap(), b"demo");
+    assert_eq!(
+        result["prefs"]["marks"], latest,
+        "latest notes must follow the restored recording"
+    );
+    assert_eq!(result["prefs"]["links"], links);
+    undo_all(&mut reopened, &restored["id"]);
+    undo_all(&mut reopened, &second["id"]);
+    let again = reopened.dispatch("snapshot", &json!({})).unwrap();
+    assert_eq!(again["prefs"]["marks"], latest);
+    assert_eq!(again["prefs"]["links"], links);
+}
+
+#[test]
+fn replay_archive_distinguishes_different_recordings_at_the_same_path() {
+    let (_space, mut app) = setup();
+    let data = app.dispatch("bootstrap", &json!({})).unwrap();
+    let row = &data["replays"][0];
+    let id = row["id"].as_str().unwrap();
+    let path = row["path"].as_str().unwrap();
+    let archive = json!({"operation":"archive","confirmed":true,"ids":[id]});
+    app.dispatch("preferences", &json!({"changes":{"marks":{(id):{"text":"旧场次"}},"links":{"save":{"map":"训练","replayId":id}}}})).unwrap();
+    let first = app.dispatch("fileAction", &archive).unwrap();
+    fs::write(path, b"next").unwrap();
+    let other = app.dispatch("snapshot", &json!({})).unwrap();
+    let mut marks = other["prefs"]["marks"].clone();
+    assert!(marks[id].is_null());
+    marks[id] = json!({"text":"新场次"});
+    app.dispatch("preferences", &json!({"changes":{"marks":marks}}))
+        .unwrap();
+    let second = app.dispatch("fileAction", &archive).unwrap();
+    let back = undo_all(&mut app, &first["id"]);
+    let old = app.dispatch("snapshot", &json!({})).unwrap();
+    assert_eq!(fs::read(path).unwrap(), b"demo");
+    assert_eq!(old["prefs"]["marks"][id]["text"], "旧场次");
+    assert_eq!(old["prefs"]["links"]["save"]["replayId"], id);
+    undo_all(&mut app, &back["id"]);
+    undo_all(&mut app, &second["id"]);
+    let new = app.dispatch("snapshot", &json!({})).unwrap();
+    assert_eq!(fs::read(path).unwrap(), b"next");
+    assert_eq!(new["prefs"]["marks"][id]["text"], "新场次");
+    assert_ne!(new["prefs"]["links"]["save"]["replayId"], id);
+}
+
+#[test]
+fn replay_archive_supports_legacy_receipt_scoped_notes_and_links() {
+    let (_space, mut app) = setup();
+    let data = app.dispatch("bootstrap", &json!({})).unwrap();
+    let id = data["replays"][0]["id"].as_str().unwrap();
+    let receipt = app
+        .dispatch(
+            "fileAction",
+            &json!({"operation":"archive","confirmed":true,"ids":[id]}),
+        )
+        .unwrap();
+    let legacy = format!("removed:{}:{id}", receipt["id"].as_str().unwrap());
+    app.dispatch("preferences",&json!({"changes":{"marks":{(legacy.clone()):{"star":true}},"links":{"save":{"map":"训练","replayId":legacy}}}})).unwrap();
+    undo_all(&mut app, &receipt["id"]);
+    let restored = app.dispatch("snapshot", &json!({})).unwrap();
+    assert_eq!(restored["prefs"]["marks"], json!({(id):{"star":true}}));
+    assert_eq!(restored["prefs"]["links"]["save"]["replayId"], id);
+}
+
+#[test]
 fn archived_replay_annotations_return_only_on_restore() {
     let (_space, mut app) = setup();
     let data = app.dispatch("bootstrap", &json!({})).unwrap();

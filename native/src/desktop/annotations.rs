@@ -1,9 +1,9 @@
-use super::{entry_id, files, persist, preference_path, Answer, Change, Desktop};
+use super::{digest, entry_id, files, persist, preference_path, Answer, Change, Desktop};
 use serde_json::json;
 use std::collections::{HashMap, HashSet};
 
-fn parked(operation: &str, path_id: &str) -> String {
-    format!("removed:{operation}:{path_id}")
+fn parked(identity: &str, path_id: &str) -> String {
+    format!("removed:{identity}:{path_id}")
 }
 
 impl Desktop {
@@ -14,8 +14,8 @@ impl Desktop {
         mut moved: HashMap<String, String>,
         undo: Option<&str>,
     ) -> Answer {
-        let mut added = HashSet::new();
-        let mut removed = HashSet::new();
+        let mut added = HashMap::new();
+        let mut removed = HashMap::new();
         for change in &changes {
             if change.external
                 || change.backup_only
@@ -27,16 +27,20 @@ impl Desktop {
                 continue;
             }
             let id = entry_id(&change.path);
-            if change.data.is_none() {
-                removed.insert(id);
-            } else if change.expected.is_none() {
-                added.insert(id);
+            match (&change.data, &change.expected) {
+                (None, Some(hash)) => {
+                    removed.insert(id, hash.clone());
+                }
+                (Some(data), None) if undo.is_some() => {
+                    added.insert(id, digest(data));
+                }
+                _ => {}
             }
         }
         if let Some(previous) = undo.and_then(|id| self.prefs["replayMoves"][id].as_object()) {
             for (source, target) in previous {
                 if let Some(target) = target.as_str() {
-                    if added.contains(source) && removed.contains(target) {
+                    if added.contains_key(source) && added.get(source) == removed.get(target) {
                         moved.insert(target.to_owned(), source.clone());
                     }
                 }
@@ -60,14 +64,28 @@ impl Desktop {
                 added.remove(target);
             }
         }
-        for source in removed {
+        for (source, hash) in removed {
             moved
                 .entry(source.clone())
-                .or_insert_with(|| parked(operation, &source));
+                .or_insert_with(|| parked(&hash, &source));
         }
         if let Some(previous) = undo {
-            for target in added {
-                moved.insert(parked(previous, &target), target);
+            let linked: HashSet<_> = self.prefs["links"]
+                .as_object()
+                .into_iter()
+                .flat_map(|links| links.values())
+                .filter_map(|link| link["replayId"].as_str())
+                .collect();
+            for (target, hash) in added {
+                let legacy = parked(previous, &target);
+                let source = if self.prefs["marks"].get(&legacy).is_some()
+                    || linked.contains(legacy.as_str())
+                {
+                    legacy
+                } else {
+                    parked(&hash, &target)
+                };
+                moved.insert(source, target);
             }
         }
         if let Some(marks) = next["marks"].as_object_mut() {

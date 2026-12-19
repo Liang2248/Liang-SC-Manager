@@ -29,9 +29,15 @@
 - 在合成目录中验证带 BOM 和多键的方案按原样导入、导出、拒绝同名覆盖及撤销。另验证同大小不同内容录像不判重，批量导出遇同名或目标冲突时不留下部分副本，导出成功仍保留源文件。
 - 使用离线 Edge 和模拟时钟检验手动模式不定时查询、每日模式节流与取消后的迟到响应、自动下载后先处理编辑器草稿再询问安装。不接触真实发布源、密钥或安装器。
 
+### 重复移除后的标记恢复
+
+- 已在临时双账号目录复现：同一录像移除、恢复、重新备注、再移除，重启后选第一次移除的记录恢复，文件内容正确但备注和来源没有跟回。旧实现按操作号暂存标记，改为同时匹配录像路径标识和原始内容 SHA-256；成对移动的撤销也核对内容一致。
+- `cargo test --release --locked --manifest-path native/Cargo.toml --test workflows replay_archive_` 修复前 2 项通过、1 项失败，修复后 3 项通过；包括同路径同大小不同内容隔离，以及从旧格式对应的原操作记录恢复。完整本地套件共 81 项通过，另有 1 项真实样本默认跳过。
+- 以只读方式检查本机与 MSI 一致的 32 位注册表视图，系统 WebView2 Runtime `159.0.4402.55` 已登记。未调用安装器。
+
 ### 本地验证
 
-- `npm --prefix web run build` 通过严格类型检查；`cargo fmt --manifest-path native/Cargo.toml -- --check` 通过。Rust Release 单元测试 40 项通过、1 项需要本地样本默认跳过；另有 14 项桌面工作流测试通过，包括拒绝过期方案覆盖和只读模式拒绝声称已确认的写入。
+- `npm --prefix web run build` 通过严格类型检查；`cargo fmt --manifest-path native/Cargo.toml -- --check` 通过。Rust Release 单元测试 40 项通过、1 项需要本地样本默认跳过；另有 17 项桌面工作流测试通过，包括拒绝过期方案覆盖和只读模式拒绝声称已确认的写入。
 - `python -X utf8 -m unittest scripts.test_native_release -v` 通过 11 项，`python -X utf8 -m unittest scripts.test_ui -v` 通过 13 项。后者使用独立 Edge、合成 IPC、离线页面，覆盖保存及取消、草稿保护、默认方案、账号隔离、设置、恢复确认和地图线索；另用延迟更新响应复现并修复跨资料目录的误下载：切换前作废请求、清空待安装状态，新目录不接收旧版本信息或检查时间。验证自动下载后仍须确认安装。15 张测试截图仅保存在 `out/ui-review`。`python -m ruff check scripts` 通过。
 - `scripts/verify_windows.py` 只读核验本次 MSI 数据库、AMD64 GUI、当前用户范围、快捷方式、防降级和升级顺序、CAB 中四件文件及其摘要。确认 EXE 嵌入当前页面且未残留工作区或用户主目录。首次自检曾因内嵌页面导航被阻止超时；修正后，`scripts/smoke_windows.py` 在合成资料和本机只读资料上都正常退出。详见[性能记录](PERFORMANCE.md)。
 - 发行复核：在临时目录复现了同版本重建后旧便携 ZIP 仍被保留的问题。现由打包脚本在暂存目录生成 ZIP，写入清单，CI 按版本文件名收集。新增回归覆盖只构建便携版、同版本重建及 ZIP 缺件、多件、同长度内容不一致。重新执行 `python -X utf8 scripts/package_windows.py --installer` 和 `python -X utf8 scripts/verify_windows.py` 通过，ZIP、MSI 与四件原文件一致，合成桌面自检正常退出。
