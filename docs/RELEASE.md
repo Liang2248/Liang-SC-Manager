@@ -41,7 +41,7 @@ python -X utf8 scripts/verify_windows.py
 
 ```powershell
 python -m pip install cryptography==46.0.3 ruff==0.12.0 playwright==1.60.0
-python -m unittest scripts.test_native_release -v
+python -X utf8 -m unittest scripts.test_native_release scripts.test_measure_resources -v
 python -m ruff check scripts
 python -X utf8 scripts/smoke_windows.py
 python -X utf8 scripts/smoke_windows.py --portable
@@ -54,6 +54,22 @@ cargo test --release --locked --manifest-path native/Cargo.toml
 打包脚本重映射工作区、用户主目录和 Cargo 缓存路径，并检查 EXE 未含本机构建目录。桌面自检使用本次 EXE 与临时双账号样本，校验游戏样本文件未改变。指定 `--documents` 时只对获准的资料目录做只读扫描。界面用例需要安装标准路径下的 Microsoft Edge；Playwright 使用独立无头实例、合成数据和离线页面，不连接用户的浏览器。自检和界面测试都不会调用游戏或安装器。可选执行 `python -X utf8 -m scripts.measure_windows` 重复测量合成启动和虚拟列表，口径见[性能记录](PERFORMANCE.md)。
 
 可选进程树测量：在 Windows x64 的开发 Python 环境安装 `psutil==7.0.0`，运行 `python -X utf8 -m scripts.measure_resources`。仅对验包通过的离线版运行，使用合成资料和临时应用目录；`--quick` 只检查采样流程，不替代完整的 60 秒静置和 60 秒采样。`temporary_directory_removed` 为假表示系统仍可能占用临时文件，不要强制停止系统服务。开发依赖不打入发行包。
+
+## 跨卷复测（可选）
+
+在已配置上述 Rust 测试环境的 PowerShell 中执行。默认测试在系统临时目录中创建相互独立的合成目录。若仓库的 `out` 与系统临时目录位于不同本地卷，可运行：
+
+```powershell
+$env:LIANG_TEST_OTHER_VOLUME = (Resolve-Path 'out').Path
+try {
+    cargo test --release --locked --manifest-path native/Cargo.toml --test workflows
+    if ($LASTEXITCODE -ne 0) { throw '工作流测试失败' }
+} finally {
+    Remove-Item Env:LIANG_TEST_OTHER_VOLUME -ErrorAction SilentlyContinue
+}
+```
+
+也可把变量设为另一卷上已存在、可写、非联接的本地测试目录绝对路径，勿指定真实游戏目录。四项工作流只在该目录中新建的临时子目录中构造游戏资料，将应用数据和对外交换的文件留在系统临时目录。探针未收到 `ERROR_NOT_SAME_DEVICE` 时测试失败；不同卷不一定对应不同物理磁盘。另有目录联接回归需要系统临时目录支持 NTFS 联接并可使用 Windows PowerShell。
 
 ## 更新与独立发布
 

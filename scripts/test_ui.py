@@ -568,6 +568,58 @@ class OfflineUITest(unittest.TestCase):
         self.page.evaluate("model => { window.__syntheticModel = model }", model)
         self.page.get_by_title("重新扫描 F5").click()
 
+    def test_delayed_replay_batches_cannot_overwrite_new_scope_or_rescan(self) -> None:
+        self.go("录像库")
+        self.page.evaluate("""() => {
+            const original = window.ipc.postMessage;
+            window.heldBatches = [];
+            window.ipc.postMessage = raw => {
+                const request = JSON.parse(raw);
+                if (request.action !== 'batch') return original(raw);
+                window.__syntheticRequests.push(request);
+                window.heldBatches.push(title => {
+                    const value = {};
+                    for (const id of request.args.ids) {
+                        const row = window.__syntheticModel.replays.find(row => row.id === id);
+                        value[id] = {...row.summary, events_checked: true, map: title};
+                    }
+                    window.__liangReceive({id: request.id, value});
+                });
+            };
+        }""")
+        def wait_batch(count: int) -> None:
+            self.page.wait_for_function("count => window.heldBatches.length === count", arg=count)
+
+        model = fixture()
+        for row in model["replays"]:
+            row["summary"]["events_checked"] = False
+        self.scan_fixture(model)
+        wait_batch(1)
+        self.choose_scope("模拟账号甲", "模拟角色乙")
+        wait_batch(2)
+        self.choose_scope("模拟账号乙", "模拟角色丙")
+        wait_batch(3)
+        self.assertEqual(self.requests("batch")[-1]["ids"][0], "replay-synthetic-b")
+        self.go("地图存档")
+        self.go("设置")
+        self.go("录像库")
+        self.page.keyboard.press("F5")
+        wait_batch(4)
+        self.page.evaluate("window.heldBatches[3]('最新结果')")
+        rows = self.page.locator('.lib-results [role="option"]')
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_contain_text("最新结果")
+        self.page.evaluate("""async () => {
+            for (const index of [2, 1, 0]) window.heldBatches[index]('迟到的旧结果');
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        }""")
+        expect(rows.first).to_contain_text("最新结果")
+        expect(self.page.locator(".lib-aside")).to_contain_text("模拟玩家丙")
+        self.choose_scope("")
+        expect(rows).to_have_count(3)
+        expect(rows).to_contain_text(["最新结果"] * 3)
+        self.assertEqual(len(self.requests("batch")), 4)
+
     def test_grouped_bank_scope_and_manual_character_bank(self) -> None:
         model = fixture()
         owner, other = (account["id"] for account in model["accounts"])

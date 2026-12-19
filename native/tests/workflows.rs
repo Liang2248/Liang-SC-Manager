@@ -4,6 +4,35 @@ use std::fs;
 
 fn setup() -> (tempfile::TempDir, Desktop) {
     let space = tempfile::tempdir().unwrap();
+    let app = fixture(&space, &space);
+    (space, app)
+}
+
+fn split_setup() -> (tempfile::TempDir, tempfile::TempDir, Desktop) {
+    let local = tempfile::tempdir().unwrap();
+    let game = match std::env::var_os("LIANG_TEST_OTHER_VOLUME") {
+        Some(parent) => {
+            let parent = std::path::PathBuf::from(parent);
+            liang_sc_manager::files::local(&parent, false).unwrap();
+            let game = tempfile::tempdir_in(parent).unwrap();
+            let probe = game.path().join("probe.tmp");
+            fs::write(&probe, b"volume check").unwrap();
+            let result = fs::rename(&probe, local.path().join("probe.tmp"));
+            assert_eq!(
+                result
+                    .expect_err("LIANG_TEST_OTHER_VOLUME must be on another volume")
+                    .raw_os_error(),
+                Some(windows_sys::Win32::Foundation::ERROR_NOT_SAME_DEVICE as i32)
+            );
+            game
+        }
+        None => tempfile::tempdir().unwrap(),
+    };
+    let app = fixture(&game, &local);
+    (game, local, app)
+}
+
+fn fixture(space: &tempfile::TempDir, local: &tempfile::TempDir) -> Desktop {
     let root = space.path().join("测试资料 SC2");
     for account in ["11110001", "22220002"] {
         let user = root.join("Accounts").join(account);
@@ -24,8 +53,7 @@ fn setup() -> (tempfile::TempDir, Desktop) {
         fs::create_dir_all(role.join("Replays/Multiplayer")).unwrap();
         fs::write(role.join("Replays/Multiplayer/训练.SC2Replay"), b"demo").unwrap();
     }
-    let app = Desktop::new(space.path().join("local"), Some(root), false).unwrap();
-    (space, app)
+    Desktop::new(local.path().join("local"), Some(root), false).unwrap()
 }
 
 #[test]
@@ -109,6 +137,82 @@ fn scan_tracks_moved_install_and_preserves_documents_and_profile_boundaries() {
         entries
     };
     assert_eq!(saves_by_id(&next), saves_by_id(&data));
+}
+
+#[test]
+fn scan_skips_junction_and_rechecks_bank_location_before_backup() {
+    let (space, mut app) = setup();
+    let folder = space
+        .path()
+        .join("测试资料 SC2/Accounts/11110001/5-S2-1-1234/Banks/作者 A");
+    let outside = space.path().join("资料根以外");
+    let before = app.dispatch("bootstrap", &json!({})).unwrap();
+    let slot = before["saves"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["account"] == "11110001")
+        .unwrap();
+    let request = json!({"operation":"backup","confirmed":true,"ids":[slot["id"]]});
+    fs::rename(&folder, &outside).unwrap();
+    let status = std::process::Command::new("powershell.exe")
+        .args(["-NoProfile", "-NonInteractive", "-Command",
+            "$ErrorActionPreference='Stop'; New-Item -ItemType Junction -Path $env:LIANG_TEST_LINK -Target $env:LIANG_TEST_TARGET | Out-Null"])
+        .env("LIANG_TEST_LINK", &folder)
+        .env("LIANG_TEST_TARGET", &outside)
+        .status().unwrap();
+    assert!(status.success());
+    assert_eq!(fs::read(folder.join("Story.SC2Bank")).unwrap(), b"initial");
+    assert!(app.dispatch("fileAction", &request).is_err());
+    assert_eq!(app.dispatch("history", &json!({})).unwrap(), json!([]));
+    let skipped = app.dispatch("snapshot", &json!({})).unwrap();
+    assert_eq!(skipped["skipped"], 1);
+    assert_eq!(skipped["saves"].as_array().unwrap().len(), 1);
+    assert_eq!(skipped["saves"][0]["account"], "22220002");
+    fs::remove_dir(&folder).unwrap();
+    assert_eq!(fs::read(outside.join("Story.SC2Bank")).unwrap(), b"initial");
+    fs::rename(&outside, &folder).unwrap();
+    let restored = app.dispatch("snapshot", &json!({})).unwrap();
+    assert_eq!(restored["skipped"], 0);
+    assert_eq!(restored["saves"].as_array().unwrap().len(), 2);
+    app.dispatch("fileAction", &request).unwrap();
+}
+
+#[test]
+fn scan_long_unicode_paths_respects_depth_limit_across_ten_rescans() {
+    let (space, mut app) = setup();
+    let mut folder = space
+        .path()
+        .join("测试资料 SC2/Accounts/11110001/5-S2-1-1234/Replays");
+    while folder.components().count() < 64 {
+        folder.push("录像 目录");
+    }
+    let deeper = folder.join("过深");
+    fs::create_dir_all(&deeper).unwrap();
+    let visible = folder.join("边界.SC2Replay");
+    let hidden = deeper.join("不索引.SC2Replay");
+    assert!(visible.to_str().unwrap().encode_utf16().count() > 260);
+    fs::write(&visible, b"included").unwrap();
+    fs::write(&hidden, b"excluded").unwrap();
+    let check = |data: &Value| {
+        assert_eq!(data["skipped"], 1);
+        let rows = data["replays"].as_array().unwrap();
+        assert_eq!(rows.len(), 3);
+        assert!(!rows.iter().any(|row| row["name"] == "不索引.SC2Replay"));
+        let row = rows
+            .iter()
+            .find(|row| row["name"] == "边界.SC2Replay")
+            .unwrap();
+        assert_eq!(row["account"], "11110001");
+        assert_eq!(std::path::Path::new(row["path"].as_str().unwrap()), visible);
+        row["id"].as_str().unwrap().to_owned()
+    };
+    let id = check(&app.dispatch("bootstrap", &json!({})).unwrap());
+    for _ in 0..10 {
+        assert_eq!(check(&app.dispatch("snapshot", &json!({})).unwrap()), id);
+    }
+    assert_eq!(fs::read(visible).unwrap(), b"included");
+    assert_eq!(fs::read(hidden).unwrap(), b"excluded");
 }
 
 #[test]
@@ -234,6 +338,53 @@ fn bank_backup_and_intervening_progress_are_both_recoverable() {
         fs::read(index["saves"][1]["path"].as_str().unwrap()).unwrap(),
         b"initial"
     );
+}
+
+#[test]
+fn separate_storage_bank_restore_requires_intact_backup_and_preserves_new_progress() {
+    let (game, local, mut app) = split_setup();
+    let root = game.path().join("测试资料 SC2");
+    let storage = local.path().join("local");
+    let data = app.dispatch("bootstrap", &json!({})).unwrap();
+    let slot = &data["saves"][0];
+    let path = std::path::Path::new(slot["path"].as_str().unwrap());
+    let other = data["saves"][1]["path"].as_str().unwrap();
+    let receipt = app
+        .dispatch(
+            "fileAction",
+            &json!({"operation":"backup","confirmed":true,"ids":[slot["id"]]}),
+        )
+        .unwrap();
+    let original = storage
+        .join("backups")
+        .join(receipt["id"].as_str().unwrap())
+        .join(path.strip_prefix(&root).unwrap());
+    assert_eq!(fs::read(&original).unwrap(), b"initial");
+    fs::write(path, b"new progress").unwrap();
+    drop(app);
+    let mut app = Desktop::new(storage, Some(root), false).unwrap();
+    app.dispatch("bootstrap", &json!({})).unwrap();
+    let preview = app.dispatch("history", &json!({})).unwrap();
+    let item = &preview[0]["items"][0];
+    assert_eq!(item["canRestore"], true);
+    let request = json!({"confirmed":true,"id":receipt["id"],"selection":[{"index":0,"current":item["current"]}]});
+    let held = local.path().join("暂存备份");
+    fs::rename(&original, &held).unwrap();
+    assert!(app.dispatch("restore", &request).is_err());
+    assert_eq!(fs::read(path).unwrap(), b"new progress");
+    fs::write(&original, b"altered").unwrap();
+    assert!(app.dispatch("restore", &request).is_err());
+    let protected = app.dispatch("history", &json!({})).unwrap();
+    assert_eq!(protected.as_array().unwrap().len(), 1);
+    assert_eq!(protected[0]["items"][0]["canRestore"], false);
+    assert_eq!(fs::read(path).unwrap(), b"new progress");
+    fs::remove_file(&original).unwrap();
+    fs::rename(&held, &original).unwrap();
+    let restored = undo_all(&mut app, &receipt["id"]);
+    assert_eq!(fs::read(path).unwrap(), b"initial");
+    undo_all(&mut app, &restored["id"]);
+    assert_eq!(fs::read(path).unwrap(), b"new progress");
+    assert_eq!(fs::read(other).unwrap(), b"initial");
 }
 
 #[test]
@@ -851,11 +1002,11 @@ fn selected_locations_persist_and_isolate_preferences_across_restarts() {
 
 #[test]
 fn hotkey_import_and_export_preserve_bytes_and_protect_existing_files() {
-    let (space, mut app) = setup();
+    let (space, local, mut app) = split_setup();
     app.dispatch("bootstrap", &json!({})).unwrap();
     let name = "自定 测试";
     let filename = format!("{name}.SC2Hotkeys");
-    let external = space.path().join(&filename);
+    let external = local.path().join(&filename);
     let first = space
         .path()
         .join("测试资料 SC2/Accounts/11110001/Hotkeys")
@@ -894,7 +1045,7 @@ fn hotkey_import_and_export_preserve_bytes_and_protect_existing_files() {
     assert_eq!(fs::read(&first).unwrap(), bytes);
     assert!(!other.exists());
     let imported = app.dispatch("history", &json!({})).unwrap()[0]["id"].clone();
-    let destination = space.path().join("导出副本");
+    let destination = local.path().join("导出副本");
     fs::create_dir(&destination).unwrap();
     args["operation"] = json!("export");
     args["name"] = json!(name);
@@ -930,8 +1081,8 @@ fn hotkey_import_and_export_preserve_bytes_and_protect_existing_files() {
 
 #[test]
 fn replay_batch_export_preflights_collisions_and_never_removes_sources() {
-    let (space, mut app) = setup();
-    let folder = space.path().join("导出文件夹");
+    let (space, local, mut app) = split_setup();
+    let folder = local.path().join("导出文件夹");
     fs::create_dir(&folder).unwrap();
     let choose = |prompt| {
         assert_eq!(prompt, Prompt::ExportReplays);
@@ -985,6 +1136,42 @@ fn replay_batch_export_preflights_collisions_and_never_removes_sources() {
     assert_eq!(entries.len(), 2);
     assert!(entries.iter().all(|item| item["canRestore"] == false));
     assert!(!history.to_string().contains("导出文件夹"));
+}
+
+#[test]
+fn separate_storage_replay_archive_and_restore_survive_restart() {
+    let (game, local, mut app) = split_setup();
+    let root = game.path().join("测试资料 SC2");
+    let storage = local.path().join("local");
+    let snapshot = app.dispatch("bootstrap", &json!({})).unwrap();
+    let row = &snapshot["replays"][0];
+    let id = row["id"].as_str().unwrap();
+    let path = std::path::Path::new(row["path"].as_str().unwrap());
+    let marks = json!({(id):{"star":true,"text":"跨盘归档"}});
+    app.dispatch("preferences", &json!({"changes":{"marks":marks}}))
+        .unwrap();
+    let archived = app
+        .dispatch(
+            "fileAction",
+            &json!({"operation":"archive","confirmed":true,"ids":[id]}),
+        )
+        .unwrap();
+    let backup = storage
+        .join("backups")
+        .join(archived["id"].as_str().unwrap())
+        .join(path.strip_prefix(&root).unwrap());
+    assert!(!path.exists());
+    assert_eq!(fs::read(&backup).unwrap(), b"demo");
+    drop(app);
+    let mut app = Desktop::new(storage, Some(root), false).unwrap();
+    app.dispatch("bootstrap", &json!({})).unwrap();
+    undo_all(&mut app, &archived["id"]);
+    assert_eq!(fs::read(path).unwrap(), b"demo");
+    assert_eq!(fs::read(backup).unwrap(), b"demo");
+    assert_eq!(
+        app.dispatch("snapshot", &json!({})).unwrap()["prefs"]["marks"],
+        marks
+    );
 }
 
 #[test]
