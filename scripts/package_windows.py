@@ -38,6 +38,10 @@ def package_name(version):
     return f"LiangSCManager-{version}-x64.msi"
 
 
+def portable_name(version):
+    return package_name(version).removesuffix(".msi") + "-portable.zip"
+
+
 def version_of(root):
     package = tomllib.loads((root / "native/Cargo.toml").read_text(encoding="utf-8"))["package"]
     if package["name"] != "liang-sc-manager":
@@ -175,6 +179,18 @@ def build_msi(stage, version):
     return installer
 
 
+def build_portable(stage, version):
+    archive = stage / portable_name(version)
+    with zipfile.ZipFile(archive, "x") as bundle:
+        for name in (EXE_NAME, LOADER_NAME, *NOTICES):
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            bundle.writestr(info, (stage / name).read_bytes(), compresslevel=9)
+    return archive
+
+
 def cargo_files(lines, root):
     packages = tomllib.loads((root / "native/Cargo.lock").read_text(encoding="utf-8"))["package"]
     versions = [package["version"] for package in packages if package["name"] == "webview2-com-sys"]
@@ -231,6 +247,7 @@ def build(installer):
         check_pe(stage / LOADER_NAME, dll=True)
         if installer:
             artifacts.append(build_msi(stage, version))
+        artifacts.append(build_portable(stage, version))
         if source_sha256(ROOT) != inputs or sha256(page) != html_digest or channel_settings() != channel:
             raise SystemExit("构建期间源文件或打包配置发生变化，请重新构建。")
         report = {

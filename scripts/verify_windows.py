@@ -1,13 +1,18 @@
 """Check the native release and read its MSI payload without launching an installer."""
 
+import argparse
 import ctypes
 from ctypes import wintypes
+import hashlib
 import json
 from pathlib import Path
 import re
+import stat
 import sys
 import tempfile
 from xml.etree import ElementTree
+import zipfile
+import zlib
 
 if __package__:
     from . import package_windows as packaging
@@ -26,7 +31,28 @@ PAYLOAD = {
 }
 
 
-def check_manifest():
+def check_portable(archive):
+    expected = set(PAYLOAD.values())
+    try:
+        with zipfile.ZipFile(archive) as bundle:
+            members = bundle.infolist()
+            if len(members) != len(expected) or set(bundle.namelist()) != expected:
+                raise SystemExit("便携 ZIP 必须且只能包含四个指定文件，每个文件仅一份。")
+            for member in members:
+                target = DIST / member.filename
+                if (member.orig_filename != member.filename or member.flag_bits & 1
+                        or member.is_dir() or stat.S_ISLNK(member.external_attr >> 16)
+                        or member.file_size != target.stat().st_size):
+                    raise SystemExit(f"便携 ZIP 成员属性或长度异常：{member.filename}")
+                with bundle.open(member) as stream:
+                    digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                if digest != packaging.sha256(target):
+                    raise SystemExit(f"便携 ZIP 与本次构建内容不符：{member.filename}")
+    except (OSError, ValueError, EOFError, RuntimeError, zipfile.BadZipFile, zlib.error) as error:
+        raise SystemExit("无法读取或校验便携 ZIP。") from error
+
+
+def check_manifest(*, portable_only=False):
     version = packaging.version_of(ROOT)
     installer = DIST / packaging.package_name(version)
     manifest = OUT / "release-manifest.json"
@@ -44,9 +70,12 @@ def check_manifest():
     if report.get("web_sha256") != packaging.sha256(ROOT / "web/dist/index.html"):
         raise SystemExit("前端页面与构建时不符。")
     entries = report.get("artifacts")
-    paths = [DIST / name for name in PAYLOAD.values()] + [installer]
+    archive = DIST / packaging.portable_name(version)
+    paths = [DIST / name for name in PAYLOAD.values()] + [archive]
+    if not portable_only:
+        paths.append(installer)
     if not isinstance(entries, list) or len(entries) != len(paths):
-        raise SystemExit("必须提供窗口版 EXE、WebView2 Loader、许可、第三方声明及 MSI。")
+        raise SystemExit("请核对本次构建的便携 ZIP、四个发行文件及所选模式是否要求 MSI。")
     for path in paths:
         if packaging.fingerprint(path) not in entries:
             raise SystemExit(f"版本文件名、大小或 SHA-256 与构建清单不符：{path.name}")
@@ -54,11 +83,12 @@ def check_manifest():
         raise SystemExit("构建中的许可或第三方声明与源码不符。")
     if packaging.sha256(DIST / packaging.LOADER_NAME) != packaging.LOADER_SHA256:
         raise SystemExit("WebView2 Loader 不是已核验的 x64 版本。")
-    if not 0 < installer.stat().st_size <= packaging.MAX_PACKAGE:
+    if not portable_only and not 0 < installer.stat().st_size <= packaging.MAX_PACKAGE:
         raise SystemExit("安装包大小无效。")
+    check_portable(archive)
     packaging.check_pe(DIST / packaging.EXE_NAME)
     packaging.check_pe(DIST / packaging.LOADER_NAME, dll=True)
-    return installer
+    return archive if portable_only else installer
 
 
 class CabinetItem(ctypes.Structure):
@@ -295,12 +325,19 @@ def check_package(installer):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--portable-only", action="store_true", help="核验未构建 MSI 的便携版清单")
+    args = parser.parse_args()
     if sys.platform != "win32" or sys.maxsize < 2**32:
         raise SystemExit("请在 Windows x64 上运行此核验。")
+    if args.portable_only:
+        archive = check_manifest(portable_only=True)
+        print(f"核验通过：{archive.name}，便携 ZIP 与四个发行文件及清单一致。")
+        return
     installer = check_manifest()
     check_package(installer)
     check_manifest()
-    print(f"核验通过：{installer.name}，清单、架构、安装范围、升级规则及 CAB 内容均符合预期。未运行安装器。")
+    print(f"核验通过：{installer.name}，便携 ZIP、清单、架构、安装范围、升级规则及 CAB 内容均符合预期。未运行安装器。")
 
 
 if __name__ == "__main__":

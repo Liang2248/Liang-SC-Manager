@@ -6,7 +6,7 @@ Windows x64 上的《星际争霸 II》本地资料管理器。使用 Rust、Tao
 
 ## 打开与选择账号
 
-运行 `out/dist/LiangSCManager.exe`，请保留同目录的 `WebView2Loader.dll`、`LICENSE` 和 `THIRD_PARTY_NOTICES.md`。也可以使用当前用户版 `LiangSCManager-0.2.0-x64.msi`。玩家无需安装 Python、Node.js 或 Rust。若缺少 WebView2，请安装 [微软 Evergreen 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。
+完整解压 `out/dist/LiangSCManager-0.2.0-x64-portable.zip`，运行 `LiangSCManager.exe`。请保留同目录的 `WebView2Loader.dll`、`LICENSE` 和 `THIRD_PARTY_NOTICES.md`。也可以使用当前用户版 `LiangSCManager-0.2.0-x64.msi`。玩家无需安装 Python、Node.js 或 Rust。若缺少 WebView2，请安装 [微软 Evergreen 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。
 
 - 程序从 Windows 文档目录查找 `StarCraft II`。若位置不对，在「设置 → 资料位置」选择包含 `Accounts` 的游戏文档目录。游戏安装目录需包含 `StarCraft II.exe`、`Versions` 和 `SC2Data`，仅浏览资料不要求安装游戏。
 - 左上角切换账号。录像和存档还可以按地区、角色筛选。游戏昵称来自近期录像中与当前角色编号精确匹配的玩家，不是战网账号名。「设置 → 账号与角色」可分别改显示名，清空即恢复自动识别。不修改游戏昵称或目录名。

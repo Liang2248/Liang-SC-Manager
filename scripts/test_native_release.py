@@ -9,6 +9,7 @@ import struct
 import sys
 import tempfile
 from unittest import TestCase, mock, skipUnless
+import zipfile
 
 from . import package_windows as packaging, publish_windows, verify_windows as verify
 
@@ -59,6 +60,7 @@ class ReleaseTools(TestCase):
         self.exe = self.write("out/target/release/liang-sc-manager.exe", image())
         self.loader = self.write("out/target/release/build/webview2-com-sys/hash/out/x64/WebView2Loader.dll", image(dll=True))
         self.msi = self.dist / "LiangSCManager-1.2.3-x64.msi"
+        self.portable = self.dist / "LiangSCManager-1.2.3-x64-portable.zip"
         self.messages = [
             {"reason": "build-script-executed", "out_dir": str(self.root / "unrelated"), "package_id": "registry#other@1.2.3"},
             {"reason": "build-script-executed", "out_dir": str(self.loader.parents[1]),
@@ -76,7 +78,7 @@ class ReleaseTools(TestCase):
         path.write_bytes(data)
         return path
 
-    def build(self, during_msi=None):
+    def build(self, during_msi=None, *, installer=True):
         def fake_build(stage, version):
             self.assertEqual(version, "1.2.3")
             self.assertEqual({path.name for path in stage.iterdir()}, set(verify.PAYLOAD.values()))
@@ -99,7 +101,7 @@ class ReleaseTools(TestCase):
 
         with (mock.patch.object(packaging, "build_msi", fake_build), mock.patch.object(packaging, "run", fake_run),
               mock.patch("builtins.print")):
-            packaging.build(installer=True)
+            packaging.build(installer=installer)
 
     def test_version_is_from_cargo_and_restricted_to_msi(self):
         self.assertEqual(packaging.version_of(self.root), "1.2.3")
@@ -136,7 +138,7 @@ class ReleaseTools(TestCase):
         self.write("docs/STATUS.md", b"updated after build")
         self.assertEqual(verify.check_manifest(), self.msi)
         for relative in ("web/src/ui.css", "web/package-lock.json", "native/Cargo.lock", "native/src/keys/global.tsv",
-                         "scripts/installer.wxs", "THIRD_PARTY_NOTICES.md", "web/dist/index.html", self.msi,
+                         "scripts/installer.wxs", "THIRD_PARTY_NOTICES.md", "web/dist/index.html", self.msi, self.portable,
                          *(self.dist / name for name in verify.PAYLOAD.values())):
             path = self.root / relative
             old = path.read_bytes()
@@ -148,13 +150,58 @@ class ReleaseTools(TestCase):
         with self.assertRaises(SystemExit):
             verify.check_manifest()
 
+    def test_portable_only_then_same_version_rebuild_replaces_archive(self):
+        self.build(installer=False)
+        self.assertFalse(self.msi.exists())
+        self.assertTrue(self.portable.is_file())
+        report = self.output / "release-manifest.json"
+        first = self.portable.read_bytes()
+        artifacts = json.loads(report.read_text(encoding="utf-8"))["artifacts"]
+        self.assertIn(packaging.fingerprint(self.portable), artifacts)
+        self.assertEqual(len(artifacts), 5)
+        self.assertEqual(verify.check_manifest(portable_only=True), self.portable)
+        with self.assertRaises(SystemExit):
+            verify.check_manifest()
+        self.build()
+        self.assertEqual(self.portable.read_bytes(), first)
+        with self.assertRaises(SystemExit):
+            verify.check_manifest(portable_only=True)
+        self.write("THIRD_PARTY_NOTICES.md", b"new notices for the same version")
+        self.build()
+        self.assertNotEqual(self.portable.read_bytes(), first)
+        with zipfile.ZipFile(self.portable) as bundle:
+            self.assertCountEqual(bundle.namelist(), verify.PAYLOAD.values())
+            for name in verify.PAYLOAD.values():
+                self.assertEqual(bundle.read(name), (self.dist / name).read_bytes())
+        self.assertEqual(verify.check_manifest(), self.msi)
+
+    def test_portable_rejects_wrong_members_even_with_updated_archive_digest(self):
+        self.build()
+        report = self.output / "release-manifest.json"
+        manifest = json.loads(report.read_text(encoding="utf-8"))
+        items = [(name, (self.dist / name).read_bytes()) for name in verify.PAYLOAD.values()]
+        replaced = items[:-1] + [(items[-1][0], b"x" * len(items[-1][1]))]
+        for variant in (items[:-1], items + [("extra.txt", b"unused")], replaced):
+            with self.subTest(names=[name for name, _ in variant]):
+                with zipfile.ZipFile(self.portable, "w", zipfile.ZIP_DEFLATED) as bundle:
+                    for name, content in variant:
+                        bundle.writestr(name, content)
+                for entry in manifest["artifacts"]:
+                    if entry["name"] == self.portable.name:
+                        entry.update(packaging.fingerprint(self.portable))
+                report.write_text(json.dumps(manifest), encoding="utf-8")
+                with self.assertRaisesRegex(SystemExit, "ZIP"):
+                    verify.check_manifest()
+
     def test_source_change_aborts_publication(self):
         self.build()
         original = (self.output / "release-manifest.json").read_bytes()
+        old_archive = self.portable.read_bytes()
         self.msi.write_bytes(b"keep the previous distribution")
         with self.assertRaises(SystemExit):
             self.build(lambda: self.write("web/src/main.tsx", b"changed"))
         self.assertEqual(self.msi.read_bytes(), b"keep the previous distribution")
+        self.assertEqual(self.portable.read_bytes(), old_archive)
         self.assertEqual((self.output / "release-manifest.json").read_bytes(), original)
 
     def test_rejects_ambiguous_manifest_or_different_build_channel(self):

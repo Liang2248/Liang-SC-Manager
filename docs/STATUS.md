@@ -14,13 +14,15 @@
 | 安全与恢复 | `native/src/files.rs` 复核路径、状态、空间、引用和文件摘要；备份后提交，中断可逐项核对。`native/tests/workflows.rs` 在临时目录验证跨账号隔离、默认方案撤销、进度恢复再撤销、录像收藏与改名。详见[恢复说明](RECOVERY-V2.md)。 |
 | 界面与设置 | Tao/Wry、系统 WebView2、React、Radix UI、Lucide、TanStack Virtual。账号、资料位置、外观、版本与更新独立分区。草稿拦截切页和关闭；修正原地弃改、窄窗尾号截断及通知遮挡文件按钮。 |
 | 更新 | `native/src/update.rs` 校验清单签名、目标地址、版本、大小和摘要，允许取消和暂缓，安装前再次核验。关闭等待工作线程清理；自动检查失败不会每 5 秒重试。本地包未配置正式发布源与公钥，不请求线上更新。 |
-| 发行 | Windows GNU x64 Release、当前用户 MSI、源码和产物清单、固定 Loader 校验；重映射构建路径。内嵌页面限首次导航，禁止外部窗口，CSP 按脚本摘要放行。CI 使用合成数据，不发布 Release。 |
+| 发行 | Windows GNU x64 Release、便携 ZIP、当前用户 MSI、源码和产物清单、固定 Loader 校验；重映射构建路径。内嵌页面限首次导航，禁止外部窗口，CSP 按脚本摘要放行。CI 使用合成数据，不发布 Release。 |
 
 ### 本地验证
 
 - `npm --prefix web run build` 通过严格类型检查；`cargo fmt --manifest-path native/Cargo.toml -- --check` 通过。Rust Release 单元测试 40 项通过、1 项需要本地样本默认跳过；另有 5 项桌面工作流测试通过，包括拒绝过期方案覆盖和只读模式拒绝声称已确认的写入。
-- `python -X utf8 -m unittest scripts.test_native_release -v` 通过 9 项，`python -X utf8 -m unittest scripts.test_ui -v` 通过 7 项。后者使用独立 Edge、合成 IPC、离线页面，覆盖保存及取消、草稿保护、默认方案、账号隔离、设置、恢复确认和地图线索；另用延迟更新响应复现并修复跨资料目录的误下载：切换前作废请求、清空待安装状态，新目录不接收旧版本信息或检查时间。验证自动下载后仍须确认安装。15 张测试截图仅保存在 `out/ui-review`。`python -m ruff check scripts` 通过。
+- `python -X utf8 -m unittest scripts.test_native_release -v` 通过 11 项，`python -X utf8 -m unittest scripts.test_ui -v` 通过 7 项。后者使用独立 Edge、合成 IPC、离线页面，覆盖保存及取消、草稿保护、默认方案、账号隔离、设置、恢复确认和地图线索；另用延迟更新响应复现并修复跨资料目录的误下载：切换前作废请求、清空待安装状态，新目录不接收旧版本信息或检查时间。验证自动下载后仍须确认安装。15 张测试截图仅保存在 `out/ui-review`。`python -m ruff check scripts` 通过。
 - `scripts/verify_windows.py` 只读核验本次 MSI 数据库、AMD64 GUI、当前用户范围、快捷方式、防降级和升级顺序、CAB 中四件文件及其摘要。确认 EXE 嵌入当前页面且未残留工作区或用户主目录。首次自检曾因内嵌页面导航被阻止超时；修正后，`scripts/smoke_windows.py` 在合成资料和本机只读资料上都正常退出。详见[性能记录](PERFORMANCE.md)。
+- 发行复核：在临时目录复现了同版本重建后旧便携 ZIP 仍被保留的问题。现由打包脚本在暂存目录生成 ZIP，写入清单，CI 按版本文件名收集。新增回归覆盖只构建便携版、同版本重建及 ZIP 缺件、多件、同长度内容不一致。重新执行 `python -X utf8 scripts/package_windows.py --installer` 和 `python -X utf8 scripts/verify_windows.py` 通过，ZIP、MSI 与四件原文件一致，合成桌面自检正常退出。
+- 解压自检：将清单对应的 ZIP 解压到独立临时目录，目录内只保留四个发行文件。使用临时应用数据和双账号合成样本执行 `--check`，确认编辑器就绪、页面切换与正常退出；自检前后四个文件摘要一致。
 - [独立只读录像统计](REPLAY-V2.md)：1,885 份均读到地图和日期，1,860 份与所属角色精确对应；5 个有录像的角色均存在可识别样本。7 份本地快捷键无改动往返字节一致。只记录汇总，不提交个人样本、路径或真实账号。
 
 ### 参考清单对应验证

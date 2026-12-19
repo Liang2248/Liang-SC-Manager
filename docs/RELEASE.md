@@ -26,16 +26,16 @@ python -X utf8 scripts/package_windows.py --installer
 python -X utf8 scripts/verify_windows.py
 ```
 
-每条命令成功后再执行下一条。打包脚本先执行 `npm --prefix web run build`（TypeScript 严格检查和离线页面打包），再执行 `cargo build --release --locked --manifest-path native/Cargo.toml` 并读取 Cargo 的 JSON 输出。省略 `--installer` 只生成便携版及其清单；完整验包需要本次构建的 MSI。
+每条命令成功后再执行下一条。打包脚本先执行 `npm --prefix web run build`（TypeScript 严格检查和离线页面打包），再执行 `cargo build --release --locked --manifest-path native/Cargo.toml` 并读取 Cargo 的 JSON 输出。完整构建同时生成便携 ZIP 和当前用户 MSI，使用默认验包命令。省略 `--installer` 则仅生成便携 ZIP、四个原文件与清单，用 `python -X utf8 scripts/verify_windows.py --portable-only` 核验。两种模式分开校验，以免目录中的旧 MSI 混入本次构建。
 
 - 版本从 `native/Cargo.toml` 的 `package.version` 读取，采用 MSI 三段十进制版本，范围 0–255、0–255、0–65535。升级版本后同步更新 Cargo 锁文件。
 - `out/dist/LiangSCManager.exe` 是本次 Release 生成的 `liang-sc-manager.exe` 副本，内嵌 `web/dist/index.html`。GNU 版需在同目录保留 `WebView2Loader.dll`。DLL 来自本次 Cargo 运行报告的 `webview2-com-sys` 构建输出的 x64 目录，打包与验包都会核对其架构、类型和固定摘要。只复制 EXE 会导致加载失败。调整依赖时先核对锁文件、上游 DLL 和许可，再更新预期摘要。
-- 便携版分发时同时保留 `LICENSE` 和 `THIRD_PARTY_NOTICES.md`。`out/dist/LiangSCManager-X.Y.Z-x64.msi` 内嵌以上四个文件，按当前用户安装至 `%LOCALAPPDATA%\Programs\LiangSCManager`，并创建开始菜单快捷方式。工具不会自动安装 WebView2 运行时。
+- `out/dist/LiangSCManager-X.Y.Z-x64-portable.zip` 只打包本次暂存的 EXE、Loader、`LICENSE` 和 `THIRD_PARTY_NOTICES.md`。成员顺序和时间戳固定，解压时将四个文件保留在同一目录。`out/dist/LiangSCManager-X.Y.Z-x64.msi` 内嵌以上四个文件，按当前用户安装至 `%LOCALAPPDATA%\Programs\LiangSCManager`，并创建开始菜单快捷方式。工具不会自动安装 WebView2 运行时。
 - `out/release-manifest.json` 记录工具链、版本、目标、源码与页面摘要、更新通道配置摘要及每个发行文件的文件名、长度和 SHA-256。取用文件时只看本次清单，输出目录可能留有其他版本。清单用于发现过期或不一致的本地构建，不替代发布签名。
 
 ## 验证与自动化
 
-`scripts/verify_windows.py` 对照同一源码树、已构建的前端页、环境中的通道配置和当前发行目录。它通过 Windows Installer **只读**打开 MSI 数据库，核对版本、架构、文件表、安装范围、HKCU 注册表项、开始菜单、升级标识、降级限制和事务顺序。从内嵌 CAB 提取四个已知文件到独立临时目录，逐个复核摘要和名称。整个验包流程不调用 `msiexec`，也不启动应用。
+`scripts/verify_windows.py` 对照同一源码树、已构建的前端页、环境中的通道配置和当前发行目录。除核对 ZIP 本身的摘要，还要核对四个成员的名称、长度和解压后的 SHA-256 是否与发行目录逐项一致。完整验包还会通过 Windows Installer **只读**打开 MSI 数据库，核对版本、架构、文件表、安装范围、HKCU 注册表项、开始菜单、升级标识、降级限制和事务顺序。从内嵌 CAB 提取四个已知文件到独立临时目录，逐个复核摘要和名称。整个验包流程不调用 `msiexec`，也不启动应用。
 
 以下命令复核构建逻辑、更新协议和原生测试。`cryptography` 仅用于发布工具和对应测试。运行 Rust 测试前先构建前端；测试进程若需要 Loader，可按下列命令让系统从发行目录查找。Windows CI 使用同样的 GNU 目标，核验通过后仅上传本次指定文件和清单，不会签发或发布 Release。
 
