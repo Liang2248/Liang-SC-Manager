@@ -65,7 +65,7 @@ class UpdatePanel(QWidget):
         if self.release:
             return
         last = self.host.store.get("update_checked", 0)
-        if not isinstance(last, (int, float)) or time.time() - last >= 86400:
+        if not isinstance(last, (int, float)) or not 0 <= time.time() - last < 86400:
             self._start(False)
 
     def _mode_changed(self, index):
@@ -74,7 +74,7 @@ class UpdatePanel(QWidget):
         self.installer = self.release = None
         self.install_on_exit = False
         self.action.setText("检查更新")
-        self.message.setText("仅手动检查。" if index == 0 else "启用自动检查，每天最多一次。")
+        self.message.setText("仅手动检查。" if index == 0 else "启用每日检查，检查失败时每小时重试。")
         self._automatic()
 
     def _cancel(self):
@@ -102,8 +102,6 @@ class UpdatePanel(QWidget):
     def _start(self, downloading):
         if self.busy or self.channel is None:
             return
-        if not downloading:
-            self.host.store.set("update_checked", int(time.time()))
         self.busy = True
         self.cancelled = cancel = Event()
         self.generation += 1
@@ -132,6 +130,8 @@ class UpdatePanel(QWidget):
             return
         self.busy = False
         self.action.setText("检查更新")
+        if not error and self.release is None:
+            self.host.store.set("update_checked", int(time.time()))
         if error:
             self.message.setText(error)
             if self.release:

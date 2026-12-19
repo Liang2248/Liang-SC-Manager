@@ -2,8 +2,10 @@ import base64
 import hashlib
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import threading
+from types import SimpleNamespace
 
 import pytest
 
@@ -131,3 +133,63 @@ def test_versions_are_ordered_and_bounded():
     with pytest.raises(UpdateError):
         package_name("0.0.65536")
     assert MAX_PACKAGE == 256 * 1024 * 1024
+
+
+@pytest.fixture
+def update_panel(signed_channel, monkeypatch, tmp_path):
+    os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
+    from PySide6.QtWidgets import QApplication, QWidget
+    from manager import update
+
+    app = QApplication.instance() or QApplication([])
+    host = QWidget()
+    host.data_dir = tmp_path
+    settings = {'update_mode': 1, 'update_checked': 123}
+    host.store = SimpleNamespace(get=settings.get, set=settings.__setitem__)
+    host.status = lambda message: None
+    monkeypatch.setattr(update, 'Channel', lambda: signed_channel[0])
+    monkeypatch.setattr(update, 'Thread', lambda **kwargs: SimpleNamespace(start=lambda: None))
+    monkeypatch.setattr(update, 'time', SimpleNamespace(time=lambda: 100000))
+    panel = update.UpdatePanel(host)
+    try:
+        yield panel, settings
+    finally:
+        panel.safe_exit()
+        host.deleteLater()
+        app.processEvents()
+
+
+def test_check_failure_and_cancel_do_not_delay_retry(update_panel):
+    panel, settings = update_panel
+    panel._automatic()
+    assert panel.busy and settings['update_checked'] == 123
+    panel._finish(panel.generation, None, '断网')
+    panel._automatic()
+    assert panel.busy
+    cancelled = panel.generation
+    panel._click()
+    panel._finish(cancelled, None, '')
+    assert not panel.busy and settings['update_checked'] == 123
+    panel._automatic()
+    panel._finish(panel.generation, None, '')
+    assert settings['update_checked'] == 100000
+    panel._automatic()
+    assert not panel.busy
+
+
+def test_signed_update_marks_check_not_download(update_panel, signed_channel):
+    panel, settings = update_panel
+    channel, manifest, _ = signed_channel
+    release = channel.parse(json.dumps(manifest).encode())
+    panel.mode.setCurrentIndex(2)
+    assert panel.busy
+    panel._finish(panel.generation, release, '')
+    assert panel.busy and settings['update_checked'] == 100000
+    panel._finish(panel.generation, None, '下载失败')
+    assert panel.action.text() == '重试下载'
+    panel._click()
+    assert panel.busy
+    panel._finish(panel.generation, Path('synthetic.msi'), '')
+    assert panel.install_on_exit
+    panel._click()
+    assert not panel.install_on_exit

@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QPushButton, QSizePolicy, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
+from .defaults import Experiment
 from .hotkeys_model import Binding, Scheme, guard_delete, read_small, references
 from .library import uid
 from .operations import Change, fingerprint, transact
@@ -179,6 +180,10 @@ class HotkeysPage(QWidget):
         self.guide = QPushButton('游戏内切换方法')
         self.guide.clicked.connect(self.instructions)
         footer.addWidget(self.guide)
+        self.default = QPushButton('游戏默认方案')
+        self.default.clicked.connect(self.check_default)
+        self.default.setEnabled(False)
+        footer.addWidget(self.default)
         footer.addStretch()
         self.edit_button = QPushButton('编辑按键')
         self.edit_button.clicked.connect(lambda: self.edit(self.table.currentRow()))
@@ -245,9 +250,11 @@ class HotkeysPage(QWidget):
                         info.append(f'{source}配置指向 {"、".join(names)[:100]}。')
                 if not any(refs.values()):
                     info.append('配置中未找到方案引用。')
-                info.append('游戏内选择待核实。')
+                if not restricted:
+                    info.append(Experiment(self.host).status(path.stem))
             except (OSError, ValueError) as error:
                 info.append(f'读取方案或配置失败，{error}')
+        self.default.setEnabled(bool(self.scheme and not restricted and not self.scheme.reason))
         self.hint.setText(' '.join(info))
         self.render()
 
@@ -335,6 +342,12 @@ class HotkeysPage(QWidget):
             self.discard()
             return True
         return prompt.clickedButton() == save and self.save()
+
+    def check_default(self):
+        from .default_dialog import DefaultDialog
+        if self.path and self.host.account and self.can_leave():
+            DefaultDialog(self).exec()
+            self.load(self.path)
 
     def instructions(self):
         QMessageBox.information(self, '在游戏内切换方案',

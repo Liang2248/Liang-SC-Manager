@@ -21,6 +21,7 @@ jobs:
       - run: python -m ruff check main.py manager scripts tests
       - run: python -m pytest -q
       - run: python scripts/package_windows.py --installer
+      - run: python -X utf8 scripts/verify_windows.py
       - uses: actions/upload-artifact@v4
         with:
           name: LiangSCManager-windows-x64

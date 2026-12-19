@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
+from .defaults import config_path, reference, target_scheme, validate_switch
 from .hotkeys_model import Scheme, guard_delete, read_small
 from .library import PROFILE, file_identity, format_size, signature, uid
 from .paths import require_local
@@ -34,6 +35,7 @@ class Change:
     expected: str | None
     backup_only: bool = False
     origin: str | None = None
+    scheme_digest: str | None = None
 
 
 @dataclass(frozen=True)
@@ -128,10 +130,12 @@ def fingerprint(path: Path) -> str | None:
     return _state(path).digest
 
 
-def _protected(root: Path, path: Path):
+def _protected(root: Path, path: Path, *, switching=False):
     require_local(root)
     require_local(path, missing=True)
     parts = path.relative_to(root).parts
+    if switching and len(parts) == 3 and path == config_path(root, parts[1]):
+        return
     suffix = path.suffix.casefold()
     if len(parts) >= 2 and parts[0].casefold() == 'banks' and suffix == '.sc2bank':
         return
@@ -151,7 +155,9 @@ def _check_item(root: Path, item: Item):
     change = item.change
     path = change.path
     if not item.external:
-        _protected(root, path)
+        _protected(root, path, switching=bool(change.scheme_digest))
+        if change.scheme_digest:
+            validate_switch(path, change.data, change.scheme_digest)
     if _state(path) != item.state:
         raise OSError(f'{path.name} 已变化，请重新预览。')
     if not change.backup_only and change.expected:
@@ -187,7 +193,11 @@ def _plan(root: Path, data_dir: Path, changes: list[Change], external: tuple[Pat
             if path.suffix.casefold() not in EXTENSIONS:
                 raise ValueError('请保留原始扩展名。')
         else:
-            _protected(root, path)
+            _protected(root, path, switching=bool(change.scheme_digest))
+        if change.scheme_digest:
+            if export or len(changes) != 1 or path.name.casefold() != 'variables.txt':
+                raise ValueError('配置切换必须单独执行。')
+            validate_switch(path, change.data, change.scheme_digest)
         state = _state(path)
         if state.digest != change.expected:
             raise OSError(f'{path.name} 已存在或文件内容已更改，请重新选择。')
@@ -219,6 +229,9 @@ def _preview(item: Item) -> str:
     size_after = item.state.size if change.backup_only else len(change.data or b'')
     lines.append(f'{format_size(item.state.size)} → {format_size(size_after)}  ·  '
                  f'{(change.expected or "无")[:12]} → {(item.after or "无")[:12]}')
+    if change.scheme_digest:
+        before, after = validate_switch(change.path, change.data, change.scheme_digest)
+        lines.append(f'hotkeyprofile  {before} → {after}')
     if change.path.suffix.casefold() == '.sc2hotkeys' and change.data is not None:
         try:
             scheme = Scheme(change.data)
@@ -334,6 +347,8 @@ def _execute(host, title: str, changes: list[Change], external: tuple[Path, ...]
     if data_dir.is_relative_to(root):
         raise ValueError('应用目录需要与游戏资料目录分开。')
     items = _plan(root, data_dir, changes, external)
+    if any(item.change.scheme_digest and item.change.path != config_path(root, host.account) for item in items):
+        raise ValueError('请切换到配置所属账号。')
     identifier = uuid.uuid4().hex
     backup_dir = data_dir / 'backups' / identifier
     log = data_dir / 'operations' / (identifier + '.json')
@@ -354,6 +369,9 @@ def _execute(host, title: str, changes: list[Change], external: tuple[Path, ...]
     record = dict(version=1, id=identifier, title=title, state='backing_up', root=uid(os.path.normcase(root)),
                   created_at=datetime.now(timezone.utc).isoformat(), items=[item.manifest(root) for item in items])
     store = getattr(host, 'store', None)
+    for item, info in zip(items, record['items']):
+        if item.change.scheme_digest:
+            info['switch'] = True
     if store is not None:
         for item, info in zip(items, record['items']):
             path = item.change.path
@@ -452,7 +470,10 @@ def inspect_item(host, record: dict, item: dict) -> tuple[str, bool, str | None]
     if record['state'] == 'backing_up':
         return '备份阶段中断，原件未提交', False, None
     path = host.root / item['path']
-    _protected(host.root, path)
+    switching = item.get('switch') is True
+    _protected(host.root, path, switching=switching)
+    if switching and (not host.account or path != config_path(host.root, host.account)):
+        return '请先切换到配置所属账号', False, None
     current = fingerprint(path)
     if item['backup_only']:
         if current == item['before']:
@@ -489,7 +510,11 @@ def restore(host, identifier: str, selected: dict[int, str | None]) -> bool:
         origin = item.get('origin')
         if origin is not None and (not isinstance(origin, str) or not re.fullmatch('[0-9a-f]{64}', origin)):
             raise ValueError('备份中的文件身份无效。')
-        changes.append(Change(host.root / item['path'], data, current, origin=origin))
+        target = host.root / item['path']
+        scheme_digest = None
+        if item.get('switch') is True:
+            scheme_digest = target_scheme(target, reference(data).name)
+        changes.append(Change(target, data, current, origin=origin, scheme_digest=scheme_digest))
     if transact(host, '恢复所选版本', changes):
         host.rescan()
         return True
