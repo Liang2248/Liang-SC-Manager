@@ -25,3 +25,14 @@ artifacts/
 local/
 coverage.xml
 .coverage
+node_modules/
+target/
+*.tsbuildinfo
+.ruff_cache/
+web/dist/
+Variables.txt
+ExecuteInfo.txt
+**/LiangSCManager/Native/
+**/WebView2/
+backups/
+operations/

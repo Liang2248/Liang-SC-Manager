@@ -1,0 +1,211 @@
+TargetChoose	选择目标（快速施法）	常用操作	LeftMouseButton	=	=	=	=
+TargetCancel	取消目标	常用操作	RightMouseButton	=	=	=	=
+ArmySelect	选择全部部队	常用操作	F2	F5	=	=	F5
+IdleWorker	选择空闲工人	常用操作	F1	Backspace	=	=	Backspace
+SubgroupNext	选择下一个子组	常用操作	Tab	BackSlash	=	=	BackSlash
+SubgroupPrev	选择上一个子组	常用操作	Shift+Tab	Shift+BackSlash	=	=	Shift+BackSlash
+AlertRecall	跳到最近的警报	常用操作	Space	=	=	=	=
+TownCamera	切换基地视角	常用操作	Backspace	BracketClose	=	=	BracketClose
+WarpIn	选择所有折跃门	常用操作	W	BracketOpen	Q	Y	Y
+Selection	选取单位	常用操作	LeftMouseButton	=	=	=	=
+SmartCommand	智能命令	常用操作	RightMouseButton	=	=	=	=
+SelectionCancelDrag	取消框选	常用操作	Escape	F12,Escape	=	=	F12,Escape
+QuickPing	快速标记	常用操作	Alt+LeftMouseButton	=	=	=	=
+MinimapPing	在小地图发信号	常用操作	Alt+G	Alt+P	=	=	=
+Ping	确认标记	常用操作	LeftMouseButton	=	=	=	=
+FPS	显示帧率	常用操作	Control+Alt+F	=	=	=	=
+CommanderAbility0	指挥官技能 1	常用操作	Control+Z	=	=	=	=
+CommanderAbility1	指挥官技能 2	常用操作	Control+X	=	=	=	=
+CommanderAbility2	指挥官技能 3	常用操作	Control+C	=	=	=	=
+CommanderAbility3	指挥官技能 4	常用操作	Control+V	=	=	=	=
+ControlGroupRecall1	选择编队 1	编队	1	3	=	=	3
+ControlGroupRecall2	选择编队 2	编队	2	4	=	=	4
+ControlGroupRecall3	选择编队 3	编队	3	5	=	=	5
+ControlGroupRecall4	选择编队 4	编队	4	6	=	=	6
+ControlGroupRecall5	选择编队 5	编队	5	7	=	=	7
+ControlGroupRecall6	选择编队 6	编队	6	8	=	=	8
+ControlGroupRecall7	选择编队 7	编队	7	9	=	=	9
+ControlGroupRecall8	选择编队 8	编队	8	0	=	=	0
+ControlGroupRecall9	选择编队 9	编队	9	Minus	=	=	Minus
+ControlGroupRecall0	选择编队 0	编队	0	Equals	=	=	Equals
+ControlGroupAssign1	创建编队 1	编队	Control+1	Control+3	=	=	Control+3
+ControlGroupAssign2	创建编队 2	编队	Control+2	Control+4	=	=	Control+4
+ControlGroupAssign3	创建编队 3	编队	Control+3	Control+5	=	=	Control+5
+ControlGroupAssign4	创建编队 4	编队	Control+4	Control+6	=	=	Control+6
+ControlGroupAssign5	创建编队 5	编队	Control+5	Control+7	=	=	Control+7
+ControlGroupAssign6	创建编队 6	编队	Control+6	Control+8	=	=	Control+8
+ControlGroupAssign7	创建编队 7	编队	Control+7	Control+9	=	=	Control+9
+ControlGroupAssign8	创建编队 8	编队	Control+8	Control+0	=	=	Control+0
+ControlGroupAssign9	创建编队 9	编队	Control+9	Control+Minus	=	=	Control+Minus
+ControlGroupAssign0	创建编队 0	编队	Control+0	Control+Equals	=	=	Control+Equals
+ControlGroupAppend1	加入编队 1	编队	Shift+1	Shift+3	=	=	Shift+3
+ControlGroupAppend2	加入编队 2	编队	Shift+2	Shift+4	=	=	Shift+4
+ControlGroupAppend3	加入编队 3	编队	Shift+3	Shift+5	=	=	Shift+5
+ControlGroupAppend4	加入编队 4	编队	Shift+4	Shift+6	=	=	Shift+6
+ControlGroupAppend5	加入编队 5	编队	Shift+5	Shift+7	=	=	Shift+7
+ControlGroupAppend6	加入编队 6	编队	Shift+6	Shift+8	=	=	Shift+8
+ControlGroupAppend7	加入编队 7	编队	Shift+7	Shift+9	=	=	Shift+9
+ControlGroupAppend8	加入编队 8	编队	Shift+8	Shift+0	=	=	Shift+0
+ControlGroupAppend9	加入编队 9	编队	Shift+9	Shift+Minus	=	=	Shift+Minus
+ControlGroupAppend0	加入编队 0	编队	Shift+0	Shift+Equals	=	=	Shift+Equals
+ControlGroupAssignAndSteal1	移出其他编队并创建编队 1	编队	Alt+1	Alt+3	=	=	Alt+3
+ControlGroupAssignAndSteal2	移出其他编队并创建编队 2	编队	Alt+2	Alt+4	=	=	Alt+4
+ControlGroupAssignAndSteal3	移出其他编队并创建编队 3	编队	Alt+3	Alt+5	=	=	Alt+5
+ControlGroupAssignAndSteal4	移出其他编队并创建编队 4	编队	Alt+4	Alt+6	=	=	Alt+6
+ControlGroupAssignAndSteal5	移出其他编队并创建编队 5	编队	Alt+5	Alt+7	=	=	Alt+7
+ControlGroupAssignAndSteal6	移出其他编队并创建编队 6	编队	Alt+6	Alt+8	=	=	Alt+8
+ControlGroupAssignAndSteal7	移出其他编队并创建编队 7	编队	Alt+7	Alt+9	=	=	Alt+9
+ControlGroupAssignAndSteal8	移出其他编队并创建编队 8	编队	Alt+8	Alt+0	=	=	Alt+0
+ControlGroupAssignAndSteal9	移出其他编队并创建编队 9	编队	Alt+9	Alt+Minus	=	=	Alt+Minus
+ControlGroupAssignAndSteal0	移出其他编队并创建编队 0	编队	Alt+0	Alt+Equals	=	=	Alt+Equals
+ControlGroupAppendAndSteal1	移出其他编队并加入编队 1	编队	Shift+Alt+1	Shift+Alt+3	=	=	Shift+Alt+3
+ControlGroupAppendAndSteal2	移出其他编队并加入编队 2	编队	Shift+Alt+2	Shift+Alt+4	=	=	Shift+Alt+4
+ControlGroupAppendAndSteal3	移出其他编队并加入编队 3	编队	Shift+Alt+3	Shift+Alt+5	=	=	Shift+Alt+5
+ControlGroupAppendAndSteal4	移出其他编队并加入编队 4	编队	Shift+Alt+4	Shift+Alt+6	=	=	Shift+Alt+6
+ControlGroupAppendAndSteal5	移出其他编队并加入编队 5	编队	Shift+Alt+5	Shift+Alt+7	=	=	Shift+Alt+7
+ControlGroupAppendAndSteal6	移出其他编队并加入编队 6	编队	Shift+Alt+6	Shift+Alt+8	=	=	Shift+Alt+8
+ControlGroupAppendAndSteal7	移出其他编队并加入编队 7	编队	Shift+Alt+7	Shift+Alt+9	=	=	Shift+Alt+9
+ControlGroupAppendAndSteal8	移出其他编队并加入编队 8	编队	Shift+Alt+8	Shift+Alt+0	=	=	Shift+Alt+0
+ControlGroupAppendAndSteal9	移出其他编队并加入编队 9	编队	Shift+Alt+9	Shift+Alt+Minus	=	=	Shift+Alt+Minus
+ControlGroupAppendAndSteal0	移出其他编队并加入编队 0	编队	Shift+Alt+0	Shift+Alt+Equals	=	=	Shift+Alt+Equals
+CameraCenter	镜头移至所选单位	镜头	Control+F	=	=	=	=
+CameraFollow	跟随所选单位	镜头	Control+Shift+F	=	=	=	=
+CameraLock	锁定镜头	镜头	C	=	=	=	=
+CameraPush	拖动镜头	镜头	MiddleMouseButton	=	=	=	=
+CameraMoveUp	向上移动镜头	镜头	Up	=	=	=	=
+CameraMoveDown	向下移动镜头	镜头	Down	=	=	=	=
+CameraMoveLeft	向左移动镜头	镜头	Left	=	=	=	=
+CameraMoveRight	向右移动镜头	镜头	Right	=	=	=	=
+CameraTurnLeft	向左旋转镜头	镜头	Insert	=	=	=	=
+CameraTurnRight	向右旋转镜头	镜头	Delete	=	=	=	=
+CameraZoomFirst	切换至最远镜头	镜头	Home	=	=	=	=
+CameraZoomLast	切换至最近镜头	镜头	End	=	=	=	=
+CameraZoomNext	下一级缩放	镜头	PageDown	=	=	=	=
+CameraZoomPrev	上一级缩放	镜头	PageUp	=	=	=	=
+CameraSave0	保存镜头位置 1	镜头	Control+F5	Control+F8	=	=	Control+F8
+CameraView0	跳到镜头位置 1	镜头	F5	F8	=	=	F8
+CameraSave1	保存镜头位置 2	镜头	Control+F6	Control+F9	=	=	Control+F9
+CameraView1	跳到镜头位置 2	镜头	F6	F9	=	=	F9
+CameraSave2	保存镜头位置 3	镜头	Control+F7	Control+F10	=	=	Control+F10
+CameraView2	跳到镜头位置 3	镜头	F7	F10	=	=	F10
+CameraSave3	保存镜头位置 4	镜头	Control+F8	Control+F11	=	=	Control+F11
+CameraView3	跳到镜头位置 4	镜头	F8	F11	=	=	F11
+CameraSave4	保存镜头位置 5	镜头	Control+Shift+F5	Control+Shift+F8	=	=	Control+Shift+F8
+CameraView4	跳到镜头位置 5	镜头	Shift+F5	Shift+F8	=	=	Shift+F8
+CameraSave5	保存镜头位置 6	镜头	Control+Shift+F6	Control+Shift+F9	=	=	Control+Shift+F9
+CameraView5	跳到镜头位置 6	镜头	Shift+F6	Shift+F9	=	=	Shift+F9
+CameraSave6	保存镜头位置 7	镜头	Control+Shift+F7	Control+Shift+F10	=	=	Control+Shift+F10
+CameraView6	跳到镜头位置 7	镜头	Shift+F7	Shift+F10	=	=	Shift+F10
+CameraSave7	保存镜头位置 8	镜头	Control+Shift+F8	Control+Shift+F11	=	=	Control+Shift+F11
+CameraView7	跳到镜头位置 8	镜头	Shift+F8	Shift+F11	=	=	Shift+F11
+ChatDefault	打开聊天	交流与界面	Enter,Slash	Tab,Slash	=	=	Tab
+ChatAll	发给所有人	交流与界面	Shift+Enter	Shift+Tab	=	=	Shift+Tab
+ChatAllies	发给盟友	交流与界面	Control+Enter	Control+Tab	=	=	Control+Tab
+ChatIndividual	私聊	交流与界面	Alt+Enter	=	=	=	=
+ChatRecipient	切换聊天对象	交流与界面	Tab	=	=	=	=
+ChatSend	发送消息	交流与界面	Enter	=	=	=	=
+ChatCancel	取消聊天	交流与界面	Escape	Escape,F12	=	=	Escape,F12
+PTT	按住说话	交流与界面	Grave	=	=	=	=
+MinimapTerrain	显示小地图地形	交流与界面	Alt+T	=	=	=	=
+MinimapColors	切换小地图阵营颜色	交流与界面	Alt+F	=	=	=	=
+MinimapNormalView	小地图定位	交流与界面	LeftMouseButton,MiddleMouseButton	=	=	=	=
+MinimapTargetingView	选择目标时小地图定位	交流与界面	RightMouseButton,MiddleMouseButton	=	=	=	=
+StatusAll	显示所有生命条	交流与界面	Apostrophe	=	=	=	R
+StatusOwner	显示己方生命条	交流与界面	BackSlash	Shift+Q	=	=	Q
+StatusEnemy	显示敌方生命条	交流与界面	BracketClose	Shift+W	=	=	Shift+W
+StatusAlly	显示盟友生命条	交流与界面	BracketOpen	Shift+E	=	=	E
+GameTooltipsOn	显示游戏提示	交流与界面	Shift	=	=	=	=
+MenuGame	打开游戏菜单	交流与界面	F10	F2	=	=	F2
+MenuAchievements	查看成就	交流与界面	F9	F1	=	=	F1
+MenuMessages	查看消息	交流与界面	F11	F3	=	=	F3
+MenuHelp	打开帮助	交流与界面	F12	F4	=	=	F4
+MenuSocial	社交面板	交流与界面	Alt+F11	=	=	=	=
+TeamResources	队伍资源	交流与界面	Control+F12	=	=	=	=
+Sound	切换音效	交流与界面	Control+S	=	=	=	=
+Music	切换音乐	交流与界面	Control+M	=	=	=	=
+Screenshot	截图	交流与界面	PrintScreen	=	=	=	=
+PauseGame	暂停游戏	交流与界面	Pause	=	=	=	=
+GameSpeedInc	加快游戏速度	交流与界面	NumPadPlus	=	=	=	=
+GameSpeedDec	减慢游戏速度	交流与界面	NumPadMinus	=	=	=	=
+QuickSave	快速保存	交流与界面	Control+Q	=	=	=	=
+CinematicSkip	跳过过场动画	交流与界面	Escape	F12,Escape	=	=	F12,Escape
+ConversationSkipOne	跳过当前对话	交流与界面	Space,LeftMouseButton	=	=	=	=
+DialogDismiss	关闭对话框	交流与界面	Escape	F12,Escape	=	=	F12,Escape
+ReplayPlayPause	播放或暂停录像	录像与观战	P,MediaPlay,MediaPause,MediaPlayPause	=	=	=	=
+ReplayRestart	重新播放	录像与观战	Control+E	=	=	=	=
+ReplayStop	停止播放	录像与观战	MediaStop	=	=	=	=
+ReplaySkipBack	向后跳转	录像与观战	B,MediaPrevTrack	=	=	=	=
+ReplaySkipNext	向前跳转	录像与观战	F,MediaNextTrack	=	=	=	=
+ReplaySpeedDec	减慢播放速度	录像与观战	Minus,NumPadMinus	=	=	=	=
+ReplaySpeedInc	加快播放速度	录像与观战	Equals,NumPadPlus	=	=	=	=
+ReplayHide	隐藏录像控制栏	录像与观战	Control+T	=	=	=	=
+ObserveAllPlayers	观察所有玩家	录像与观战	E	=	=	=	=
+ObserveAutoCamera	自动镜头	录像与观战	C	=	=	=	=
+ObserveClearSelection	清空观察选择	录像与观战	Escape	F12,Escape	=	=	F12,Escape
+ObserveSelected	跟随选中玩家	录像与观战	W	=	=	=	=
+ObserveStatusBars	观察状态条	录像与观战	H	=	=	=	=
+LeaderAPM	每分钟操作数	录像与观战	M	=	=	=	=
+LeaderArmy	部队面板	录像与观战	A	=	=	=	=
+LeaderIncome	收入面板	录像与观战	I	=	=	=	=
+LeaderProduction	生产面板	录像与观战	D	=	=	=	=
+LeaderResources	资源面板	录像与观战	R	=	=	=	=
+LeaderSpending	支出面板	录像与观战	S	=	=	=	=
+LeaderStructures	建筑面板	录像与观战	T	=	=	=	=
+LeaderUnits	单位面板	录像与观战	U	=	=	=	=
+LeaderUnitsLost	损失面板	录像与观战	L	=	=	=	=
+LeaderUpgrades	升级面板	录像与观战	G	=	=	=	=
+LeaderNone	关闭统计面板	录像与观战	N	=	=	=	=
+ObservePlayer0	观察玩家 1	录像与观战	1	=	=	=	=
+ObservePlayer1	观察玩家 2	录像与观战	2	=	=	=	=
+ObservePlayer2	观察玩家 3	录像与观战	3	=	=	=	=
+ObservePlayer3	观察玩家 4	录像与观战	4	=	=	=	=
+ObservePlayer4	观察玩家 5	录像与观战	5	=	=	=	=
+ObservePlayer5	观察玩家 6	录像与观战	6	=	=	=	=
+ObservePlayer6	观察玩家 7	录像与观战	7	=	=	=	=
+ObservePlayer7	观察玩家 8	录像与观战	8	=	=	=	=
+ObservePlayer8	观察玩家 9	录像与观战	Control+1	=	=	=	=
+ObservePlayer9	观察玩家 10	录像与观战	Control+2	=	=	=	=
+ObservePlayer10	观察玩家 11	录像与观战	Control+3	=	=	=	=
+ObservePlayer11	观察玩家 12	录像与观战	Control+4	=	=	=	=
+ObservePlayer12	观察玩家 13	录像与观战	Control+5	=	=	=	=
+ObservePlayer13	观察玩家 14	录像与观战	Control+6	=	=	=	=
+ObservePlayer14	观察玩家 15	录像与观战	Control+7	=	=	=	=
+ObservePlayer15	观察玩家 16	录像与观战	Control+8	=	=	=	=
+HeroSelect0	选择英雄 1	常用操作	F3	F6	=	=	F6
+HeroSelect1	选择英雄 2	常用操作	F4	F7	=	=	F7
+HeroSelect2	选择英雄 3	常用操作	F5	F8	=	=	F8
+HeroSelect3	选择英雄 4	常用操作	F6	F9	=	=	F9
+HeroSelect4	选择英雄 5	常用操作	F7	F10	=	=	F10
+HeroSelect5	选择英雄 6	常用操作	F8	F11	=	=	F11
+HeroSelect6	选择英雄 7	常用操作	-	=	=	=	=
+HeroSelect7	选择英雄 8	常用操作	-	=	=	=	=
+CommandButton00	第 1 行第 1 格	网格按键	-	=	=	Q	U
+CommandButton01	第 1 行第 2 格	网格按键	-	=	=	W	I
+CommandButton02	第 1 行第 3 格	网格按键	-	=	=	E	O
+CommandButton03	第 1 行第 4 格	网格按键	-	=	=	R	P
+CommandButton04	第 1 行第 5 格	网格按键	-	=	=	T	BracketOpen
+CommandButton05	第 2 行第 1 格	网格按键	-	=	=	A	J
+CommandButton06	第 2 行第 2 格	网格按键	-	=	=	S	K
+CommandButton07	第 2 行第 3 格	网格按键	-	=	=	D	L
+CommandButton08	第 2 行第 4 格	网格按键	-	=	=	F	SemiColon
+CommandButton09	第 2 行第 5 格	网格按键	-	=	=	G	Apostrophe
+CommandButton10	第 3 行第 1 格	网格按键	-	=	=	Z	N
+CommandButton11	第 3 行第 2 格	网格按键	-	=	=	X	M
+CommandButton12	第 3 行第 3 格	网格按键	-	=	=	C	Comma
+CommandButton13	第 3 行第 4 格	网格按键	-	=	=	V	Period
+CommandButton14	第 3 行第 5 格	网格按键	-	=	=	B	Slash
+CommandButtonAlt00	第 1 行第 1 格（自动施放）	网格按键	-	=	=	Alt+Q	Alt+U
+CommandButtonAlt01	第 1 行第 2 格（自动施放）	网格按键	-	=	=	Alt+W	Alt+I
+CommandButtonAlt02	第 1 行第 3 格（自动施放）	网格按键	-	=	=	Alt+E	Alt+O
+CommandButtonAlt03	第 1 行第 4 格（自动施放）	网格按键	-	=	=	Alt+R	Alt+P
+CommandButtonAlt04	第 1 行第 5 格（自动施放）	网格按键	-	=	=	Alt+T	Alt+BracketOpen
+CommandButtonAlt05	第 2 行第 1 格（自动施放）	网格按键	-	=	=	Alt+A	Alt+J
+CommandButtonAlt06	第 2 行第 2 格（自动施放）	网格按键	-	=	=	Alt+S	Alt+K
+CommandButtonAlt07	第 2 行第 3 格（自动施放）	网格按键	-	=	=	Alt+D	Alt+L
+CommandButtonAlt08	第 2 行第 4 格（自动施放）	网格按键	-	=	=	Alt+F	Alt+SemiColon
+CommandButtonAlt09	第 2 行第 5 格（自动施放）	网格按键	-	=	=	Alt+G	Alt+Apostrophe
+CommandButtonAlt10	第 3 行第 1 格（自动施放）	网格按键	-	=	=	Alt+Z	Alt+N
+CommandButtonAlt11	第 3 行第 2 格（自动施放）	网格按键	-	=	=	Alt+X	Alt+M
+CommandButtonAlt12	第 3 行第 3 格（自动施放）	网格按键	-	=	=	Alt+C	Alt+Comma
+CommandButtonAlt13	第 3 行第 4 格（自动施放）	网格按键	-	=	=	Alt+V	Alt+Period
+CommandButtonAlt14	第 3 行第 5 格（自动施放）	网格按键	-	=	=	Alt+B	Alt+Slash

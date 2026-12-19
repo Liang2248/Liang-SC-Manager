@@ -1,0 +1,30 @@
+[package]
+name = "liang-sc-manager"
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+
+[profile.release]
+opt-level = "s"
+codegen-units = 1
+lto = "thin"
+strip = true
+
+[dependencies]
+serde = {version = "1", features = ["derive"]}
+serde_json = "1"
+sha2 = "0.10"
+encoding_rs = "0.8"
+nom-mpq = {version = "2.0.14", default-features = false, features = ["tracing_off"]}
+flate2 = "1"
+bzip2-rs = "0.1.2"
+wry = {version = "0.53", default-features = false, features = ["os-webview", "protocol"]}
+tao = "0.34"
+rfd = {version = "0.15", default-features = false}
+windows-sys = {version = "0.61", features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Threading", "Win32_System_Diagnostics_ToolHelp", "Win32_Security", "Win32_UI_Shell", "Win32_System_Com", "Win32_UI_WindowsAndMessaging", "Win32_Networking_WinHttp"]}
+base64 = "0.22"
+ed25519-dalek = "2"
+chrono = {version = "0.4", default-features = false, features = ["clock"]}
+
+[dev-dependencies]
+tempfile = "3"

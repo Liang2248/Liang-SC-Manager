@@ -1,0 +1,512 @@
+"""Exercise the built offline desktop UI using isolated Edge and synthetic IPC."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import unittest
+from datetime import datetime
+from pathlib import Path
+
+from playwright.sync_api import expect, Browser, BrowserContext, Page, Playwright, sync_playwright
+
+
+ROOT = Path(__file__).resolve().parents[1]
+ENTRY = ROOT / "web" / "dist" / "index.html"
+EDGE = next((
+    candidate for candidate in (
+        Path(os.environ.get("PROGRAMFILES(X86)", r"C:/Program Files (x86)"))
+        / "Microsoft" / "Edge" / "Application" / "msedge.exe",
+        Path(os.environ.get("PROGRAMFILES", r"C:/Program Files"))
+        / "Microsoft" / "Edge" / "Application" / "msedge.exe",
+    ) if candidate.is_file()
+), None)
+
+
+def profile(account: str, identifier: str, label: str, region: str, tail: str) -> dict:
+    return {"account": account, "id": identifier, "label": label, "region": region,
+            "player": label, "count": 1, "tail": tail, "last": "2026-12-20 09:00:00"}
+
+
+def replay(identifier: str, account: str, character: str, filename: str, map_name: str,
+           player: str, bank_names: list[str], date: str) -> dict:
+    return {"id": identifier, "account": account, "profile": character,
+            "kind": "多人对局", "date": date, "name": filename,
+            "size": 145_000, "path": f"C:/SYNTHETIC-ONLY/Replays/{filename}",
+            "summary": {"map": map_name, "date": date, "duration": 834, "build": "Synthetic 1.0",
+                        "players": [{"name": player, "clan": "[TEST]", "profile": character,
+                                     "team": "1", "race": "人族", "result": "胜利"},
+                                    {"name": "训练对手", "team": "2", "race": "星灵", "result": "失败"}],
+                        "banks": bank_names, "events_checked": True}}
+
+
+def bank(identifier: str, account: str, character: str, filename: str, date: str, folder: str) -> dict:
+    return {"id": identifier, "account": account, "profile": character, "kind": "地图存档",
+            "date": date, "name": filename, "size": 2_048,
+            "path": f"C:/SYNTHETIC-ONLY/Accounts/{account}/{character}/{folder}/{filename}"}
+
+
+def fixture() -> dict:
+    accounts = [
+        {"id": "synthetic-account-a", "label": "模拟账号甲", "current": "模拟方案甲",
+         "tail": "00421", "last": "2026-12-20", "schemes": [{"name": "模拟方案甲"}, {"name": "另一个隔离方案"}]},
+        {"id": "synthetic-account-b", "label": "模拟账号乙", "current": "模拟方案乙",
+         "tail": "00864", "last": "2026-12-19", "schemes": [{"name": "模拟方案乙"}]},
+    ]
+    profiles = [
+        profile("synthetic-account-a", "synthetic-character-a", "模拟角色甲", "美服", "21001"),
+        profile("synthetic-account-a", "synthetic-character-a2", "模拟角色乙", "欧服", "21002"),
+        profile("synthetic-account-b", "synthetic-character-b", "模拟角色丙", "亚服", "32003"),
+    ]
+    replays = [
+        replay("replay-synthetic-a", "synthetic-account-a", "synthetic-character-a", "Synthetic-A.SC2Replay",
+               "合成海岸线", "模拟玩家甲", ["ProfileAlphaBank"], "2026-12-20 10:30:00"),
+        replay("replay-synthetic-a2", "synthetic-account-a", "synthetic-character-a2", "Synthetic-A2.SC2Replay",
+               "合成高地", "模拟玩家乙", ["ProfileBetaBank"], "2026-12-19 09:45:00"),
+        replay("replay-synthetic-b", "synthetic-account-b", "synthetic-character-b", "Synthetic-B.SC2Replay",
+               "合成沙丘", "模拟玩家丙", ["ProfileGammaBank"], "2026-12-18 08:15:00"),
+    ]
+    saves = [
+        bank("bank-synthetic-a", "synthetic-account-a", "synthetic-character-a",
+             "ProfileAlphaBank.SC2Bank", "2026-12-20 10:00:00", "SyntheticMapAlpha"),
+        bank("bank-synthetic-a-copy", "synthetic-account-a", "synthetic-character-a",
+             "ProfileAlphaBank.SC2Bank", "2026-12-19 10:00:00", "SyntheticDuplicateCopy"),
+        bank("bank-synthetic-a2", "synthetic-account-a", "synthetic-character-a2",
+             "ProfileBetaBank.SC2Bank", "2026-12-19 09:00:00", "SyntheticMapBeta"),
+        bank("bank-synthetic-b", "synthetic-account-b", "synthetic-character-b",
+             "ProfileGammaBank.SC2Bank", "2026-12-18 08:00:00", "SyntheticMapGamma"),
+    ]
+    saves.append({"id": "save-synthetic", "account": "", "profile": "", "kind": "游戏存档",
+                  "date": "2026-12-17 07:00:00", "name": "Synthetic-Save.SC2Save", "size": 8192,
+                  "path": "C:/SYNTHETIC-ONLY/Accounts/Synthetic-Save.SC2Save"})
+    return {"accounts": accounts, "profiles": profiles, "root": "C:/SYNTHETIC-ONLY/Documents",
+            "installed": False, "version": "0.synthetic", "updates": False, "skipped": 0,
+            "presets": [
+                {"id": "standard", "name": "标准排列 · 模拟", "description": "右手练习用的合成标准键位。"},
+                {"id": "standard-left", "name": "标准排列 · 左手模拟", "description": "左手合成模板。"},
+                {"id": "grid", "name": "网格排列 · 模拟", "description": "模拟网格模板。"},
+                {"id": "grid-left", "name": "网格排列 · 左手模拟", "description": "左手模拟网格模板。"},
+                {"id": "classic", "name": "经典排列 · 模拟", "description": "经典模拟模板。"},
+            ], "replays": replays, "saves": saves,
+            "prefs": {"scope": {"account": "", "profile": ""}, "aliases": {}, "marks": {}, "links": {},
+                      "saveNames": {}, "theme": "light", "motion": False}}
+
+
+def bridge_script(model: dict) -> str:
+    encoded = json.dumps(model, ensure_ascii=False, separators=(",", ":"))
+    return f"""
+window.__syntheticModel = {encoded};
+window.__syntheticRequests = [];
+window.__syntheticSchemes = Object.fromEntries(window.__syntheticModel.accounts.flatMap(owner =>
+  owner.schemes.map(item => [owner.id + '::' + item.name, {{preset: 'standard', target: ['LeftMouseButton']}}])));
+window.__syntheticHistory = [{{id:'synthetic-recovery',title:'模拟操作 · 合成录像和存档',
+  date:'2026-12-20 09:00:00',state:'completed',items:[
+    {{path:'合成地图/ProfileAlphaBank.SC2Bank',status:'可安全恢复',canRestore:true,current:'before-synthetic-one'}},
+    {{path:'合成录像/Synthetic-A.SC2Replay',status:'文件有变化，请核对',canRestore:true,current:'before-synthetic-two'}},
+    {{path:'合成备份/no-longer-present.SC2Bank',status:'当前不存在',canRestore:false,current:null}}
+  ]}}];
+window.__syntheticSnapshot = () => {{
+  const data = structuredClone(window.__syntheticModel);
+  for (const owner of data.accounts) owner.label = data.prefs.aliases?.[owner.id] || owner.label;
+  for (const row of data.profiles) row.label = data.prefs.aliases?.[row.account + '/' + row.id] || row.label;
+  return data;
+}};
+window.__syntheticKeyView = args => {{
+  const key = args.account + '::' + args.name;
+  const chosen = args.name ? (window.__syntheticSchemes[key] || {{preset:'standard',target:['LeftMouseButton']}}) :
+    {{preset: args.preset || 'standard',target: args.preset === 'classic' ? ['A'] : ['LeftMouseButton']}};
+  let target = [...chosen.target];
+  if (args.changes && Object.prototype.hasOwnProperty.call(args.changes, 'TargetChoose'))
+    target = args.changes.TargetChoose === null ? (chosen.preset === 'classic' ? ['A'] : ['LeftMouseButton']) : args.changes.TargetChoose;
+  const definitions = [
+    ['TargetChoose','选择目标（快速施法）','常用操作',['LeftMouseButton']],
+    ['TargetCancel','取消目标','常用操作',['RightMouseButton']],
+    ['ArmySelect','选择全部部队','常用操作',['F2']],
+    ['IdleWorker','选择空闲工人','常用操作',['F1']],
+    ['SubgroupNext','选择下一个子组','常用操作',['Tab']],
+  ];
+  const commands = definitions.map(([id,name,group,base]) => ({{id,name,group,section:'Global',keys:id==='TargetChoose'?target:base,base,
+    custom:id==='TargetChoose' && JSON.stringify(target)!==JSON.stringify(base),known:true,slot:null}}));
+  for (let n=1;n<=36;n++) commands.push({{id:'Marine/Barracks' + n,name:'合成训练功能 ' + n,group:'常用操作',section:'Commands',
+    keys:['M'],base:['M'],custom:false,known:true,slot:null}});
+  return {{commands,hash:'synthetic-hash-' + key,preset:chosen.preset}};
+}};
+window.__syntheticIPC = request => {{
+  window.__syntheticRequests.push(structuredClone(request));
+  const {{action,args={{}}}} = request;
+  if (action==='bootstrap' || action==='snapshot') return window.__syntheticSnapshot();
+  if (action==='keysView') return window.__syntheticKeyView(args);
+  if (action==='keysSave') {{
+    if(args.confirmed!==true) throw Error('Blocked unconfirmed synthetic key write');
+    const saved = window.__syntheticKeyView(args);
+    const targetName = args.target;
+    window.__syntheticSchemes[args.account + '::' + targetName] = {{preset:args.preset || saved.preset,target:[...saved.commands.find(row=>row.id==='TargetChoose').keys]}};
+    const owner = window.__syntheticModel.accounts.find(item=>item.id===args.account);
+    if(!owner.schemes.some(item=>item.name.toLowerCase()===targetName.toLowerCase())) owner.schemes.push({{name:targetName}});
+    return {{name:targetName}};
+  }}
+  if (action==='keysAction') {{
+    if(args.confirmed!==true) throw Error('Blocked unconfirmed synthetic key action');
+    const owner=window.__syntheticModel.accounts.find(item=>item.id===args.account);
+    if(args.operation!=='default') throw Error('Unexpected key action');
+    owner.current=args.name;
+    return {{name:args.target || args.name}};
+  }}
+  if (action==='preferences') {{
+    const changes=args.changes||{{}};
+    window.__syntheticModel.prefs={{...window.__syntheticModel.prefs,...changes}};
+    if(changes.scope) window.__syntheticModel.prefs.scope=changes.scope;
+    return window.__syntheticSnapshot().prefs;
+  }}
+  if (action==='history') return structuredClone(window.__syntheticHistory);
+  if (action==='restore') {{
+    if(args.confirmed!==true) throw Error('Blocked unconfirmed synthetic restore');
+    window.__syntheticRestores=(window.__syntheticRestores||[]).concat([structuredClone(args)]);
+    return {{restored:true}};
+  }}
+  if(action==='batch') return {{}};
+  if(action==='updateCancel'||action==='updateDownload') return null;
+  if(action==='resetRoot') {{
+    window.__syntheticModel.root='SYNTHETIC-ONLY/second';
+    window.__syntheticModel.prefs.updateMode=0;
+    return window.__syntheticSnapshot();
+  }}
+  throw Error('Unexpected offline synthetic IPC action: ' + action);
+}};
+window.ipc={{postMessage(raw) {{
+  const request=JSON.parse(raw);
+  if(request.action==='updateCheck') {{
+    window.__syntheticRequests.push(request);
+    window.completeUpdateCheck=()=>window.__liangReceive({{id:request.id,value:{{version:'9.8.7',notes:'模拟更新'}}}});
+    return;
+  }}
+  queueMicrotask(()=>{{
+    try {{ window.__liangReceive({{id:request.id,value:window.__syntheticIPC(request)}}); }}
+    catch (error) {{ window.__liangReceive({{id:request.id,error:String(error?.message||error)}}); }}
+  }});
+}}}};
+"""
+
+
+class OfflineUITest(unittest.TestCase):
+    browser: Browser
+    playwright: Playwright
+    output: Path
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        if not ENTRY.is_file():
+            raise RuntimeError(f"Built offline UI was not found: {ENTRY}")
+        if EDGE is None:
+            raise RuntimeError("Installed Microsoft Edge was not found at its standard installation paths.")
+        cls.output = ROOT / "out" / "ui-review" / datetime.now().strftime("%Y%m%d-%H%M%S")
+        cls.output.mkdir(parents=True, exist_ok=True)
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch(
+            executable_path=str(EDGE), headless=True,
+            args=["--disable-background-networking", "--disable-sync", "--no-first-run",
+                  "--no-default-browser-check", "--disable-extensions", "--disable-component-update"],
+        )
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        if hasattr(cls, "browser"):
+            cls.browser.close()
+        if hasattr(cls, "playwright"):
+            cls.playwright.stop()
+        if hasattr(cls, "output"):
+            print(f"Synthetic screenshots: {cls.output.relative_to(ROOT)}")
+
+    def setUp(self) -> None:
+        self.context: BrowserContext = self.browser.new_context(
+            viewport={"width": 1180, "height": 810}, device_scale_factor=1,
+            locale="zh-CN", color_scheme="light", reduced_motion="reduce",
+            accept_downloads=False, service_workers="block", offline=True,
+        )
+        self.addCleanup(self.context.close)
+        self.blocked = []
+        self.context.route("**/*", self._offline_route)
+        self.context.add_init_script(bridge_script(fixture()))
+        self.page: Page = self.context.new_page()
+        self.page.set_default_timeout(4_000)
+        expect.set_options(timeout=4_000)
+        self.page_errors: list[str] = []
+        self.page.on("pageerror", lambda error: self.page_errors.append(str(error)))
+        self.page.goto(ENTRY.as_uri(), wait_until="load")
+        self.page.get_by_role("navigation").get_by_role("button", name="录像库").wait_for(state="visible")
+
+    def _offline_route(self, route) -> None:
+        url = route.request.url
+        if url == ENTRY.as_uri() or url.startswith("data:"):
+            route.continue_()
+        else:
+            self.blocked.append(url)
+            route.abort("blockedbyclient")
+
+    def tearDown(self) -> None:
+        self.assertFalse(self.blocked, "Unexpected resource requests")
+        self.assertFalse(self.page_errors, "JavaScript errors")
+        allowed = {"bootstrap", "snapshot", "keysView", "keysSave", "keysAction", "preferences", "history", "restore", "batch"}
+        if self._testMethodName.startswith("test_pending_update"):
+            allowed.update({"updateCancel", "updateCheck", "resetRoot", "updateDownload"})
+        requests = self.page.evaluate("window.__syntheticRequests")
+        self.assertFalse({item["action"] for item in requests} - allowed)
+        for item in requests:
+            if item["action"] in {"keysSave", "keysAction", "restore"}:
+                self.assertIs(item["args"].get("confirmed"), True)
+
+    def screenshot(self, name: str) -> None:
+        path = self.output / f"{name}.png"
+        self.page.screenshot(path=str(path), full_page=True, animations="disabled")
+        print(f"Screenshot: {path.relative_to(ROOT)}")
+
+    @property
+    def dialog(self):
+        return self.page.get_by_role("dialog")
+
+    def button(self, name, root=None):
+        return (root or self.page).get_by_role("button", name=name, exact=isinstance(name, str))
+
+    def requests(self, action):
+        return self.page.evaluate("action => window.__syntheticRequests.filter(row=>row.action===action).map(row=>row.args)", action)
+
+    def go(self, page: str) -> None:
+        self.button(page, self.page.locator(".rail")).click()
+        heading = {"快捷键": "快捷键", "录像库": "录像", "地图存档": "存档", "设置": "设置"}[page]
+        expect(self.page.locator("main h1")).to_have_text(heading)
+
+    def choose_scope(self, owner: str, role: str = "") -> None:
+        self.button("切换账号与角色").click()
+        people = self.page.locator(".people")
+        if not owner:
+            self.button(re.compile("全部账号"), people).click()
+        else:
+            person = people.locator(".person").filter(has_text=owner)
+            if role:
+                person.locator(".character").filter(has_text=role).click()
+            else:
+                person.locator("button:not(.character)").first.click()
+        expect(people).to_have_count(0)
+
+    def test_hotkey_alphabet_preview_cancel_save_and_discard(self) -> None:
+        self.go("快捷键")
+        expect(self.page.locator(".keys-inspector-head")).to_contain_text("快速施法")
+        self.screenshot("01-hotkeys-default")
+        self.button("补全 A–Z").click()
+        secondary = self.page.locator(".keys-edit-set kbd")
+        letters = list("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+        expect(secondary).to_have_text(letters)
+        expect(self.button("A–Z 已齐全")).to_be_disabled()
+        self.button("撤销").click()
+        expect(secondary).to_have_count(0)
+        self.button("重做").click()
+        expect(secondary).to_have_text(letters)
+        self.screenshot("02-hotkeys-a-to-z-draft")
+        self.page.keyboard.press("Control+s")
+        expect(self.dialog.get_by_text("1 项差异", exact=True)).to_be_visible()
+        expect(self.dialog.locator(".keys-diff:not(.keys-diff-head) kbd")).to_have_count(28)
+        self.screenshot("03-save-preview")
+        self.button("取消", self.dialog).click()
+        expect(secondary).to_have_text(letters)
+        self.assertFalse(self.requests("keysSave"))
+        self.page.keyboard.press("Control+s")
+        self.button("确认保存", self.dialog).click()
+        expect(self.dialog).to_have_count(0)
+        expect(self.page.get_by_role("status")).to_contain_text("修改已保存")
+        saved, = self.requests("keysSave")
+        self.assertEqual(saved["account"], "synthetic-account-a")
+        self.assertEqual(saved["changes"], {"TargetChoose": ["LeftMouseButton", *letters]})
+        expect(secondary).to_have_text(letters)
+        self.button("编辑副键 1 A").click()
+        self.button("移除按键", self.dialog).click()
+        expect(secondary).to_have_text(letters[1:])
+        self.button("录像库", self.page.locator(".rail")).click()
+        expect(self.dialog).to_contain_text("快捷键还有未保存的改动")
+        self.screenshot("04-unsaved-navigation-guard")
+        self.button("返回编辑", self.dialog).click()
+        expect(secondary).to_have_text(letters[1:])
+        self.button("录像库", self.page.locator(".rail")).click()
+        self.button("放弃修改并继续", self.dialog).click()
+        expect(self.page.locator("main h1")).to_have_text("录像")
+        self.go("快捷键")
+        expect(secondary).to_have_text(letters)
+        expect(self.page.locator(".keys-toolbar > .keys-primary")).to_be_disabled()
+        self.assertEqual(len(self.requests("keysSave")), 1)
+
+    def test_templates_capture_default_and_account_isolation(self) -> None:
+        self.go("快捷键")
+        for template in fixture()["presets"]:
+            self.button("从模板新建").click()
+            expect(self.dialog.locator(".keys-templates > button")).to_have_count(5)
+            if template["id"] == "standard":
+                self.screenshot("05-template-picker")
+            self.dialog.get_by_text(template["name"], exact=True).click()
+            expect(self.page.locator(".keys-inspector-head")).to_contain_text("快速施法")
+            self.assertEqual(self.requests("keysView")[-1]["preset"], template["id"])
+        self.button("补全 A–Z").click()
+        expect(self.button("编辑主键 LeftMouseButton")).to_be_visible()
+        expect(self.page.locator(".keys-edit-set kbd")).to_have_text(list("ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
+        self.button("添加副键").click()
+        self.page.keyboard.press("a")
+        expect(self.button("应用", self.dialog)).to_be_disabled()
+        self.page.keyboard.press("Control+Shift+q")
+        self.button("应用", self.dialog).click()
+        expect(self.page.locator(".keys-edit-set kbd").last).to_have_attribute("title", "Control+Shift+Q")
+        self.page.locator(".keys-toolbar > .keys-primary").click()
+        self.dialog.locator("input").fill("模拟方案甲")
+        expect(self.button("创建方案", self.dialog)).to_be_disabled()
+        self.dialog.locator("input").fill("速施实验室")
+        self.button("创建方案", self.dialog).click()
+        expect(self.button("切换快捷键方案")).to_contain_text("速施实验室")
+        self.button("设为默认").click()
+        self.assertFalse(self.requests("keysAction"))
+        self.button("确认设为游戏默认", self.dialog).click()
+        expect(self.page.locator(".keys-current")).to_contain_text("速施实验室")
+        self.assertEqual(self.requests("keysAction")[-1]["operation"], "default")
+        self.choose_scope("模拟账号乙")
+        expect(self.button("切换快捷键方案")).to_contain_text("模拟方案乙")
+        expect(self.button("补全 A–Z")).to_be_visible()
+        expect(self.page.locator(".keys-edit-set kbd")).to_have_count(0)
+        self.assertEqual(self.requests("keysView")[-1]["account"], "synthetic-account-b")
+
+    def test_settings_account_alias_and_appearance(self) -> None:
+        self.go("设置")
+        self.button("编辑名称 模拟账号甲").click()
+        self.dialog.locator("input.field").fill("本机合成队伍")
+        self.screenshot("06-settings-account-name-dialog")
+        self.button("保存名称", self.dialog).click()
+        expect(self.dialog).to_have_count(0)
+        expect(self.button("编辑名称 本机合成队伍")).to_be_visible()
+        self.assertEqual(self.requests("preferences")[-1]["changes"]["aliases"], {"synthetic-account-a": "本机合成队伍"})
+        self.button("编辑名称 模拟角色甲").click()
+        self.dialog.locator("input.field").fill("队伍主力")
+        self.page.keyboard.press("Enter")
+        expect(self.button("编辑名称 队伍主力")).to_be_visible()
+        self.assertEqual(self.requests("preferences")[-1]["changes"]["aliases"]["synthetic-account-a/synthetic-character-a"], "队伍主力")
+        self.screenshot("07-settings-local-alias-saved")
+        self.button("外观").click()
+        self.button("深色").click()
+        expect(self.page.locator("html")).to_have_attribute("data-theme", "dark")
+        self.screenshot("08-settings-dark")
+        self.button("版本与更新").click()
+        expect(self.page.locator(".setting-scroll")).to_contain_text("本地离线版")
+        self.assertFalse(self.requests("updateCheck"))
+
+    def start_pending_update(self) -> None:
+        self.page.evaluate("""() => {
+          window.__syntheticModel.updates = true;
+          window.__syntheticModel.prefs.updateMode = 2;
+        }""")
+        self.page.keyboard.press("F5")
+        self.go("设置")
+        self.button("版本与更新").click()
+        expect(self.page.get_by_role("radio", name="自动下载，退出时询问安装")).to_be_checked()
+        self.button("立即检查").click()
+        expect(self.button("取消")).to_be_visible()
+        self.assertEqual(len(self.requests("updateCheck")), 1)
+
+    def test_pending_update_cannot_cross_documents_roots(self) -> None:
+        self.start_pending_update()
+        self.button("资料位置").click()
+        self.page.get_by_title("恢复自动查找").first.click()
+        expect(self.page.get_by_text("SYNTHETIC-ONLY/second")).to_be_visible()
+        self.page.evaluate("window.completeUpdateCheck()")
+        self.button("版本与更新").click()
+        expect(self.page.get_by_role("radio", name="手动检查")).to_be_checked()
+        expect(self.button("立即检查")).to_be_visible()
+        self.assertTrue(self.requests("updateCancel"))
+        self.assertFalse(self.requests("updateDownload"))
+        self.assertFalse(any("lastCheck" in request["changes"] for request in self.requests("preferences")))
+
+    def test_pending_update_download_still_requires_install_confirmation(self) -> None:
+        self.start_pending_update()
+        self.page.evaluate("window.completeUpdateCheck()")
+        expect(self.button("退出并安装")).to_be_visible()
+        self.assertEqual(len(self.requests("updateDownload")), 1)
+        self.page.evaluate("window.__liangClose()")
+        expect(self.dialog).to_contain_text("退出并安装更新？")
+        self.button("稍后安装", self.dialog).click()
+        expect(self.dialog).to_have_count(0)
+        self.assertFalse(self.requests("finish"))
+
+    def test_recovery_preview_requires_explicit_confirmation(self) -> None:
+        self.button("备份与恢复", self.page.locator(".rail")).click()
+        self.dialog.locator(".receipt").filter(has_text="模拟操作").click()
+        checks = self.dialog.get_by_role("checkbox")
+        expect(checks).to_have_count(3)
+        expect(checks.nth(2)).to_be_disabled()
+        expect(self.button(re.compile("预览恢复"), self.dialog)).to_be_disabled()
+        checks.first.check()
+        self.screenshot("09-recovery-synthetic-history")
+        self.button(re.compile("预览恢复"), self.dialog).click()
+        expect(self.dialog.get_by_role("heading")).to_have_text("确认恢复 1 项")
+        expect(checks).to_have_count(1)
+        expect(checks.first).to_be_disabled()
+        self.screenshot("10-recovery-explicit-confirmation")
+        self.button("返回", self.dialog).click()
+        self.assertFalse(self.requests("restore"))
+        self.button(re.compile("预览恢复"), self.dialog).click()
+        self.button("确认恢复", self.dialog).click()
+        expect(self.dialog).to_have_count(0)
+        restore, = self.requests("restore")
+        self.assertEqual(restore["id"], "synthetic-recovery")
+        self.assertEqual(restore["selection"], [{"index": 0, "current": "before-synthetic-one"}])
+
+    def test_replay_map_link_and_account_character_isolation(self) -> None:
+        self.go("录像库")
+        self.button("切换账号与角色").click()
+        expect(self.page.locator(".people .character")).to_have_count(3)
+        self.screenshot("11-account-switcher")
+        self.page.keyboard.press("Escape")
+        self.choose_scope("模拟账号甲", "模拟角色甲")
+        rows = self.page.locator('.lib-results [role="option"]')
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_contain_text("合成海岸线")
+        self.screenshot("12-replay-account-role-filter")
+        rows.first.click()
+        detail = self.page.locator(".lib-aside")
+        expect(detail).to_contain_text("模拟玩家甲")
+        self.button("收藏这局", detail).click()
+        expect(self.button("取消收藏", detail)).to_be_visible()
+        self.button("添加备注", detail).click()
+        self.dialog.locator("textarea").fill("模拟对局笔记")
+        self.button("保存", self.dialog).click()
+        expect(detail).to_contain_text("模拟对局笔记")
+        self.assertEqual(self.requests("preferences")[-1]["changes"]["marks"]["replay-synthetic-a"], {"text":"模拟对局笔记", "star":True})
+        self.button("查看 2 份", detail).click()
+        expect(self.page.locator(".lib-source")).to_contain_text("合成海岸线")
+        expect(rows).to_have_count(2)
+        expect(rows.first).to_contain_text("待核对")
+        expect(detail).to_contain_text("此角色有 2 份同名进度")
+        self.screenshot("13-ambiguous-map-save-candidates")
+        self.button("确认这张地图", detail).click()
+        expect(detail).to_contain_text("已确认 · 合成海岸线")
+        link = self.requests("preferences")[-1]["changes"]["links"]["bank-synthetic-a"]
+        self.assertEqual(link["replayId"], "replay-synthetic-a")
+        self.assertEqual(link["map"], "合成海岸线")
+        self.screenshot("14-synthetic-map-association")
+        self.button("备份这份存档", detail).click()
+        expect(self.dialog).to_contain_text("ProfileAlphaBank.SC2Bank")
+        self.button("取消", self.dialog).click()
+        self.assertFalse(self.requests("fileAction"))
+        self.button("返回录像").click()
+        expect(self.page.locator("main h1")).to_have_text("录像")
+        self.choose_scope("")
+        expect(rows).to_have_count(3)
+        expect(rows).to_contain_text(["合成海岸线", "合成高地", "合成沙丘"])
+        self.choose_scope("模拟账号乙", "模拟角色丙")
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_contain_text("合成沙丘")
+        self.page.set_viewport_size({"width": 996, "height": 670})
+        self.screenshot("15-isolated-account-b-profile")
+        self.go("地图存档")
+        expect(rows).to_have_count(2)
+        expect(rows).to_contain_text(["合成沙丘", "Synthetic-Save"])
+        self.button("共享").click()
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_contain_text("Synthetic-Save")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

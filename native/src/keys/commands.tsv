@@ -1,0 +1,1482 @@
+Move	移动	通用指令	M	=	=	Q	U
+Stop	停止	通用指令	S	O	=	W	I
+MoveHoldPosition	保持位置	通用指令	H	=	=	E	O
+MovePatrol	巡逻	通用指令	P	=	=	R	=
+Attack	攻击	通用指令	A	K	=	T	BracketOpen
+GatherProt	采集	通用指令	G	=	=	A	J
+ReturnCargo	交还资源	通用指令	C	=	=	S	K
+Repair	修理	通用指令	R	I	=	C	Comma
+Spray	喷漆	通用指令	Y	=	=	V	Period
+Halt	暂停建造	通用指令	T	=	=	V	Period
+Cancel	取消	通用指令	Escape	F12,Escape	=	B,Escape	Slash,F12,Escape
+SelectBuilder	选择建造者	通用指令	Q	Z	I	F	SemiColon
+Rally	设置集结点	通用指令	Y	=	R	G	Apostrophe
+Lift	起飞	通用指令	L	F	=	V	Period
+Land	降落	通用指令	L	F	=	V	Period
+BunkerLoad	装载	通用指令	L	A	=	X	M
+BunkerUnloadAll	全部卸载	通用指令	D	=	U	C	Comma
+GhostHoldFire/Ghost	停火	人族	F	=	=	D	L
+GhostHoldFire/NovaStoneHeroic	停火	人族	F	=	=	D	L
+WeaponsFree/Ghost	自由开火	人族	G	=	=	F	SemiColon
+WeaponsFree/NovaStoneHeroic	自由开火	人族	G	=	=	F	SemiColon
+TerranBuild/SCV	建造建筑	人族	B	=	=	Z	N
+TerranBuildAdvanced/SCV	建造高级建筑	人族	V	N	=	X	M
+CommandCenter/SCV	建造指挥中心	人族	C	=	=	Q	U
+Refinery/SCV	建造精炼厂	人族	R	I	=	W	I
+SupplyDepot/SCV	建造补给站	人族	S	P	=	E	O
+Barracks/SCV	建造兵营	人族	B	=	=	A	J
+EngineeringBay/SCV	建造工程站	人族	E	N	=	S	K
+Bunker/SCV	建造地堡	人族	U	=	=	Z	N
+MissileTurret/SCV	建造导弹塔	人族	T	M	=	X	M
+SensorTower/SCV	建造感应塔	人族	N	O	=	C	Comma
+GhostAcademy/SCV	建造幽灵军校	人族	G	=	=	Q	U
+Factory/SCV	建造重工厂	人族	F	O	=	A	J
+Armory/SCV	建造军械库	人族	A	M	=	S	K
+Starport/SCV	建造星港	人族	S	P	=	Z	N
+FusionCore/SCV	建造聚变芯体	人族	C	U	=	X	M
+Stim	使用兴奋剂	人族	T	I	=	Z	N
+KD8Charge/Reaper	KD8 炸弹	人族	D	=	=	Z	N
+NukeCalldown/Ghost	战术核打击	人族	N	=	=	A	J
+ChannelSnipe/Ghost	稳定瞄准	人族	R	I	=	Z	N
+EMP/Ghost	电磁脉冲弹	人族	E	U	=	X	M
+MorphToHellion/Hellion	恶火模式	人族	E	B	=	Z	N
+MorphToHellionTank/Hellion	恶蝠模式	人族	D	U	=	X	M
+WidowMineBurrow/WidowMine	激活地雷	人族	E	B	=	X	M
+WidowMineUnburrow/WidowMine	停用地雷	人族	D	U	=	C	Comma
+SiegeMode	攻城模式	人族	E	I	O	Z	N
+Unsiege	坦克模式	人族	D	U	O	X	M
+LockOn/Cyclone	锁定	人族	C	=	=	Z	N
+ArmorpiercingMode	高冲击弹头	人族	E	I	B	Z	N
+ExplosiveMode	爆破弹头	人族	D	U	U	X	M
+FighterMode	战机模式	人族	E	I	=	Z	N
+AssaultMode	突击模式	人族	D	U	=	X	M
+Heal/Medivac	治疗	人族	E	X	=	Z	N
+MedivacSpeedBoost/Medivac	点燃后燃推进器	人族	B	=	=	X	M
+LiberatorAGMode/Liberator	防卫模式	人族	E	=	=	Z	N
+LiberatorAAMode/Liberator	战机模式	人族	D	=	=	X	M
+AutoTurret/Raven	部署自动机炮	人族	T	U	=	Z	N
+RavenScramblerMissile/Raven	干扰矩阵	人族	C	=	=	X	M
+RavenShredderMissile/Raven	反护甲导弹	人族	R	=	=	C	Comma
+CloakOnBanshee	隐形	人族	C	L	=	Z	N
+CloakOff	解除隐形	人族	D	SemiColon	C	X	M
+YamatoGun	大和炮	人族	Y	=	=	Z	N
+Hyperjump/Battlecruiser	战术跳跃	人族	T	B	B	X	M
+SCV	训练 SCV	人族	S	J	=	Q	U
+OrbitalCommand/CommandCenter	升级轨道控制基地	人族	B	O	C	R	P
+UpgradeToPlanetaryFortress/CommandCenter	升级行星要塞	人族	P	=	=	T	BracketOpen
+CommandCenterLoad	装载	人族	O	A	=	Z	N
+CommandCenterUnloadAll	全部卸载	人族	D	=	=	X	M
+CalldownMULE/OrbitalCommand	呼叫矿骡	人族	E	U	=	Z	N
+Scan/OrbitalCommand	雷达扫描	人族	C	N	=	=	Comma
+SupplyDrop/OrbitalCommand	呼叫额外补给	人族	X	L	=	=	M
+StopPlanetaryFortress/PlanetaryFortress	停止	人族	P	=	=	R	=
+Lower/SupplyDepot	降下补给站	人族	R	O	=	Z	N
+Raise/SupplyDepotLowered	升起补给站	人族	R	O	=	Z	N
+Marine/Barracks	训练陆战队员	人族	A	M	M	Q	U
+Reaper/Barracks	训练死神	人族	R	P	E	W	I
+Marauder/Barracks	训练劫掠者	人族	D	U	F	E	O
+Ghost/Barracks	训练幽灵	人族	G	=	=	R	P
+TechLabBarracks/Barracks	建造科技实验室	人族	X	L	Z	Z	N
+Reactor/Barracks	建造反应堆	人族	C	SemiColon	X	X	M
+ResearchShieldWall/BarracksTechLab	研究战斗盾牌	人族	C	=	=	Q	U
+Stimpack/BarracksTechLab	研究兴奋剂	人族	T	=	=	W	I
+ResearchPunisherGrenades/BarracksTechLab	研究震撼弹	人族	G	=	=	E	O
+TerranInfantryWeaponsLevel1/EngineeringBay	升级步兵武器	人族	E	I	W	Q	U
+TerranInfantryArmorLevel1/EngineeringBay	升级步兵护甲	人族	A	=	=	W	I
+ResearchHiSecAutoTracking/EngineeringBay	研究高安自动追踪	人族	H	=	=	A	J
+UpgradeBuildingArmorLevel1/EngineeringBay	升级新型精钢护甲	人族	B	=	=	S	K
+Salvage/Bunker	回收	人族	V	=	=	=	Period
+ResearchPersonalCloaking/GhostAcademy	研究个人隐形	人族	C	L	=	Q	U
+NukeArm/GhostAcademy	制造核弹	人族	N	=	=	Z	=
+Hellion/Factory	制造恶火	人族	E	H	V	Q	U
+HellionTank/Factory	制造恶蝠	人族	R	P	H	A	J
+WidowMine/Factory	制造寡妇雷	人族	D	=	=	W	I
+SiegeTank/Factory	制造攻城坦克	人族	S	I	T	R	P
+BuildCyclone/Factory	制造飓风	人族	N	=	=	E	O
+Thor/Factory	制造雷神	人族	T	O	G	S	K
+TechLabFactory/Factory	建造科技实验室	人族	X	L	Z	Z	N
+Reactor/Factory	建造反应堆	人族	C	SemiColon	X	X	M
+ResearchHighCapacityBarrels/FactoryTechLab	研究地狱火预燃器	人族	I	=	=	Q	U
+CycloneResearchLockOnDamageUpgrade/FactoryTechLab	研究磁场加速器	人族	R	=	=	W	I
+ResearchDrillClaws/FactoryTechLab	研究钻地爪	人族	C	P	P	E	O
+ResearchSmartServos/FactoryTechLab	研究智能伺服器	人族	S	=	=	R	P
+TerranVehicleWeaponsLevel1/Armory	升级车辆武器	人族	E	A	W	Q	U
+TerranShipWeaponsLevel1/Armory	升级舰船武器	人族	S	=	=	A	J
+TerranVehicleAndShipPlatingLevel1/Armory	升级车辆与舰船护甲	人族	V	=	P	W	I
+VikingFighter/Starport	制造维京战机	人族	V	K	W	Q	U
+Medivac/Starport	制造医疗运输机	人族	D	M	=	W	I
+Banshee/Starport	制造女妖	人族	E	N	=	T	BracketOpen
+Battlecruiser/Starport	制造战列巡航舰	人族	B	=	=	A	J
+Liberator/Starport	制造解放者	人族	N	I	=	E	O
+Raven/Starport	制造铁鸦	人族	R	V	V	=	P
+TechLabStarport/Starport	建造科技实验室	人族	X	L	Z	Z	N
+Reactor/Starport	建造反应堆	人族	C	SemiColon	X	X	M
+ResearchBansheeCloak/StarportTechLab	研究隐形力场	人族	C	L	=	Q	U
+BansheeSpeed/StarportTechLab	研究超速旋翼	人族	B	=	=	W	I
+ResearchRavenInterferenceMatrix/StarportTechLab	研究干扰矩阵	人族	T	=	=	E	O
+ResearchBattlecruiserSpecializations/FusionCore	研究武器改装	人族	R	=	=	Q	U
+ResearchMedivacEnergyUpgrade/FusionCore	研究医疗反应堆	人族	A	=	=	W	I
+ResearchBallisticRange/FusionCore	研究高级弹道学	人族	N	=	=	E	O
+NovaStoneTargetEnemy/NovaStoneHeroic	锁定敌人	人族	T	=	=	A	J
+NovaStoneTargetEMP/NovaStoneHeroic	瞄准电磁脉冲	人族	Y	=	=	S	K
+Snipe/NovaStoneHeroic	狙击弹	人族	R	I	=	Z	N
+EMP/NovaStoneHeroic	电磁脉冲弹	人族	E	U	=	X	M
+NovaStoneDefensiveMatrix/NovaStoneHeroic	防御矩阵	人族	D	=	=	C	Comma
+NovaArmorBlinkSuitBlinkStone/NovaStoneHeroic	闪烁	人族	B	=	=	V	Period
+SuperStimpackStone	注射兴奋剂	人族	W	=	=	B	Slash
+LurkerHoldFire/LurkerMP	停火	异虫	F	=	=	D	L
+LurkerCancelHoldFire/LurkerMP	取消停火	异虫	G	=	=	F	SemiColon
+ZergBuild/Drone	基础变异	异虫	B	=	=	Z	N
+ZergBuildAdvanced/Drone	高级变异	异虫	V	N	=	X	M
+BurrowDown	潜地	异虫	D	=	=	V	Period
+BurrowUp	出土	异虫	R	U	U	B	Slash
+Drone/Larva	孵化工蜂	异虫	D	N	=	Q	U
+Overlord/Larva	孵化王虫	异虫	V	O	O	W	I
+Zergling/Larva	孵化跳虫	异虫	Z	J	=	E	O
+Roach/Larva	孵化蟑螂	异虫	R	K	=	=	P
+Hydralisk/Larva	孵化刺蛇	异虫	H	=	=	A	J
+Mutalisk/Larva	孵化异龙	异虫	T	M	M	S	K
+Corruptor/Larva	孵化腐化者	异虫	C	P	=	D	L
+Infestor/Larva	孵化感染者	异虫	F	I	=	=	SemiColon
+SwarmHostMP/Larva	孵化虫群宿主	异虫	A	G	=	G	Apostrophe
+Viper/Larva	孵化飞蛇	异虫	E	B	=	Z	N
+Ultralisk/Larva	孵化雷兽	异虫	U	T	=	X	M
+MorphToOverseer/Overlord	变异为眼虫	异虫	V	=	=	Z	N
+GenerateCreep/Overlord	生成菌毯	异虫	G	=	=	X	M
+StopGenerateCreep	停止生成菌毯	异虫	C	T	G	X	M
+MorphtoOverlordTransport/Overlord	变异腹囊	异虫	T	=	=	C	Comma
+MorphtoOverseerSiege/Overseer	监视模式	异虫	W	=	=	Z	N
+MorphtoOverseerNormal/Overseer	取消监视模式	异虫	R	=	=	X	M
+SpawnChangeling/Overseer	孵化拟态雏虫	异虫	C	N	=	=	Comma
+Contaminate/Overseer	污染	异虫	E	T	=	V	Period
+Hatchery/Drone	变异为孵化场	异虫	H	=	=	Q	U
+Extractor/Drone	变异为萃取房	异虫	E	K	=	W	I
+SpawningPool/Drone	变异为分裂池	异虫	S	P	=	A	J
+EvolutionChamber/Drone	变异为进化腔	异虫	V	=	=	S	K
+SpineCrawler/Drone	变异为脊针爬虫	异虫	C	I	=	Z	N
+SporeCrawler/Drone	变异为孢子爬虫	异虫	A	O	O	X	M
+HydraliskDen/Drone	变异为刺蛇巢穴	异虫	H	=	D	Q	U
+MutateintoLurkerDen/Drone	变异为潜伏者巢穴	异虫	D	=	L	E	O
+Spire/Drone	变异为尖塔	异虫	S	P	=	A	J
+NydusNetwork/Drone	变异为坑道网络	异虫	N	=	=	S	K
+UltraliskCavern/Drone	变异为雷兽窟	异虫	U	=	=	Z	N
+BuildCreepTumorPropagate/CreepTumorBurrowed	生成菌毯肿瘤	异虫	C	I	=	Z	N
+LurkerMP/Hydralisk	变异为潜伏者	异虫	E	=	=	X	M
+HydraliskFrenzy/Hydralisk	狂暴	异虫	T	I	=	Z	N
+BurrowLurkerMP	潜地	异虫	D	=	=	V	Period
+LurkerBurrowUp	出土	异虫	R	U	=	B	Slash
+CausticSpray/Corruptor	腐蚀酸液	异虫	C	=	=	Z	N
+BroodLord/Corruptor	变异为巢虫领主	异虫	B	=	G	X	M
+AmorphousArmorcloud/Infestor	微生物护罩	异虫	C	=	=	Z	N
+AmorphousArmorcloud/InfestorBurrowed	微生物护罩	异虫	C	=	=	Z	N
+FungalGrowth/Infestor	真菌增生	异虫	F	L	=	X	M
+NeuralParasite/Infestor	神经寄生	异虫	E	N	=	C	Comma
+NeuralParasite/InfestorBurrowed	神经寄生	异虫	E	N	=	C	Comma
+Larva	选择幼虫	异虫	S	L	=	Q	U
+Queen	孵化虫后	异虫	Q	U	E	W	I
+ResearchBurrow	进化潜地	异虫	B	=	=	T	BracketOpen
+overlordspeed	进化充气甲壳	异虫	P	=	=	A	J
+RallyEgg	设置工蜂集结点	异虫	G	=	W	F	SemiColon
+Lair/Hatchery	变异为虫穴	异虫	L	H	=	Z	N
+Hive/Lair	变异为主巢	异虫	H	=	=	Z	N
+zerglingmovementspeed/SpawningPool	进化代谢加速	异虫	M	=	=	Q	U
+zerglingattackspeed/SpawningPool	进化肾上腺素	异虫	A	=	=	W	I
+zergmeleeweapons1/EvolutionChamber	进化近战攻击	异虫	M	=	=	Q	U
+zergmissileweapons1/EvolutionChamber	进化远程攻击	异虫	A	=	=	W	I
+zerggroundarmor1/EvolutionChamber	进化地面甲壳	异虫	C	=	=	E	O
+EvolveGroovedSpines/HydraliskDen	进化沟槽棘刺	异虫	G	=	=	Q	U
+EvolveMuscularAugments/HydraliskDen	进化肌肉强化	异虫	H	=	=	W	I
+ResearchFrenzy/HydraliskDen	进化纳米肌肉	异虫	F	=	=	E	O
+EvolveDiggingClaws/LurkerDenMP	进化适应性利爪	异虫	D	=	=	Q	U
+ResearchLurkerRange/LurkerDenMP	进化地震棘刺	异虫	S	=	=	W	I
+SpineCrawlerRoot/SpineCrawlerUprooted	扎根	异虫	D	=	=	Z	N
+SpineCrawlerUproot/SpineCrawler	拔起	异虫	R	U	U	X	M
+SporeCrawlerRoot/SporeCrawlerUprooted	扎根	异虫	D	=	=	Z	N
+SporeCrawlerUproot/SporeCrawler	拔起	异虫	R	U	U	X	M
+zergflyerattack1	进化飞行生物攻击	异虫	A	=	=	Q	U
+zergflyerarmor1	进化飞行生物甲壳	异虫	C	=	=	W	I
+GreaterSpire/Spire	变异为巨型尖塔	异虫	G	=	=	Z	N
+SummonNydusWorm/NydusNetwork	召唤坑道虫	异虫	N	=	=	A	J
+EvolveChitinousPlating/UltraliskCavern	进化几丁质护板	异虫	C	=	=	Q	U
+EvolveAnabolicSynthesis2/UltraliskCavern	进化合成代谢	异虫	A	=	=	W	I
+BanelingNest/Drone	变异为爆虫巢	异虫	B	=	=	F	SemiColon
+Baneling/Zergling	变异为爆虫	异虫	E	B	B	Z	N
+Explode/Baneling	引爆	异虫	X	L	=	Z	N
+Explode/BanelingBurrowed	引爆	异虫	X	L	=	Z	N
+EnableBuildingAttack/Baneling	允许攻击建筑	异虫	F	G	=	X	M
+DisableBuildingAttack/Baneling	禁止攻击建筑	异虫	G	B	=	C	Comma
+EvolveCentrificalHooks/BanelingNest	进化离心钩	异虫	C	=	=	Q	U
+RoachWarren/Drone	变异为蟑螂温室	异虫	R	N	=	D	L
+InfestationPit/Drone	变异为感染深渊	异虫	I	=	=	W	=
+BuildCreepTumor/Queen	生成菌毯肿瘤	异虫	C	I	=	Z	N
+MorphMorphalisk/Queen	孵化幼虫（注卵）	异虫	V	L	=	X	M
+Transfusion/Queen	哺液	异虫	T	=	=	C	Comma
+Ravager/Roach	变异为破坏者	异虫	V	=	=	Z	N
+RavagerCorrosiveBile/Ravager	腐蚀胆汁	异虫	C	=	=	Z	N
+VoidSwarmHostSpawnLocust/SwarmHostMP	孵化蝗虫	异虫	C	=	=	Z	N
+VoidSwarmHostSpawnLocust/SwarmHostBurrowedMP	孵化蝗虫	异虫	C	=	=	Z	N
+LocustMPFlyingSwoop/LocustMPFlying	俯冲	异虫	Z	=	=	=	N
+SwarmHostBurrowDown	潜地	异虫	D	=	=	V	Period
+SwarmHostBurrowUp	出土	异虫	R	U	=	B	Slash
+ViperConsume/Viper	吞噬	异虫	C	I	=	Z	N
+FaceEmbrace/Viper	绑架	异虫	D	U	=	X	M
+BlindingCloud/Viper	致盲毒云	异虫	B	=	=	C	Comma
+ParasiticBomb/Viper	寄生炸弹	异虫	R	=	=	V	Period
+EvolveGlialRegeneration/RoachWarren	进化神经胶质重构	异虫	G	=	=	Q	U
+EvolveTunnelingClaws/RoachWarren	进化掘地利爪	异虫	T	=	=	W	I
+ResearchNeuralParasite/InfestationPit	进化神经寄生	异虫	E	N	=	Q	U
+ProtossBuild/Probe	折跃建筑	星灵	B	=	=	Z	N
+ProtossBuildAdvanced/Probe	折跃高级建筑	星灵	V	N	=	X	M
+Nexus/Probe	折跃星灵枢纽	星灵	N	=	=	Q	U
+Assimilator/Probe	折跃吸纳舱	星灵	A	I	=	W	I
+Pylon/Probe	折跃水晶塔	星灵	E	P	P	=	O
+Gateway/Probe	折跃传送门	星灵	G	=	=	A	J
+Forge/Probe	折跃锻炉	星灵	F	O	=	S	K
+ShieldBattery/Probe	折跃护盾充能器	星灵	B	=	=	C	Comma
+CyberneticsCore/Probe	折跃控制芯核	星灵	Y	=	=	Z	N
+PhotonCannon/Probe	折跃光子炮台	星灵	C	H	=	X	M
+TwilightCouncil/Probe	折跃暮光议会	星灵	C	I	=	Q	U
+Stargate/Probe	折跃星门	星灵	S	G	=	W	I
+RoboticsFacility/Probe	折跃机械台	星灵	R	O	=	E	O
+TemplarArchive/Probe	折跃圣堂武士文献馆	星灵	T	P	=	A	J
+FleetBeacon/Probe	折跃舰队航标	星灵	F	L	=	S	K
+RoboticsBay/Probe	折跃机械研究所	星灵	B	=	=	D	L
+DarkShrine/Probe	折跃黑暗圣坛	星灵	D	K	=	Z	N
+Charge/Zealot	冲锋	星灵	C	G	=	Z	N
+AdeptPhaseShift/Adept	灵能传送	星灵	F	=	=	Z	N
+Feedback/HighTemplar	反馈	星灵	F	L	=	Z	N
+PsiStorm/HighTemplar	灵能风暴	星灵	T	I	=	X	M
+AWrp	合成执政官	星灵	C	N	=	V	Period
+MorphtoObserverSiege/Observer	监视模式	星灵	E	=	=	Z	N
+MorphtoObserver/Observer	侦测模式	星灵	T	=	=	X	M
+GravitonBeam/Phoenix	引力光束	星灵	G	I	=	Z	N
+MorphToMothership/MothershipCore	升级为母舰	星灵	U	A	=	A	J
+MothershipCoreWeapon/MothershipCore	光子过载	星灵	F	G	=	Z	N
+MothershipCoreMassRecall/MothershipCore	群体召回	星灵	R	U	=	X	M
+TemporalField/MothershipCore	时间扭曲	星灵	T	C	C	C	Comma
+MassRecall/Mothership	群体召回	星灵	R	L	=	Z	N
+TemporalField/Mothership	时间扭曲	星灵	T	Y	Y	X	M
+Probe/Nexus	折跃探机	星灵	E	P	P	Q	U
+Mothership/Nexus	折跃母舰	星灵	M	=	=	W	I
+ChronoBoostEnergyCost/Nexus	时空提速	星灵	C	=	=	Z	N
+NexusMassRecall/Nexus	战略召回	星灵	R	=	A	X	M
+EnergyRecharge/Nexus	能量充能	星灵	B	=	=	C	Comma
+Zealot	折跃狂热者	星灵	Z	O	=	Q	U
+Sentry	折跃机械哨兵	星灵	E	N	=	W	I
+Stalker	折跃追猎者	星灵	S	L	D	E	O
+HighTemplar	折跃高阶圣堂武士	星灵	T	H	=	A	J
+DarkTemplar	折跃黑暗圣堂武士	星灵	D	K	K	S	K
+WarpInAdept/Gateway	折跃使徒	星灵	H	D	=	R	P
+WarpInAdept/WarpGate	折跃使徒	星灵	H	D	=	R	P
+UpgradeToWarpGate/Gateway	切换为折跃门	星灵	G	=	=	Z	N
+MorphBackToGateway/WarpGate	切换为传送门	星灵	M	A	=	X	=
+ProtossGroundWeaponsLevel1/Forge	升级地面武器	星灵	G	=	W	Q	U
+ProtossGroundArmorLevel1/Forge	升级地面护甲	星灵	A	=	=	W	I
+ProtossShieldsLevel1/Forge	升级护盾	星灵	S	=	=	E	O
+ProtossAirWeaponsLevel1/CyberneticsCore	升级空中武器	星灵	E	P	W	Q	U
+ProtossAirArmorLevel1/CyberneticsCore	升级空中护甲	星灵	A	=	=	W	I
+ResearchWarpGate/CyberneticsCore	研究折跃门	星灵	G	=	=	Z	N
+ResearchCharge/TwilightCouncil	研究冲锋	星灵	C	=	L	Q	U
+ResearchStalkerTeleport/TwilightCouncil	研究闪烁	星灵	B	=	=	W	I
+AdeptResearchPiercingUpgrade/TwilightCouncil	研究共鸣之刃	星灵	A	=	=	E	O
+ResearchPsiStorm/TemplarArchive	研究灵能风暴	星灵	T	I	P	Q	U
+Immortal/RoboticsFacility	折跃不朽者	星灵	I	=	=	E	O
+Colossus/RoboticsFacility	折跃巨像	星灵	C	L	V	R	P
+Observer/RoboticsFacility	折跃观察者	星灵	B	O	O	Q	U
+WarpPrism/RoboticsFacility	折跃棱镜	星灵	A	P	S	W	I
+ResearchGraviticBooster/RoboticsBay	研究重力加速器	星灵	B	=	G	Q	U
+ResearchGraviticDrive/RoboticsBay	研究重力驱动器	星灵	G	=	D	W	I
+ResearchExtendedThermalLance/RoboticsBay	研究加长热能射线	星灵	E	T	T	=	O
+Phoenix/Stargate	折跃凤凰	星灵	X	P	E	Q	U
+VoidRay/Stargate	折跃虚空辉光舰	星灵	V	O	O	E	O
+Tempest/Stargate	折跃风暴战舰	星灵	T	U	=	R	P
+Carrier/Stargate	折跃航母	星灵	C	I	=	T	BracketOpen
+AnionPulseCrystals/FleetBeacon	研究阴离子脉冲水晶	星灵	R	U	=	Q	U
+ResearchVoidRaySpeedUpgrade/FleetBeacon	研究流体叶片	星灵	F	=	G	W	I
+TempestResearchGroundAttackUpgrade/FleetBeacon	研究构造干扰器	星灵	T	=	=	E	O
+ForceField/Sentry	力场	星灵	F	I	=	Z	N
+GuardianShield/Sentry	守护者之盾	星灵	G	=	=	X	M
+Hallucination/Sentry	幻象	星灵	C	L	=	=	Comma
+ProbeHallucination/Sentry	探机幻象 ×4	星灵	E	B	P	Q	U
+ZealotHallucination/Sentry	狂热者幻象 ×2	星灵	Z	O	=	W	I
+AdeptHallucination/Sentry	使徒幻象 ×2	星灵	H	T	=	E	O
+StalkerHallucination/Sentry	追猎者幻象 ×2	星灵	S	L	D	R	P
+ImmortalHallucination/Sentry	不朽者幻象	星灵	I	=	=	T	BracketOpen
+HighTemplarHallucination/Sentry	高阶圣堂武士幻象 ×2	星灵	T	H	=	A	J
+ArchonHallucination/Sentry	执政官幻象	星灵	N	=	R	S	K
+VoidRayHallucination/Sentry	虚空辉光舰幻象	星灵	V	=	O	D	L
+PhoenixHallucination/Sentry	凤凰幻象	星灵	X	P	S	F	SemiColon
+WarpPrismHallucination/Sentry	折跃棱镜幻象	星灵	R	=	M	Z	N
+OracleHallucination/Sentry	先知幻象	星灵	L	A	=	X	M
+ColossusHallucination/Sentry	巨像幻象	星灵	C	K	V	=	Comma
+DisruptorHallucination/Sentry	干扰者幻象	星灵	D	=	U	V	Period
+Blink/Stalker	闪烁	星灵	B	=	=	Z	N
+DarkTemplarBlink/DarkTemplar	暗影步	星灵	B	=	=	X	M
+VoidRaySwarmDamageBoost/VoidRay	棱镜校准	星灵	E	B	B	Z	N
+OracleRevelation/Oracle	启示	星灵	R	U	=	Z	N
+OracleBuildStasisTrap/Oracle	静滞结界	星灵	T	=	=	X	M
+OracleWeaponOn/Oracle	启动脉冲光束	星灵	C	J	J	=	Comma
+OracleWeaponOff/Oracle	关闭脉冲光束	星灵	D	N	N	V	Period
+ResearchDarkTemplarBlink/DarkShrine	研究暗影步	星灵	B	=	=	Q	U
+Oracle/Stargate	折跃先知	星灵	E	B	L	W	I
+Interceptor/Carrier	制造拦截机	星灵	I	=	=	Z	N
+ShieldBatteryRecharge/ShieldBattery	恢复护盾	星灵	R	=	=	Z	N
+PhasingMode/WarpPrism	相位模式	星灵	E	I	=	Z	N
+TransportMode/WarpPrism	运输模式	星灵	T	N	=	X	M
+PurificationNovaTargeted/Disruptor	净化新星	星灵	V	=	=	Z	N
+WarpinDisruptor/RoboticsFacility	折跃干扰者	星灵	D	R	U	T	BracketOpen
+GhostHoldFire/NovaHero	诺娃隐秘行动 · 停火	战役	F	=	=	D	L
+SpectreHoldFire/Spectre	自由之翼 · 停火	战役	F	=	=	D	L
+WeaponsFree/NovaHero	诺娃隐秘行动 · 自由开火	战役	G	=	=	F	SemiColon
+SpectreWeaponsFree/Spectre	自由之翼 · 自由开火	战役	G	=	=	F	SemiColon
+CommandCenterOrbRelay/SCV	自由之翼 · 建造指挥中心与轨道中继	战役	C	=	=	Q	U
+PerditionTurret/SCV	自由之翼 · 建造烈焰炮塔	战役	P	L	=	D	L
+HiveMindEmulator/SCV	自由之翼 · 建造主巢模拟器或灵能干扰器	战役	I	H	=	V	Period
+MercCompound/SCV	自由之翼 · 建造佣兵营地	战役	M	R	=	W	I
+D8Charge/Reaper	自由之翼 · G-4 集束炸弹	战役	G	=	=	Z	N
+SpectreNukeCalldown/Spectre	自由之翼 · 战术核打击	战役	N	=	=	V	Period
+Snipe/Ghost	狙击弹	战役	R	I	=	Z	N
+UltrasonicPulse/Spectre	自由之翼 · 超声波脉冲	战役	U	=	=	Z	N
+Obliterate/Spectre	自由之翼 · 灵能鞭笞	战役	I	=	=	X	M
+DOMGhostPersonalDefensiveMatrix/Ghost	诺娃隐秘行动 · 离子力场	战役	W	=	=	S	K
+MedicHeal/Medic	自由之翼 · 治疗	战役	E	X	=	Z	N
+SpiderMine/Vulture	自由之翼 · 部署蜘蛛雷	战役	E	I	=	Z	N
+SpiderMineReplenish/Vulture	自由之翼 · 补充蜘蛛雷	战役	R	L	=	X	M
+250mmStrikeCannons/Thor	自由之翼 · 250 毫米强袭炮	战役	C	I	=	Z	N
+BuildAutoTurret/Raven	部署自动机炮	战役	T	U	=	Z	N
+BuildPointDefenseDrone/Raven	部署定点防御无人机	战役	D	I	=	X	M
+HunterSeekerMissile/Raven	猎杀飞弹	战役	R	L	=	C	Comma
+CloakOnLiberator	诺娃隐秘行动 · 隐形	战役	C	=	=	=	Comma
+CloakOnBattlecruiser	诺娃隐秘行动 · 隐形	战役	C	=	=	=	Comma
+WraithCloakOn/Wraith	自由之翼 · 隐形	战役	C	=	=	Z	N
+WraithCloakOff/Wraith	自由之翼 · 解除隐形	战役	D	=	=	X	M
+HerculesLoad/Hercules	自由之翼 · 装载	战役	L	=	=	Z	N
+HerculesUnloadAll/Hercules	自由之翼 · 全部卸载	战役	D	=	=	X	M
+NanoRepair/ScienceVessel	自由之翼 · 纳米维修	战役	N	=	=	Z	=
+Irradiate/ScienceVessel	自由之翼 · 辐射	战役	R	=	=	X	M
+MissilePods/Battlecruiser	自由之翼 · 导弹舱	战役	E	I	=	X	M
+DefensiveMatrix/Battlecruiser	自由之翼 · 防御矩阵	战役	D	N	=	C	Comma
+CalldownMULE/CommandCenter	自由之翼 · 呼叫矿骡	战役	E	U	=	D	L
+Scan/CommandCenter	自由之翼 · 雷达扫描	战役	C	N	=	S	K
+Spectre/Barracks	自由之翼 · 训练幽魂	战役	G	K	Q	R	P
+Firebat/Barracks	自由之翼 · 训练火蝠	战役	F	B	=	S	K
+Medic/Barracks	自由之翼 · 训练医疗兵	战役	E	I	C	A	J
+TechReactorAI/Barracks	自由之翼 · 建造科技反应堆	战役	Z	Comma	S	=	N
+Salvage/MissileTurret	诺娃隐秘行动 · 回收	战役	V	=	=	Z	N
+MindControl/HiveMindEmulator	自由之翼 · 精神控制	战役	C	M	=	Z	N
+SpectreNukeArm/GhostAcademy	自由之翼 · 制造核弹	战役	N	=	=	Z	=
+NovaNukeArm/GhostAcademy	诺娃隐秘行动 · 制造核弹	战役	-	=	=	Z	N
+Goliath/Factory	自由之翼 · 制造歌利亚武装机器人	战役	G	=	=	D	L
+Predator/Factory	自由之翼 · 制造掠夺者	战役	P	=	=	R	=
+Vulture/Factory	自由之翼 · 制造秃鹫战车	战役	V	=	=	A	J
+Diamondback/Factory	自由之翼 · 制造响尾蛇战车	战役	D	M	=	S	K
+WarHound/Factory	虫群之心 · 制造战狼	战役	R	=	=	E	O
+MicroBot/Factory	虫群之心 · 哨兵机器人	战役	M	=	=	T	BracketOpen
+TechReactorAI/Factory	自由之翼 · 建造科技反应堆	战役	Z	Comma	S	=	N
+CampaignVehicles/Factory	虫群之心 · 战役载具	战役	A	=	=	=	J
+TerranVehiclePlatingLevel1/Armory	自由之翼 · 升级车辆护甲	战役	V	=	P	W	I
+TerranShipPlatingLevel1/Armory	自由之翼 · 升级舰船护甲	战役	P	=	H	S	K
+TerranVehicleAndShipWeaponsLevel1/Armory	诺娃隐秘行动 · 升级车辆与舰船武器	战役	E	A	W	Q	U
+Wraith/Starport	自由之翼 · 制造怨灵战机	战役	A	T	=	=	J
+BuildHercules/Starport	自由之翼 · 制造大力神运输机	战役	H	=	=	S	K
+BuildScienceVessel/Starport	斯旺 · 制造科学船	战役	S	=	=	E	O
+TechReactorAI/Starport	自由之翼 · 建造科技反应堆	战役	Z	Comma	S	=	N
+CampaignVehicles/Starport	虫群之心 · 战役载具	战役	A	=	=	=	J
+HireKelmorianMiners/Barracks	虫群之心 · 战猪	战役	P	=	=	A	J
+HireHammerSecurities/Barracks	虫群之心 · 铁锤安保	战役	H	=	=	S	K
+HireDevilDogs/Barracks	虫群之心 · 恶魔犬	战役	L	=	=	D	=
+MercReaper/Barracks	虫群之心 · 死神之首	战役	J	=	=	F	SemiColon
+MercMedic/Barracks	虫群之心 · 斯基比的天使	战役	B	=	=	G	Apostrophe
+MercHellion/Factory	虫群之心 · 荒野猎人	战役	N	=	=	A	J
+HireSpartanCompany/Factory	虫群之心 · 斯巴达连队	战役	C	=	=	S	K
+HireSiegeBreakers/Factory	虫群之心 · 攻城破坏者	战役	K	=	=	D	L
+HireDuskWing/Starport	虫群之心 · 黄昏之翼	战役	I	=	=	A	J
+HireHelsAngels/Starport	虫群之心 · 地狱天使	战役	A	=	=	S	K
+HireDukesRevenge/Starport	虫群之心 · 杰克森的复仇号	战役	U	=	=	D	L
+HireKelmorianMiners/MercCompound	自由之翼 · 战猪	战役	P	=	=	Q	U
+HireDevilDogs/MercCompound	自由之翼 · 恶魔犬	战役	D	=	=	W	I
+HireHammerSecurities/MercCompound	自由之翼 · 铁锤安保	战役	H	=	=	E	O
+HireSpartanCompany/MercCompound	自由之翼 · 斯巴达连队	战役	C	=	=	R	P
+HireSiegeBreakers/MercCompound	自由之翼 · 攻城破坏者	战役	S	=	=	A	J
+HireHelsAngels/MercCompound	自由之翼 · 地狱天使	战役	A	=	=	S	K
+HireDuskWing/MercCompound	自由之翼 · 黄昏之翼	战役	I	=	K	D	L
+HireDukesRevenge/MercCompound	自由之翼 · 杰克森的复仇号	战役	U	=	=	Z	N
+EnergyNova/Artifact	自由之翼 · 能量新星	战役	V	=	=	Z	N
+ImmortalityProtocol/ThorWreckage	自由之翼 · 不朽协议	战役	I	=	=	Z	N
+NovaWeaponCanisterRifleSnipe/NovaHero	诺娃隐秘行动 · 诺娃主武器技能	战役	Q	=	=	Z	N
+NovaGadgetPulseGrenades/NovaHero	诺娃隐秘行动 · 诺娃装置技能	战役	W	=	=	X	M
+ApolloCloakOnNova/NovaHero	诺娃隐秘行动 · 隐形或闪烁	战役	C	=	=	=	Comma
+NovaDomination/NovaHero	诺娃隐秘行动 · 支配	战役	D	=	=	V	Period
+HeroNukeCalldown/NovaHero	诺娃隐秘行动 · 战术核打击	战役	N	=	=	B	Slash
+MagrailMunitions/Marine	诺娃隐秘行动 · 磁轨弹药	战役	U	=	=	X	M
+MagrailMunitions/Marauder	诺娃隐秘行动 · 磁轨弹药	战役	U	=	=	X	M
+SpiderMine/Reaper	诺娃隐秘行动 · 部署蜘蛛雷	战役	E	B	=	X	M
+DeploySpiderMines/SiegeTank	诺娃隐秘行动 · 跳跃或部署蜘蛛雷	战役	R	=	=	C	Comma
+DeploySpiderMinesRaven/Raven	诺娃隐秘行动 · 部署蜘蛛雷	战役	E	=	=	V	Period
+BuildRailgunTurret/Raven	诺娃隐秘行动 · 部署轨道炮塔	战役	T	=	=	Z	N
+BuildHealingDrone/Raven	诺娃隐秘行动 · 部署生化维修无人机	战役	D	=	=	X	M
+HercGrapple/HERC	诺娃隐秘行动 · 抓钩	战役	G	=	=	Z	N
+TornadoMissile/WarHound	虫群之心 · 干扰飞弹	战役	E	B	=	Z	N
+NovaAlarmBotEMP/NovaAlarmBot	诺娃隐秘行动 · 电磁脉冲爆破	战役	E	=	=	Z	N
+NovaSonarPing/NovaSonarDrone	诺娃隐秘行动 · 声呐探测	战役	N	=	=	Z	=
+EMP/NovaSonarDrone	诺娃隐秘行动 · 电磁脉冲弹	战役	E	U	=	X	M
+MindBolt/KerriganGhostLab	虫群之心 · 动能冲击	战役	Q	J	=	Z	N
+PsionicLift/KerriganGhostLab	虫群之心 · 粉碎之握	战役	W	I	=	X	M
+MindBolt/K5Kerrigan	虫群之心 · 动能冲击或跳跃打击	战役	Q	J	=	Z	N
+PsionicLift/K5Kerrigan	虫群之心 · 粉碎之握或灵能位移	战役	W	I	=	X	M
+WildMutation/K5Kerrigan	虫群之心 · 狂野变异、孵化爆虫或恢复	战役	E	B	=	C	Comma
+K5Leviathan/K5Kerrigan	虫群之心 · 天启、利维坦或空投舱	战役	D	L	=	V	Period
+MindBolt/K5KerriganBurrowed	虫群之心 · 动能冲击或跳跃打击	战役	Q	J	=	Z	N
+PsionicLift/K5KerriganBurrowed	虫群之心 · 粉碎之握或灵能位移	战役	W	I	=	X	M
+WildMutation/K5KerriganBurrowed	虫群之心 · 狂野变异、孵化爆虫或恢复	战役	E	B	=	C	Comma
+K5Leviathan/K5KerriganBurrowed	虫群之心 · 天启、利维坦或空投舱	战役	D	L	=	V	Period
+QueenBurstHeal/Queen	虫群之心 · 快速哺液	战役	T	J	=	X	M
+Lurker/HydraliskLurker	虫群之心 · 变异为潜伏者	战役	E	B	=	Z	N
+Impaler/HydraliskImpaler	虫群之心 · 变异为穿刺者	战役	E	B	=	Z	N
+HydraliskFrenzy/HydraliskLurker	虫群之心 · 狂暴	战役	T	I	=	X	M
+HydraliskFrenzy/HydraliskImpaler	虫群之心 · 狂暴	战役	T	I	=	X	M
+ImpalerBurrowDown	虫群之心 · 潜地	战役	R	U	=	B	Slash
+ImpalerBurrowUp	虫群之心 · 出土	战役	R	U	=	B	Slash
+BroodLord/MutaliskBroodlord	虫群之心 · 变异为巢虫领主	战役	B	=	G	Z	N
+Viper/MutaliskViper	虫群之心 · 孵化飞蛇	战役	E	B	=	Z	N
+NPSwarm/Infestor	虫群之心 · 寄生控制	战役	E	B	=	X	M
+InfestorConsumption/Infestor	虫群之心 · 吞噬	战役	C	I	=	=	Comma
+InfestorConsumption/DefilerMP	诺娃隐秘行动 · 吞噬	战役	C	=	=	Z	N
+DefilerMPDarkSwarm/DefilerMP	诺娃隐秘行动 · 黑暗蜂群	战役	D	=	=	X	M
+DefilerMPPlague/DefilerMP	诺娃隐秘行动 · 瘟疫	战役	G	=	=	C	Comma
+BurrowChargeCampaign/Ultralisk	虫群之心 · 潜地冲锋	战役	C	=	=	Z	N
+BurrowChargeCampaignNoxious/HotSNoxious	虫群之心 · 潜地冲锋	战役	C	=	=	X	M
+BurrowChargeCampaign/HotSTorrasque	虫群之心 · 潜地冲锋	战役	C	=	=	Z	N
+PoisonNova/HotSNoxious	虫群之心 · 剧毒爆炸	战役	W	I	T	Z	N
+RespawnZergling/Hatchery	虫群之心 · 跳虫重组	战役	Z	J	=	T	BracketOpen
+RespawnZergling/Lair	虫群之心 · 跳虫重组	战役	Z	J	=	T	BracketOpen
+RespawnZergling/Hive	虫群之心 · 跳虫重组	战役	Z	J	=	T	BracketOpen
+LurkerDen/HydraliskDen	虫群之心 · 变异为潜伏者巢穴	战役	D	=	=	Z	N
+ImpalerDen/HydraliskDen	虫群之心 · 变异为穿刺者巢穴	战役	D	=	=	Z	N
+GreaterSpireBroodlord/Spire	虫群之心 · 变异为巨型尖塔	战役	G	=	=	Z	N
+GreaterSpireViper/Spire	虫群之心 · 变异为巨型尖塔	战役	G	=	=	Z	N
+Aberration/Larva	虫群之心 · 变异为畸变体	战役	B	=	=	R	P
+Baneling/HotSRaptor	虫群之心 · 变异为爆虫	战役	E	B	B	Z	N
+Baneling/HotSSwarmling	虫群之心 · 变异为爆虫	战役	E	B	B	Z	N
+Explode/HotSSplitterlingBig	虫群之心 · 引爆	战役	X	L	=	Z	N
+Explode/HotSSplitterlingBigBurrowed	虫群之心 · 引爆	战役	X	L	=	Z	N
+Explode/HotSHunter	虫群之心 · 引爆	战役	X	L	=	Z	N
+Explode/HotSHunterBurrowed	虫群之心 · 引爆	战役	X	L	=	Z	N
+EnableBuildingAttack/HotSSplitterlingBig	虫群之心 · 允许攻击建筑	战役	F	G	=	X	M
+EnableBuildingAttack/HotSSplitterlingMedium	虫群之心 · 允许攻击建筑	战役	F	G	=	X	M
+EnableBuildingAttack/HotSHunter	虫群之心 · 允许攻击建筑	战役	F	G	=	X	M
+DisableBuildingAttack/HotSSplitterlingBig	虫群之心 · 禁止攻击建筑	战役	G	B	=	C	Comma
+DisableBuildingAttack/HotSSplitterlingMedium	虫群之心 · 禁止攻击建筑	战役	G	B	=	C	Comma
+DisableBuildingAttack/HotSHunter	虫群之心 · 禁止攻击建筑	战役	G	B	=	C	Comma
+LocustLaunch/SwarmHostRooted	虫群之心 · 孵化蝗虫	战役	C	I	=	Z	N
+LocustLaunch/SwarmHostBurrowed	虫群之心 · 孵化蝗虫	战役	C	I	=	Z	N
+LocustFlyingLaunch/SwarmHostSplitARooted	虫群之心 · 孵化蝗虫	战役	C	I	=	Z	N
+LocustFlyingLaunch/SwarmHostSplitABurrowed	虫群之心 · 孵化蝗虫	战役	C	I	=	Z	N
+LocustLaunchCreeper/SwarmHostSplitBRooted	虫群之心 · 孵化蝗虫	战役	C	I	=	Z	N
+LocustLaunchCreeper/SwarmHostSplitBBurrowed	虫群之心 · 孵化蝗虫	战役	C	I	=	Z	N
+SwarmHostDeepBurrow/SwarmHostSplitB	虫群之心 · 深槽虫道	战役	D	=	=	X	M
+SwarmHostDeepBurrow/SwarmHostSplitBRooted	虫群之心 · 深槽虫道	战役	D	=	=	X	M
+SwarmHostDeepBurrow/SwarmHostSplitBBurrowed	虫群之心 · 深槽虫道	战役	D	=	=	X	M
+SwarmHostRoot	虫群之心 · 扎根	战役	R	U	=	B	Slash
+SwarmHostUproot	虫群之心 · 拔起	战役	R	U	=	B	Slash
+SwarmHostRootBurrow	虫群之心 · 潜地	战役	R	U	=	B	Slash
+SwarmHostUprootUnburrow	虫群之心 · 出土	战役	R	U	=	B	Slash
+DisablingCloud/Viper	虫群之心 · 致残毒云	战役	B	=	=	X	M
+ViperConsumption/Viper	虫群之心 · 吞噬	战役	C	I	=	=	Comma
+HarvestQuillgorCorpse/Drone	虫群之心 · 收集尸体	战役	-	=	=	A	J
+CarryBiomass/Drone	虫群之心 · 搬运生物质	战役	-	=	=	S	K
+HotSBioPlasmidDischarge/HotSLeviathan	虫群之心 · 释放生物等离子体	战役	Q	U	=	Z	N
+HotSBioStasis/HotSLeviathan	虫群之心 · 生物静滞	战役	W	I	=	X	M
+PrimalSpawning/Zerus02Chrysalis	虫群之心 · 孵化蝗虫	战役	-	=	=	Q	U
+QueenClassicParasite/QueenClassic	虚空之遗 · 寄生	战役	R	=	=	Z	N
+QueenMPEnsnare/QueenClassic	虚空之遗 · 诱捕	战役	E	=	=	X	M
+QueenMPSpawnBroodlings/QueenClassic	虚空之遗 · 孵化巢虫	战役	B	=	=	C	Comma
+CreepTumor/QueenClassic	虚空之遗 · 菌毯肿瘤	战役	C	N	=	V	Period
+KhaydarinMonolith/Probe	虚空之遗 · 折跃凯达琳巨石	战役	D	=	=	C	Comma
+Charge/ZealotAiur	虚空之遗 · 冲锋	战役	C	G	=	Z	N
+VoidZealotWhirlwind/ZealotAiur	虚空之遗 · 旋风斩	战役	E	=	=	X	M
+ImmortalOverload/Immortal	虚空之遗 · 屏障	战役	B	=	=	Z	N
+ReaverScarabs/Reaver	虚空之遗 · 制造金甲虫	战役	C	=	=	Z	N
+GravitonBeam/Urun	自由之翼 · 引力光束	战役	G	I	=	Z	N
+LightningBomb/Tempest	虚空之遗 · 分解	战役	D	B	B	Z	N
+ArbiterMPStasisField/ArbiterMP	虚空之遗 · 静滞力场	战役	F	=	=	Z	N
+ArbiterMPRecall/ArbiterMP	虚空之遗 · 召回	战役	R	=	T	X	M
+MassRecall/Artanis	自由之翼 · 群体召回	战役	R	L	=	Z	N
+Vortex/Artanis	自由之翼 · 漩涡	战役	V	I	=	X	M
+TimeWarp/Nexus	虚空之遗 · 时空提速	战役	C	=	=	Z	N
+UpgradeToRoboticsFacilityWarp/RoboticsFacility	虚空之遗 · 切换为折跃机械台	战役	G	=	=	Z	N
+Immortal/RoboticsFacilityWarp	虚空之遗 · 折跃不朽者	战役	I	=	=	Q	U
+Colossus/RoboticsFacilityWarp	虚空之遗 · 折跃巨像	战役	C	L	V	W	I
+MorphBackToRoboticsFacility/RoboticsFacilityWarp	虚空之遗 · 切换为机械台	战役	M	=	=	X	=
+UpgradeToStargateWarp/Stargate	虚空之遗 · 切换为折跃星门	战役	G	=	=	Z	N
+Phoenix/StargateWarp	虚空之遗 · 折跃凤凰	战役	X	P	E	Q	U
+VoidRay/StargateWarp	虚空之遗 · 折跃虚空辉光舰	战役	V	O	O	W	I
+Carrier/StargateWarp	虚空之遗 · 折跃航母	战役	C	=	=	E	O
+MorphBackToStargate/StargateWarp	虚空之遗 · 切换为星门	战役	M	=	=	X	=
+VoidZealotShadowCharge/ZealotShakuras	虚空之遗 · 暗影冲锋	战役	C	=	=	Z	N
+VoidZealotShadowChargeStun/ZealotShakuras	虚空之遗 · 黑暗缠绕	战役	Z	=	=	X	M
+VoidSentryShieldRepair/Sentry	虚空之遗 · 护盾充能	战役	Q	=	W	Z	N
+VoidSentryShieldRepairDouble/SentryAiur	虚空之遗 · 护盾充能	战役	Q	=	W	Z	N
+GuardianShield/SentryAiur	虚空之遗 · 守护者之盾	战役	G	=	=	X	M
+StalkerBlinkMultiple/StalkerPurifier	虚空之遗 · 闪烁	战役	B	=	=	Z	N
+StalkerBlinkShieldRestoreBase/StalkerShakuras	虚空之遗 · 闪烁	战役	B	=	=	Z	N
+VoidDarkTemplarShadowFury/DarkTemplarShakuras	虚空之遗 · 暗影之怒	战役	Q	=	W	Z	N
+VoidStasis/DarkTemplarTaldarim	虚空之遗 · 虚空静滞	战役	V	=	=	Z	N
+DarkArchonConfusion/DarkArchon	虚空之遗 · 混乱	战役	F	=	=	Z	N
+DarkArchonMindControl/DarkArchon	虚空之遗 · 精神控制	战役	R	=	Y	X	M
+ImmortalShakurasShadowCannon/ImmortalShakuras	虚空之遗 · 暗影炮	战役	C	=	=	Z	N
+CorsairMPDisruptionWeb/CorsairMP	虚空之遗 · 干扰网	战役	D	=	=	Z	N
+Charge/ZealotPurifier	虚空之遗 · 冲锋	战役	C	G	=	Z	N
+VoidSentryChronoBeam/SentryPurifier	虚空之遗 · 时空光束	战役	C	=	=	Z	N
+VoidSentryPhasingMode/SentryPurifier	虚空之遗 · 相位模式	战役	E	=	=	X	M
+VoidSentryMobileMode/SentryPurifier	虚空之遗 · 移动模式	战役	T	=	=	C	Comma
+Interceptor/Selendis	自由之翼 · 制造拦截机	战役	I	=	=	Z	N
+RepairDrones/Carrier	虚空之遗 · 维修无人机	战役	E	=	=	X	M
+GravitonBeam/PhoenixPurifier	虚空之遗 · 引力光束	战役	G	I	=	Z	N
+TargetLock/Monitor	虚空之遗 · 锁定目标	战役	T	=	=	Z	N
+SentryTaldarimForceField/Monitor	虚空之遗 · 力场	战役	F	I	=	X	M
+VoidHighTemplarPsiOrb/HighTemplarTaldarim	虚空之遗 · 灵能球	战役	T	=	=	Z	N
+VoidHighTemplarMindBlast/HighTemplarTaldarim	虚空之遗 · 心灵震爆	战役	F	=	=	X	M
+AscendantSacrifice/HighTemplarTaldarim	虚空之遗 · 献祭	战役	R	=	Y	C	Comma
+VoidSentryBlackHole/SOAMothershipv4	虚空之遗 · 黑洞	战役	E	=	=	Z	N
+SOAMothershipLineAttack/SOAMothershipv4	虚空之遗 · 热能射线	战役	R	=	=	X	M
+SOAMothershipBlink/SOAMothershipv4	虚空之遗 · 闪烁	战役	B	=	=	C	Comma
+ZeratulBlink/Zeratul	自由之翼 · 闪烁	战役	B	=	=	Z	N
+ZeratulStun/Zeratul	自由之翼 · 虚空囚牢	战役	V	I	=	X	M
+ZeratulBlink/PrologueZeratul	虚空之遗 · 闪烁	战役	B	=	=	Z	N
+PrologueVoidArmor/PrologueZeratul	虚空之遗 · 虚空护甲	战役	V	=	=	X	M
+ShadowBlade/PrologueZeratul	虚空之遗 · 暗影打击	战役	E	=	=	C	Comma
+PlantC4Charge/Raynor	自由之翼 · 安放爆破炸药	战役	D	B	=	Z	N
+TossGrenade/Raynor	自由之翼 · 手榴弹	战役	T	G	=	X	M
+ExperimentalPlasmaGun/Raynor	自由之翼 · 实验型等离子枪	战役	G	L	=	C	Comma
+TheMorosDevice/Raynor	自由之翼 · 时空裂隙装置	战役	R	N	=	V	Period
+RaynorSnipe/RaynorCommando	自由之翼 · 穿透弹	战役	T	=	=	Z	N
+TossGrenadeTychus/TychusCommando	自由之翼 · 投掷破片手榴弹	战役	T	I	=	Z	N
+DutchPlaceTurret/Swann	自由之翼 · 放置烈焰贝蒂	战役	T	I	=	Z	N
+BonesHeal/Stetmann	自由之翼 · 治疗	战役	E	X	=	Z	N
+NovaSnipe/Nova	自由之翼 · 狙击	战役	R	I	=	Z	N
+Domination/Nova	自由之翼 · 支配	战役	D	T	=	X	M
+ReleaseMinion/Nova	自由之翼 · 释放仆从	战役	E	Y	=	C	Comma
+HeroNukeCalldown/Nova	自由之翼 · 战术核打击	战役	N	=	=	V	Period
+MindBlast/Tosh	自由之翼 · 心灵震爆	战役	B	=	=	Z	N
+VoodooShield/Tosh	自由之翼 · 灵能护盾	战役	D	I	=	X	M
+Consumption/Tosh	自由之翼 · 吞噬	战役	C	U	=	=	Comma
+HeroNukeCalldown/Tosh	自由之翼 · 战术核打击	战役	N	=	=	V	Period
+OdinBarrage/Odin	自由之翼 · 弹幕	战役	B	=	=	Z	N
+OdinNukeCalldown/Odin	自由之翼 · 核打击	战役	N	=	=	X	M
+TrainHERC/HERCCompound	诺娃隐秘行动 · 训练重装兵	战役	H	=	=	Q	U
+GiantYetiLeap/GiantYeti	虫群之心 · 跳跃	战役	Q	U	=	Z	N
+Consume/GiantYeti	虫群之心 · 吞噬宿主	战役	W	I	=	X	M
+Consume/Lyote	虫群之心 · 吞噬宿主	战役	W	I	=	X	M
+ParasiticInvasion/LarvalQueen	虫群之心 · 寄生入侵	战役	Q	J	=	Z	N
+SwarmQueenParasiticInvasion/SwarmQueen	虫群之心 · 寄生入侵	战役	Q	J	=	Z	N
+SwarmQueenParasiticInvasion/LargeSwarmQueen	虫群之心 · 寄生入侵	战役	Q	J	=	Z	N
+SwarmQueenParasiticInvasion/HugeSwarmQueen	虫群之心 · 寄生入侵	战役	Q	J	=	Z	N
+GrowSwarmQueen/LarvalQueen	虫群之心 · 生长	战役	G	=	=	X	M
+GrowLargeQueen/SwarmQueen	虫群之心 · 生长	战役	G	=	=	C	Comma
+GrowHugeQueen/LargeSwarmQueen	虫群之心 · 生长	战役	G	=	=	V	Period
+SwarmQueenZergling/SwarmQueen	虫群之心 · 孵化跳虫	战役	W	=	=	X	M
+SwarmQueenZergling/LargeSwarmQueen	虫群之心 · 孵化跳虫	战役	W	I	=	X	M
+SwarmQueenZergling/HugeSwarmQueen	虫群之心 · 孵化跳虫	战役	W	I	=	X	M
+SwarmQueenRoach/LargeSwarmQueen	虫群之心 · 孵化蟑螂	战役	E	B	=	C	Comma
+SwarmQueenRoach/HugeSwarmQueen	虫群之心 · 孵化蟑螂	战役	E	B	=	C	Comma
+SwarmQueenHydralisk/HugeSwarmQueen	虫群之心 · 孵化刺蛇	战役	D	L	=	V	Period
+DevastatingShot/InfestedStukov	虫群之心 · 腐蚀冲击	战役	Q	U	=	Z	N
+StukovInfestedTerrans/InfestedStukov	虫群之心 · 孵化被感染的人类	战役	W	I	=	X	M
+Drag/Dehaka	虫群之心 · 拉拽	战役	Q	J	=	Z	N
+DehakaMirrorImage/Dehaka	虫群之心 · 孵化衍生体	战役	W	I	=	X	M
+DehakaHeal/Dehaka	虫群之心 · 恢复	战役	E	B	=	C	Comma
+Drag/DehakaMirrorImage	虫群之心 · 拉拽	战役	Q	J	=	Z	N
+SJHyperionBlink/SJHyperion	虫群之心 · 跳跃	战役	Q	U	=	Z	N
+SJHyperionFighters/SJHyperion	虫群之心 · 战机突击	战役	W	I	=	X	M
+SJHyperionYamato/SJHyperion	虫群之心 · 大和炮	战役	E	B	=	C	Comma
+SJHyperionLightningStorm/SJHyperion	虫群之心 · 电场	战役	R	L	=	V	Period
+SJHyperionFightersRecall/SJHyperion	虫群之心 · 召回战机	战役	X	J	=	S	K
+ArtanisLightningDash/ArtanisVoid	虚空之遗 · 闪电冲锋	战役	Q	=	W	Z	N
+ArtanisAstralWind/ArtanisVoid	虚空之遗 · 星界之风	战役	E	B	B	C	Comma
+VorazunBlink/VorazunChampion	虚空之遗 · 暗影冲刺	战役	Q	=	W	Z	N
+MohandarOmnislash/VorazunChampion	虚空之遗 · 暗影之怒	战役	E	U	=	C	Comma
+AlarakKnockback/AlarakChampion	虚空之遗 · 毁灭波	战役	Q	=	W	Z	N
+AlarakDeadlyCharge/AlarakChampion	虚空之遗 · 致命冲锋	战役	E	=	=	C	Comma
+Reclamation/KaraxChampion	虚空之遗 · 回收	战役	Q	=	W	Z	N
+PhaseCannon/KaraxChampion	虚空之遗 · 相位炮	战役	E	=	=	C	Comma
+FenixSOACharge/FenixChampion	虚空之遗 · 雷霆冲锋	战役	Q	C	C	Z	N
+FenixSOACharge/FenixSOA	虚空之遗 · 雷霆冲锋	战役	Q	C	C	Z	N
+FenixWhirlwind/FenixChampion	虚空之遗 · 旋风斩	战役	E	R	Y	X	M
+FenixWhirlwind/FenixSOA	虚空之遗 · 旋风斩	战役	E	R	Y	X	M
+VoidShieldCapacitor/FenixChampion	虚空之遗 · 护盾电容器	战役	R	V	V	C	Comma
+KerriganVoidKineticBlast/KerriganVoidUlnar02	虚空之遗 · 动能冲击	战役	Q	=	W	Z	N
+KerriganVoidSpawnBanelings/KerriganVoidUlnar02	虚空之遗 · 孵化爆虫	战役	E	=	=	C	Comma
+CelestialBeam/KerriganEpilogue02	虚空之遗 · 星界光束	战役	C	=	=	Z	N
+KerriganEpilogue03QuantumRay/KerriganEpilogue03	虚空之遗 · 量子射线	战役	Q	=	W	Z	N
+KerriganEpilogue03Heal/KerriganEpilogue03	虚空之遗 · 星界光辉	战役	C	=	=	X	M
+KerriganEpilogue03CreepTeleport/KerriganEpilogue03	虚空之遗 · 菌毯传送	战役	T	=	=	C	Comma
+KerriganEpilogue03Extinction/KerriganEpilogue03	虚空之遗 · 灭绝	战役	E	=	=	V	Period
+GhostHoldFire/NovaCoop	诺娃 · 停火	合作任务	F	=	=	=	SemiColon
+GhostHoldFire/Ghost_BlackOps	诺娃 · 停火	合作任务	F	=	=	D	L
+GhostMengskHoldFire/GhostMengsk	蒙斯克 · 停火	合作任务	F	=	=	D	L
+WeaponsFree/NovaCoop	诺娃 · 自由开火	合作任务	G	=	=	=	Apostrophe
+WeaponsFree/Ghost_BlackOps	诺娃 · 自由开火	合作任务	G	=	=	F	SemiColon
+WeaponsFreeMengsk/GhostMengsk	蒙斯克 · 自由开火	合作任务	G	=	=	F	SemiColon
+LurkerHoldFire/LurkerBurrowed	凯瑞甘 · 停火	合作任务	F	=	=	D	L
+LurkerCancelHoldFire/LurkerBurrowed	凯瑞甘 · 取消停火	合作任务	G	=	=	F	SemiColon
+LurkerCancelHoldFire/LurkerStetmannBurrowed	斯台特曼 · 停火	合作任务	F	=	=	D	L
+LurkerHoldFire/LurkerStetmannBurrowed	斯台特曼 · 取消停火	合作任务	G	=	=	F	SemiColon
+AdvancedConstructionAuto/SCV	斯旺 · 高级建造	合作任务	O	J	=	D	L
+TerranBuild/HHSCV	霍纳与汉 · 建造建筑	合作任务	B	=	=	Z	N
+TerranBuildAdvanced/HHSCV	霍纳与汉 · 建造高级建筑	合作任务	V	N	=	X	M
+TerranBuild/TychusSCV	泰凯斯 · 建造建筑	合作任务	B	=	=	Z	N
+TerranBuild/SCVMengsk	蒙斯克 · 建造建筑	合作任务	B	=	=	Z	N
+TerranBuildAdvanced/SCVMengsk	蒙斯克 · 建造高级建筑	合作任务	V	N	=	X	M
+TerranBuild/SISCV	斯托科夫 · 建造建筑	合作任务	B	=	=	Z	N
+TerranBuildAdvanced/SISCV	斯托科夫 · 建造高级建筑	合作任务	V	N	=	X	M
+ZergBuild/DroneStetmann	斯台特曼 · 基础变异	合作任务	B	=	=	Z	N
+ZergBuildAdvanced/DroneStetmann	斯台特曼 · 高级变异	合作任务	V	N	=	X	M
+RepairStetmann	斯台特曼 · 修理	合作任务	E	=	=	C	Comma
+RallySCV	德哈卡 · 设置工蜂集结点	合作任务	Y	=	=	G	Apostrophe
+RallyStetmannBuilding	斯台特曼 · 设置集结点	合作任务	Y	=	=	G	Apostrophe
+BuildKelMorianRocketTurret/SCV	斯旺 · 建造毁灭炮塔	合作任务	G	=	=	C	Comma
+IgniteAfterburners/Vulture	雷诺 · 点燃后燃推进器	合作任务	B	J	J	C	Comma
+IgniteAfterburners/SiegeTank	雷诺 · 点燃后燃推进器	合作任务	B	J	J	C	Comma
+SelfRepair/Thor	紧急维修	合作任务	R	=	=	C	Comma
+SelfRepair/ThorWreckage	紧急维修	合作任务	R	=	=	C	Comma
+IgniteAfterburners/VikingAssault	雷诺 · 点燃后燃推进器	合作任务	B	J	J	C	Comma
+IgniteAfterburners/Banshee	雷诺 · 点燃后燃推进器	合作任务	B	J	J	C	Comma
+HyperjumpHercules/Hercules	斯旺 · 战术跳跃	合作任务	T	=	=	C	Comma
+DefensiveMatrixTarget/ScienceVessel	斯旺 · 防御矩阵	合作任务	D	=	=	C	Comma
+FleetwideJump/ScienceVessel	斯旺 · 战术跳跃	合作任务	T	B	B	A	J
+IgniteAfterburners/Battlecruiser	雷诺 · 点燃后燃推进器	合作任务	B	J	J	C	Comma
+HyperionVoidCoopHyperjump/HyperionVoidCoop	雷诺 · 超空间跳跃	合作任务	Q	=	=	Z	N
+HyperionVoidCoopYamatoCannon/HyperionVoidCoop	雷诺 · 大和炮	合作任务	Y	=	=	X	M
+HyperionAdvancedPDD/HyperionVoidCoop	雷诺 · 定点防御无人机	合作任务	D	R	R	C	Comma
+ResearchShieldWall/BarracksTechReactor	雷诺 · 研究战斗盾牌	合作任务	C	=	=	Q	U
+Stimpack/BarracksTechReactor	雷诺 · 研究稳定医疗包	合作任务	T	=	=	W	I
+ResearchPunisherGrenades/BarracksTechReactor	雷诺 · 研究震撼弹	合作任务	G	=	=	E	O
+ResearchMarauderMagrailMunitions/BarracksTechLab	诺娃 · 研究磁轨弹药	合作任务	S	=	=	R	P
+ResearchMarauderMagrailMunitions/BarracksTechReactor	诺娃 · 研究磁轨弹药	合作任务	S	=	=	R	P
+ResearchIncineratorGauntlets/BarracksTechLab	雷诺 · 研究焚化拳套	合作任务	I	=	=	A	J
+ResearchIncineratorGauntlets/BarracksTechReactor	雷诺 · 研究焚化拳套	合作任务	I	=	=	A	J
+ResearchJuggernautPlating/BarracksTechLab	雷诺 · 研究重型护甲	合作任务	J	=	=	S	K
+ResearchJuggernautPlating/BarracksTechReactor	雷诺 · 研究重型护甲	合作任务	J	=	=	S	K
+ResearchNeosteelFrame/EngineeringBay	雷诺 · 研究新型精钢框架	合作任务	N	=	=	A	J
+ResearchFireSuppressionSystems/EngineeringBay	斯旺 · 研究自动灭火系统	合作任务	F	=	=	Z	N
+ResearchImprovedTurretAttackSpeed/EngineeringBay	斯旺 · 研究自动装填装置	合作任务	R	=	=	X	M
+Salvage/KelMorianMissileTurret	斯旺 · 回收	合作任务	V	=	=	Z	N
+Salvage/PerditionTurret	斯旺 · 回收	合作任务	V	=	=	Z	N
+Salvage/PerditionTurretUnderground	斯旺 · 回收	合作任务	V	=	=	Z	N
+Salvage/KelMorianGrenadeTurret	斯旺 · 回收	合作任务	V	=	=	Z	N
+Salvage/NovaACLaserTurret	诺娃 · 回收	合作任务	V	=	=	Z	N
+Salvage/TychusSCVAutoTurret	泰凯斯 · 回收	合作任务	V	=	=	=	Period
+BunkerMengskSalvage/BunkerDepotMengsk	蒙斯克 · 回收	合作任务	V	=	=	=	Period
+Salvage/ArtilleryMengsk	蒙斯克 · 回收	合作任务	V	=	=	=	Period
+Salvage/MissileTurretMengsk	蒙斯克 · 回收	合作任务	V	=	=	Z	N
+Salvage/SIMissileTurret	斯托科夫 · 回收	合作任务	V	=	=	Z	N
+ResearchEnhancedShockwaves/GhostAcademy	研究强化冲击波	合作任务	S	=	=	W	I
+ResearchHighCapacityBarrels/FactoryTechReactor	雷诺 · 研究地狱火预燃器	合作任务	I	=	=	Q	U
+CycloneResearchHurricaneThrusters/FactoryTechLab	研究飓风引擎	合作任务	R	=	=	W	I
+ResearchHellbatHellArmor/FactoryTechLab	雷诺 · 研究炼狱护甲	合作任务	H	=	=	W	I
+ResearchHellbatHellArmor/FactoryTechReactor	雷诺 · 研究炼狱护甲	合作任务	H	=	=	W	I
+ResearchImprovedSiegeMode/FactoryTechLab	雷诺 · 研究高级攻城技术	合作任务	E	S	S	=	O
+ResearchImprovedSiegeMode/FactoryTechReactor	雷诺 · 研究高级攻城技术	合作任务	E	S	S	=	O
+ResearchMultiLockWeaponsSystem/FactoryTechLab	斯旺 · 研究多目标锁定系统	合作任务	L	=	=	R	P
+ResearchMultiLockWeaponsSystem/FactoryTechReactor	斯旺 · 研究多目标锁定系统	合作任务	L	=	=	R	P
+ResearchMaelstromRounds/FactoryTechLab	斯旺 · 研究漩涡弹	合作任务	M	=	=	A	J
+ResearchMaelstromRounds/FactoryTechReactor	斯旺 · 研究漩涡弹	合作任务	M	=	=	A	J
+ResearchLockOnRangeUpgrade/FactoryTechLab	斯旺 · 研究瞄准光学系统	合作任务	R	=	=	S	K
+ResearchLockOnRangeUpgrade/FactoryTechReactor	斯旺 · 研究瞄准光学系统	合作任务	R	=	=	S	K
+ResearchCycloneLockOnDamageUpgrade/FactoryTechLab	斯旺 · 研究磁场加速器	合作任务	O	=	=	D	L
+ResearchCycloneLockOnDamageUpgrade/FactoryTechReactor	斯旺 · 研究磁场加速器	合作任务	O	=	=	D	L
+Research330mmBarrageCannon/FactoryTechLab	斯旺 · 研究 330 毫米弹幕炮	合作任务	C	N	=	F	SemiColon
+Research330mmBarrageCannon/FactoryTechReactor	斯旺 · 研究 330 毫米弹幕炮	合作任务	C	N	=	F	SemiColon
+ResearchVehicleWeaponRange/Armory	雷诺 · 研究高级光学系统	合作任务	R	=	=	A	J
+ResearchRegenerativeBioSteel/Armory	雷诺 · 研究再生生物钢	合作任务	B	=	=	S	K
+ResearchRapidReignitionSystem/StarportTechLab	研究快速再点火系统	合作任务	R	=	=	Q	U
+ResearchRavenEnergyUpgrade/StarportTechLab	研究鸦型反应堆	合作任务	T	=	=	Q	U
+ResearchBallisticRange/StarportTechLab	研究高级弹道学	合作任务	N	=	=	A	J
+ResearchBansheeCloak/StarportTechReactor	雷诺 · 研究隐形力场	合作任务	C	L	=	Q	U
+ResearchShockwaveMissileBattery/StarportTechLab	雷诺 · 研究冲击波导弹组	合作任务	S	=	=	W	I
+ResearchShockwaveMissileBattery/StarportTechReactor	雷诺 · 研究冲击波导弹组	合作任务	S	=	=	W	I
+ResearchPhobosClassWeaponsSystem/StarportTechLab	雷诺 · 研究火卫一武器系统	合作任务	B	=	=	E	O
+ResearchPhobosClassWeaponsSystem/StarportTechReactor	雷诺 · 研究火卫一武器系统	合作任务	B	=	=	E	O
+ResearchRipwaveMissiles/StarportTechLab	雷诺 · 研究涟漪导弹	合作任务	R	=	=	=	P
+ResearchRipwaveMissiles/StarportTechReactor	雷诺 · 研究涟漪导弹	合作任务	R	=	=	=	P
+ResearchMedivacCloakedHealBeam/StarportTechLab	诺娃 · 研究隐秘急救	合作任务	H	C	=	A	J
+ResearchMedivacCloakedHealBeam/StarportTechReactor	诺娃 · 研究隐秘急救	合作任务	H	C	=	A	J
+ResearchSuperScience/StarportTechLab	诺娃 · 研究增强型制造	合作任务	U	=	=	S	K
+ResearchSuperScience/StarportTechReactor	诺娃 · 研究增强型制造	合作任务	U	=	=	S	K
+ResearchRapidReignitionSystem/FusionCore	研究快速再点火系统	合作任务	S	=	=	W	I
+Separatist/Barracks	训练冲锋队员	合作任务	S	=	=	Z	N
+SwannCommanderRebuild	斯旺 · 重建	合作任务	R	=	=	C	Comma
+VespeneDrone/CommandCenter	斯旺 · 高能瓦斯采集器	合作任务	R	=	V	W	I
+ResearchDrakkenLaserDrillBFG/DrakkenLaserDrillCoop	斯旺 · 升级激光钻机 1 级	合作任务	D	=	=	Z	N
+ResearchDrakkenLaserDrillNuke/DrakkenLaserDrillCoop	斯旺 · 升级激光钻机 2 级	合作任务	D	=	=	Z	N
+NovaWeaponImprovedCanisterRifleSnipe	诺娃 · 狙击或贯穿射击	合作任务	Q	=	=	Z	N
+NovaGadgetBoombots	诺娃 · 破坏无人机或闪烁	合作任务	E	=	=	C	Comma
+NovaUnitNuke	诺娃 · 战术核打击或全息诱饵	合作任务	R	=	Y	V	Period
+NovaSwitchAssaultMode	诺娃 · 突击或潜行模式	合作任务	D	=	=	B	Slash
+MarineSuperStimpack/Marine_BlackOps	诺娃 · 超级兴奋剂	合作任务	T	=	=	Z	N
+MagrailMunitions/Marauder_BlackOps	诺娃 · 磁轨弹药	合作任务	U	=	=	Z	N
+Snipe_BlackOps/Ghost_BlackOps	诺娃 · 狙击	合作任务	R	=	=	Z	N
+EMP/Ghost_BlackOps	诺娃 · 电磁脉冲弹	合作任务	E	U	=	X	M
+MorphToHellion/HellionBlackOps	诺娃 · 恶火模式	合作任务	E	=	=	Z	N
+MorphToHellbatBlackOps/HellionBlackOps	诺娃 · 恶蝠模式	合作任务	D	=	=	X	M
+HellbatJumpJetAssault/HellionBlackOps	诺娃 · 喷射突击	合作任务	J	=	=	C	Comma
+SiegeTank_BlackOpsSiege	诺娃 · 攻城模式	合作任务	E	=	=	Z	N
+SiegeTank_BlackOpsUnsiege	诺娃 · 坦克模式	合作任务	D	=	=	X	M
+DeploySpiderMines/SiegeTank_BlackOps	诺娃 · 部署蜘蛛雷	合作任务	R	=	=	C	Comma
+Liberator_BlackOpsMorphtoAG/Liberator_BlackOps	诺娃 · 防卫模式	合作任务	E	=	=	Z	N
+Liberator_BlackOpsMorphtoAA/Liberator_BlackOps	诺娃 · 战机模式	合作任务	D	=	=	X	M
+AutoTurret/Raven_BlackOps	诺娃 · 建造轨道炮塔	合作任务	T	=	=	Z	N
+PointDefenseDrone/Raven_BlackOps	诺娃 · 部署生化维修无人机	合作任务	D	=	=	X	M
+InstantHunterSeekerMissile/Raven_BlackOps	诺娃 · 捕食者导弹	合作任务	R	=	=	C	Comma
+Banshee_BlackOpsAirstrike/Banshee_BlackOps	诺娃 · 火箭弹幕	合作任务	R	=	=	Z	N
+NovaBoombotBurrow/NovaBoombot	诺娃 · 引爆	合作任务	E	=	=	Z	N
+BioMechanicalHeal/HealingDrone	诺娃 · 生化维修	合作任务	E	=	=	Z	N
+DefensiveMatrixTarget/NovaDefensiveMatrixDrone	诺娃 · 防御矩阵	合作任务	D	=	=	Z	N
+ResearchNovaDetector/GhostAcademyNova	诺娃 · 研究幽灵面罩	合作任务	G	D	D	Q	U
+ResearchNovaLifeRegen/GhostAcademyNova	诺娃 · 研究医疗反应堆	合作任务	C	F	F	W	I
+ResearchNovaSnipeRefund/GhostAcademyNova	诺娃 · 研究作战效率	合作任务	E	B	B	=	O
+ResearchNovaShotgunBlastRange/GhostAcademyNova	诺娃 · 研究地狱火弹药	合作任务	H	P	P	R	P
+CommandCenter/HHSCV	霍纳与汉 · 建造指挥中心	合作任务	C	=	=	Q	U
+Refinery/HHSCV	霍纳与汉 · 建造精炼厂	合作任务	R	=	=	W	I
+SupplyDepot/HHSCV	霍纳与汉 · 建造补给站	合作任务	S	P	=	E	O
+BuildHHMercStarport/HHSCV	霍纳与汉 · 建造突击舰	合作任务	B	=	=	A	J
+HHMercCompound/HHSCV	霍纳与汉 · 建造工程站	合作任务	E	=	=	S	K
+MissileTurret/HHSCV	霍纳与汉 · 建造导弹塔	合作任务	T	M	=	X	M
+BuildHHBomberPlatform/HHSCV	霍纳与汉 · 建造打击战机平台	合作任务	F	B	B	A	J
+HHArmory/HHSCV	霍纳与汉 · 建造军械库	合作任务	A	=	=	S	K
+FusionCore/HHSCV	霍纳与汉 · 建造聚变芯体	合作任务	C	U	=	X	M
+ResearchHHMercStarportHangarBay/HHMercStarportUpgraded	霍纳与汉 · 安装无人机库	合作任务	B	=	=	A	J
+HHReaper/HHMercStarportUpgraded	霍纳与汉 · 训练死神	合作任务	R	=	=	Z	N
+HHWidowMine/HHMercStarportUpgraded	霍纳与汉 · 制造寡妇雷	合作任务	D	=	=	X	M
+HHHellion/HHMercStarportUpgraded	霍纳与汉 · 制造恶火	合作任务	E	=	=	C	Comma
+HHHellionTank/HHMercStarportUpgraded	霍纳与汉 · 制造恶蝠	合作任务	T	=	=	V	Period
+HHKD8Charge/HHReaper	霍纳与汉 · KD8 炸弹	合作任务	D	=	=	Z	N
+HHReaperFly/HHReaper	霍纳与汉 · 喷气背包过载	合作任务	F	=	=	X	M
+WidowMineBurrow/HHWidowMine	霍纳与汉 · 激活地雷	合作任务	E	B	=	X	M
+WidowMineUnburrow/HHWidowMine	霍纳与汉 · 停用地雷	合作任务	D	U	=	C	Comma
+MorphToHellionTank/HHHellion	霍纳与汉 · 恶蝠模式	合作任务	D	U	=	X	M
+HHHellionBomb/HHHellion	霍纳与汉 · 焦油炸弹	合作任务	E	=	=	C	Comma
+MorphToHHHellion/HHHellionTank	霍纳与汉 · 恶火模式	合作任务	E	=	=	Z	N
+FleetwideJump/HHWraith	霍纳与汉 · 战术跳跃	合作任务	T	B	B	Z	N
+WraithCloakOn/HHWraith	霍纳与汉 · 隐形	合作任务	C	=	=	X	M
+WraithCloakOff/HHWraith	霍纳与汉 · 解除隐形	合作任务	D	=	=	C	Comma
+FleetwideJump/HHVikingFighter	霍纳与汉 · 战术跳跃	合作任务	T	B	B	Z	N
+HHVikingRockets/HHVikingFighter	霍纳与汉 · 野性飞弹	合作任务	W	=	=	X	M
+FleetwideJump/HHVikingAssault	霍纳与汉 · 战术跳跃	合作任务	T	B	B	Z	N
+FleetwideJump/HHRaven	霍纳与汉 · 战术跳跃	合作任务	T	B	B	Z	N
+HHNomadTargetLock/HHRaven	霍纳与汉 · 弱点分析	合作任务	R	=	=	X	M
+MorphtoHHRavenSiege/HHRaven	霍纳与汉 · 启用静默模式	合作任务	E	=	=	C	Comma
+MorphtoHHRaven/HHRaven	霍纳与汉 · 关闭静默模式	合作任务	D	=	=	V	Period
+Hyperjump/HHBattlecruiser	霍纳与汉 · 战术跳跃	合作任务	T	B	B	Z	N
+HHYamatoShots/HHBattlecruiser	霍纳与汉 · 过载反应堆	合作任务	E	=	=	X	M
+HHBattlecruiserShots/HHBattlecruiser	霍纳与汉 · 切换至 ATX 激光炮	合作任务	D	=	=	C	Comma
+ResearchHHReaperClusterBombs/HHMercCompound	霍纳与汉 · 研究 LE9 集束炸弹	合作任务	B	=	=	Q	U
+ResearchHHReaperFlight/HHMercCompound	霍纳与汉 · 研究喷气背包过载	合作任务	F	=	=	W	I
+ResearchHHWidowMineDeathBlossom/HHMercCompound	霍纳与汉 · 研究处刑者飞弹	合作任务	D	=	=	A	J
+ResearchHHWidowMineRangeAttack/HHMercCompound	霍纳与汉 · 研究黑市发射器	合作任务	R	=	=	S	K
+ResearchHHHellionDeathStim/HHMercCompound	霍纳与汉 · 研究气溶胶兴奋剂	合作任务	A	=	=	Z	N
+ResearchHHHellionRocket/HHMercCompound	霍纳与汉 · 研究焦油炸弹	合作任务	E	=	=	X	M
+ResearchHHHellionDeathFear/HHMercCompound	霍纳与汉 · 研究野火炸弹	合作任务	H	=	=	C	Comma
+ResearchHHHellionAttackDoT/HHMercCompound	霍纳与汉 · 研究自燃液体	合作任务	T	=	=	V	Period
+HHBomberAreaBomb/HHBomberPlatform	霍纳与汉 · 精准打击	合作任务	Q	=	=	F	SemiColon
+TrainHHBomber/HHBomberPlatform	霍纳与汉 · 制造打击战机	合作任务	B	=	=	Z	N
+ResearchHHBomberNapalm/FusionCore	霍纳与汉 · 研究凝固汽油弹	合作任务	E	=	=	W	I
+Wraith/HHStarport	霍纳与汉 · 制造阿斯特里亚怨灵	合作任务	T	=	W	Q	U
+VikingFighter/HHStarport	霍纳与汉 · 制造戴莫斯维京	合作任务	V	K	K	W	I
+Battlecruiser/HHStarport	霍纳与汉 · 制造君主战列巡航舰	合作任务	B	=	=	E	O
+HHRaven/HHStarport	霍纳与汉 · 制造忒亚铁鸦	合作任务	R	=	=	=	P
+HHTechLabStarport/HHStarport	霍纳与汉 · 建造汉的科技实验室	合作任务	X	=	=	Z	N
+ResearchHHTacticalJumpCharges/StarportTechLab	霍纳与汉 · 研究战术跳跃	合作任务	Q	=	=	S	K
+TychusHeroCommonAbil1	泰凯斯 · 泰凯斯佣兵技能 1	合作任务	Q	=	=	Z	N
+TychusOdinRedButton/TychusOdin	泰凯斯 · 弹幕	合作任务	Q	=	=	Z	N
+TychusOdinNuclearStrike/TychusOdin	泰凯斯 · 大红按钮	合作任务	Q	=	=	Z	N
+TychusHeroCommonAbil2	泰凯斯 · 泰凯斯佣兵技能 2	合作任务	W	=	=	X	M
+TychusHeroCommonAbil3	泰凯斯 · 泰凯斯佣兵技能 3	合作任务	E	=	=	C	Comma
+TychusHeroCommonAbil4	泰凯斯 · 泰凯斯佣兵技能 4	合作任务	R	=	=	V	Period
+TychusHeroCommonAbil5	泰凯斯 · 泰凯斯佣兵技能 5	合作任务	T	=	=	B	Slash
+TychusGhostPsychicSnare/TychusGhost	泰凯斯 · 灵能投射器	合作任务	Z	=	=	D	L
+TychusMarauderSuperStim/TychusMarauder	泰凯斯 · 私藏兴奋剂	合作任务	Z	=	=	D	L
+TychusMedicDefensiveMatrix/TychusMedic	泰凯斯 · XM-77 矩阵发生器	合作任务	Z	=	=	F	SemiColon
+TychusMedicHeal/TychusMedic	泰凯斯 · 超级治疗	合作任务	X	=	=	G	Apostrophe
+TychusReaperEvasionBuff/TychusReaper	泰凯斯 · 南河三隐形服	合作任务	Z	=	=	D	L
+TychusWarhoundHaywireMissiles/TychusWarhound	泰凯斯 · SA-55 雷霆飞弹	合作任务	Z	=	=	A	J
+TychusWarhoundTurretHaywireMissiles/TychusWarhoundAutoTurret	泰凯斯 · SA-55 雷霆飞弹	合作任务	Z	=	=	A	J
+TychusSCV/TychusCommandCenter	泰凯斯 · 训练 SCV	合作任务	S	=	=	Q	U
+TychusCommandCenter/TychusSCV	泰凯斯 · 建造指挥中心	合作任务	C	=	=	Q	U
+TychusRefinery/TychusSCV	泰凯斯 · 建造精炼厂	合作任务	R	I	=	W	I
+BuildTychusBar/TychusSCV	泰凯斯 · 建造乔伊雷酒吧	合作任务	B	=	=	A	J
+TychusEngineeringBay/TychusSCV	泰凯斯 · 建造工程站	合作任务	E	N	=	S	K
+TychusSCVAutoTurret/TychusSCV	泰凯斯 · 部署自动机炮	合作任务	T	=	=	D	L
+TychusMercCompound/TychusSCV	泰凯斯 · 建造枪手藏身处	合作任务	G	=	=	Z	N
+TychusArmory/TychusSCV	泰凯斯 · 建造肌肉军械库	合作任务	M	=	=	X	=
+TychusGhostAcademy/TychusSCV	泰凯斯 · 建造专家安全屋	合作任务	F	=	=	C	Comma
+BuildTychusMedivacPlatform/TychusSCV	泰凯斯 · 建造医疗运输平台	合作任务	P	=	=	V	Period
+TychusACHero/TychusResearchCenter	泰凯斯 · 泰凯斯·芬利	合作任务	Q	=	=	=	U
+TychusReaper/TychusResearchCenter	泰凯斯 · 招募亡命之徒山姆	合作任务	W	=	=	=	I
+TychusWarhound/TychusResearchCenter	泰凯斯 · 招募天狼星	合作任务	E	=	=	=	O
+TychusFirebat/TychusResearchCenter	泰凯斯 · 招募火焰侠	合作任务	A	=	=	=	J
+TychusHERC/TychusResearchCenter	泰凯斯 · 招募大炮	合作任务	S	=	=	=	K
+TychusMarauder/TychusResearchCenter	泰凯斯 · 招募响尾蛇	合作任务	D	=	=	=	L
+TychusGhost/TychusResearchCenter	泰凯斯 · 招募维嘉	合作任务	Z	=	=	=	N
+TychusSpectre/TychusResearchCenter	泰凯斯 · 招募纳克斯	合作任务	X	=	=	=	M
+TychusMedic/TychusResearchCenter	泰凯斯 · 招募尼卡拉中尉	合作任务	C	=	=	=	Comma
+TychusOutlawWeaponsLevel1/TychusEngineeringBay	泰凯斯 · 升级佣兵武器	合作任务	E	=	=	Q	U
+TychusOutlawArmorLevel1/TychusEngineeringBay	泰凯斯 · 升级佣兵护甲	合作任务	A	=	=	W	I
+TychusSquadAttackSpeed/TychusEngineeringBay	泰凯斯 · 研究 ITC-E 扳机	合作任务	S	=	=	A	J
+TychusSquadHealth/TychusEngineeringBay	泰凯斯 · 研究耐力补剂	合作任务	G	=	=	S	K
+TychusSquadDetection/TychusEngineeringBay	泰凯斯 · 研究闪光面罩	合作任务	P	=	=	D	L
+TychusUpgradeOdinRedButton/TychusEngineeringBay	泰凯斯 · 研究大红按钮	合作任务	R	=	=	Z	N
+TychusACImplosionGrenadesLearn/TychusMercCompound	泰凯斯 · 购买 KD9a 内爆核心	合作任务	Q	=	=	W	I
+TychusACRageGrenadesLearn/TychusMercCompound	泰凯斯 · 购买钒金外壳	合作任务	W	=	=	E	O
+TychusACPiercingRoundsLearn/TychusMercCompound	泰凯斯 · 购买凯莫瑞安撕裂弹	合作任务	E	=	=	R	P
+TychusACBandofBrothersLearn/TychusMercCompound	泰凯斯 · 购买联网头盔	合作任务	R	=	=	T	BracketOpen
+TychusReaperBombDamageLearn/TychusMercCompound	泰凯斯 · 购买 G7 炸弹	合作任务	A	=	=	S	K
+TychusReaperBombStunLearn/TychusMercCompound	泰凯斯 · 购买莫比斯约束矩阵	合作任务	S	=	=	D	L
+TychusReaperEvasionLearn/TychusMercCompound	泰凯斯 · 购买南河三隐形服	合作任务	D	=	=	F	SemiColon
+TychusReaperBombChargesLearn/TychusMercCompound	泰凯斯 · 购买强化作战套件	合作任务	F	=	=	G	Apostrophe
+TychusWarhoundHaywireMissilesUpgrade/TychusMercCompound	泰凯斯 · 购买雷霆飞弹	合作任务	Z	=	=	X	M
+TychusWarhoundFearUpgrade/TychusMercCompound	泰凯斯 · 购买恐惧弹	合作任务	X	=	=	C	Comma
+TychusWarhoundDeathExplosionUpgrade/TychusMercCompound	泰凯斯 · 购买 D99 引爆器	合作任务	C	=	=	V	Period
+TychusWarhoundTurretUpgrade/TychusMercCompound	泰凯斯 · 购买尤摩扬炮塔框架	合作任务	V	=	=	B	Slash
+TychusFirebatPremiumPetroleumLearn/TychusArmory	泰凯斯 · 购买高容量储罐	合作任务	Q	=	=	W	I
+TychusFirebatBlueFlameOilLearn/TychusArmory	泰凯斯 · 购买冥火油	合作任务	W	=	=	E	O
+TychusFirebatIncendiaryPetroleumLearn/TychusArmory	泰凯斯 · 购买野火燃料添加剂	合作任务	E	=	=	R	P
+TychusFirebatShieldLearn/TychusArmory	泰凯斯 · 购买战斗装甲	合作任务	R	=	=	T	BracketOpen
+TychusHercGrappleImpacts/TychusArmory	泰凯斯 · 购买冲击战靴	合作任务	A	=	=	S	K
+TychusHercGrappleArmor/TychusArmory	泰凯斯 · 购买应急响应系统	合作任务	S	=	=	D	L
+TychusHercRageLearn/TychusArmory	泰凯斯 · 购买极限动力电池	合作任务	D	=	=	F	SemiColon
+TychusHercCrit/TychusArmory	泰凯斯 · 购买特制弹药	合作任务	F	=	=	G	Apostrophe
+TychusMarauderHealingWardBuffLearn/TychusArmory	泰凯斯 · 购买信号调制器	合作任务	Z	=	=	X	M
+TychusMarauderHealingWardSpeedBuffLearn/TychusArmory	泰凯斯 · 购买莫比斯攻击混合剂	合作任务	X	=	=	C	Comma
+TychusMarauderSuperStimLearn/TychusArmory	泰凯斯 · 购买私藏兴奋剂	合作任务	C	=	=	V	Period
+TychusMarauderAttackSplashLearn/TychusArmory	泰凯斯 · 购买重锤弹药	合作任务	V	=	=	B	Slash
+TychusGhostDominateBuffLearn/TychusGhostAcademy	泰凯斯 · 购买灵能激励器	合作任务	Q	=	=	W	I
+TychusGhostConfusingDominationLearn/TychusGhostAcademy	泰凯斯 · 购买神经干扰器	合作任务	W	=	=	E	O
+TychusGhostPsychicSnareLearn/TychusGhostAcademy	泰凯斯 · 购买灵能投射器	合作任务	E	=	=	R	P
+TychusGhostConcentrationHelmetLearn/TychusGhostAcademy	泰凯斯 · 购买 88 式说服者	合作任务	R	=	=	T	BracketOpen
+TychusSpectreSuperUltrasonicPulseLearn/TychusGhostAcademy	泰凯斯 · 购买暴雨炮弹	合作任务	A	=	=	S	K
+TychusSpectreVisionSuitLearn/TychusGhostAcademy	泰凯斯 · 购买超声波增幅器	合作任务	S	=	=	D	L
+TychusSpectreExtendedPulseGunLearn/TychusGhostAcademy	泰凯斯 · 购买水晶放大器	合作任务	D	=	=	F	SemiColon
+TychusSpectreBrillianceAuraLearn/TychusGhostAcademy	泰凯斯 · 购买 N3 联网系统	合作任务	F	=	=	G	Apostrophe
+TychusMedicHealingSprayUpgrade/TychusGhostAcademy	泰凯斯 · 购买维修纳米机器人	合作任务	Z	=	=	X	M
+TychusMedicHealUpgrade/TychusGhostAcademy	泰凯斯 · 购买南河三血清	合作任务	X	=	=	C	Comma
+TychusMedicDoubleHealLearn/TychusGhostAcademy	泰凯斯 · 购买双治疗光束手套	合作任务	C	=	=	V	Period
+TychusMedicDefensiveMatrixLearn/TychusGhostAcademy	泰凯斯 · 购买矩阵发生器	合作任务	V	=	=	B	Slash
+TychusMedicTransportUnits/TychusMedivacPlatform	泰凯斯 · 呼叫医疗运输机	合作任务	Z	I	=	Q	U
+TrooperMengskEnlist/SCVMengsk	蒙斯克 · 报到参战	合作任务	X	=	=	G	Apostrophe
+SCVMengskEnlist/TrooperMengsk	蒙斯克 · 报到务工	合作任务	Z	=	=	G	Apostrophe
+CommandCenterMengsk/SCVMengsk	蒙斯克 · 建造征兵中心	合作任务	C	=	=	Q	U
+RefineryMengsk/SCVMengsk	蒙斯克 · 建造精炼厂	合作任务	R	=	=	W	I
+BunkerMengsk/SCVMengsk	蒙斯克 · 建造补给地堡	合作任务	S	=	=	E	O
+BunkerMengsk/TrooperMengsk	蒙斯克 · 建造补给地堡	合作任务	S	=	=	E	O
+BarracksMengsk/SCVMengsk	蒙斯克 · 建造兵营	合作任务	B	=	=	A	J
+EngineeringBayMengsk/SCVMengsk	蒙斯克 · 建造工程站	合作任务	E	=	=	S	K
+ArtilleryMengsk/SCVMengsk	蒙斯克 · 建造大地碎裂炮	合作任务	A	=	=	Z	N
+ArtilleryMengsk/TrooperMengsk	蒙斯克 · 建造大地碎裂炮	合作任务	A	=	=	Z	N
+MissileTurretMengsk/SCVMengsk	蒙斯克 · 建造导弹塔	合作任务	T	=	=	X	M
+MissileTurretMengsk/TrooperMengsk	蒙斯克 · 建造导弹塔	合作任务	T	=	=	X	M
+GhostAcademyMengsk/SCVMengsk	蒙斯克 · 建造皇家军校	合作任务	G	=	=	Q	U
+FactoryMengsk/SCVMengsk	蒙斯克 · 建造重工厂	合作任务	F	=	=	A	J
+ArmoryMengsk/SCVMengsk	蒙斯克 · 建造军械库	合作任务	A	=	=	S	K
+StarportMengsk/SCVMengsk	蒙斯克 · 建造星港	合作任务	S	=	=	Z	N
+FusionCoreMengsk/SCVMengsk	蒙斯克 · 建造聚变芯体	合作任务	C	=	=	X	M
+TrooperMengskBuild/TrooperMengsk	蒙斯克 · 建造战斗建筑	合作任务	B	=	=	Z	N
+TrooperMengskSpecializeImproved/TrooperMengsk	蒙斯克 · 装备 B-2 大口径轻机枪	合作任务	G	=	=	X	M
+TrooperMengskSpecializeFlamethrower/TrooperMengsk	蒙斯克 · 装备 CPO-7 火焰喷射器	合作任务	F	=	=	C	Comma
+TrooperMengskSpecializeAA/TrooperMengsk	蒙斯克 · 装备冰雹发射器	合作任务	N	=	=	V	Period
+MarauderMengskAttackSpeedBoost/MarauderMengsk	蒙斯克 · 高级兴奋剂	合作任务	T	=	=	Z	N
+GhostMengskIrradiate/GhostMengsk	蒙斯克 · 灵能焚烧	合作任务	R	=	=	Z	N
+GhostMengskEMP/GhostMengsk	蒙斯克 · 电磁脉冲爆破	合作任务	E	=	=	X	M
+GhostMengskSuperCloak/GhostMengsk	蒙斯克 · 迷宫隐形	合作任务	Z	=	=	C	Comma
+NukeCalldownMengsk/GhostMengsk	蒙斯克 · 战术导弹打击	合作任务	N	=	=	V	Period
+SiegeModeMengsk	蒙斯克 · 攻城模式	合作任务	E	=	=	Z	N
+UnsiegeMengsk/SiegeTankMengsk	蒙斯克 · 坦克模式	合作任务	D	=	=	X	M
+ThorMengskSiege/ThorMengsk	蒙斯克 · 警戒模式	合作任务	E	=	=	Z	N
+ThorMengskUnsiege/ThorMengsk	蒙斯克 · 步行模式	合作任务	D	=	=	X	M
+FighterModeMengsk/VikingMengskFighter	蒙斯克 · 战机模式	合作任务	E	=	=	Z	N
+AssaultModeMengsk/VikingMengskFighter	蒙斯克 · 突击模式	合作任务	D	=	=	X	M
+HealMengsk/MedivacMengsk	蒙斯克 · 治疗	合作任务	E	=	=	Z	N
+IgniteAfterburnersMengsk/MedivacMengsk	蒙斯克 · 点燃后燃推进器	合作任务	B	=	=	X	M
+MorphtoRavenMengskSieged/RavenMengsk	蒙斯克 · 爱国者模式	合作任务	E	=	=	C	Comma
+MorphtoRavenMengsk/RavenMengsk	蒙斯克 · 取消爱国者模式	合作任务	D	=	=	V	Period
+YamatoGunMengsk	蒙斯克 · 大和炮	合作任务	Y	=	=	Z	N
+BattlecruiserMengskHyperjump/BattlecruiserMengsk	蒙斯克 · 战术跳跃	合作任务	T	=	=	X	M
+SCVMengsk	蒙斯克 · 征召自治联盟劳工	合作任务	S	=	=	Q	U
+TrooperMengsk/CommandCenterMengsk	蒙斯克 · 征召自治联盟冲锋队员	合作任务	A	=	=	W	I
+SCVMengskEnlistCC/CommandCenterMengsk	蒙斯克 · 召集劳工	合作任务	Z	=	=	A	J
+TrooperMengskEnlistCC/CommandCenterMengsk	蒙斯克 · 召集部队	合作任务	X	=	=	S	K
+SetArtilleryMengskRallyPoint/CommandCenterMengsk	蒙斯克 · 设置冲锋队员集结点	合作任务	Y	=	=	G	Apostrophe
+MarauderMengsk/BarracksMengsk	蒙斯克 · 训练神盾卫队	合作任务	D	=	=	W	I
+GhostMengsk/BarracksMengsk	蒙斯克 · 训练帝皇之影	合作任务	G	=	=	E	O
+SCVMengskEnlistCC/BunkerDepotMengsk	蒙斯克 · 召集劳工	合作任务	Z	=	=	A	J
+TrooperMengskEnlistCC/BunkerDepotMengsk	蒙斯克 · 召集部队	合作任务	X	=	=	S	K
+SetArtilleryMengskRallyPoint/BunkerDepotMengsk	蒙斯克 · 设置补给地堡集结点	合作任务	Y	=	=	G	Apostrophe
+BunkerDepotMengskLoad	蒙斯克 · 装载	合作任务	L	=	=	X	M
+ArtilleryMengskUnloadAll	蒙斯克 · 全部卸载	合作任务	D	=	=	C	Comma
+MengskTrooperWeaponsLevel1/EngineeringBayMengsk	蒙斯克 · 升级自治联盟武器	合作任务	E	=	=	Q	U
+MengskTrooperArmorLevel1/EngineeringBayMengsk	蒙斯克 · 升级自治联盟护甲	合作任务	A	=	=	W	I
+TrooperMengskDropTrainResearch/EngineeringBayMengsk	蒙斯克 · 研究轨道空投舱	合作任务	D	=	=	A	J
+StructureArmorMengsk/EngineeringBayMengsk	蒙斯克 · 研究强化精钢护甲	合作任务	F	=	=	S	K
+BunkerDepotMengskRangeResearch/EngineeringBayMengsk	蒙斯克 · 研究辅助瞄准射孔	合作任务	S	=	=	D	L
+ArtilleryMengskRangeResearch/EngineeringBayMengsk	蒙斯克 · 研究半球助推器	合作任务	B	=	=	F	SemiColon
+SetArtilleryMengskRallyPoint/ArtilleryMengsk	蒙斯克 · 设置大地碎裂炮集结点	合作任务	Y	=	=	G	Apostrophe
+ArtilleryMengskBombardment/ArtilleryMengsk	蒙斯克 · 炮击	合作任务	B	=	=	Z	N
+ArtilleryMengskLoad	蒙斯克 · 装载	合作任务	L	=	=	X	M
+MarauderMengskSlowResearch/GhostAcademyMengsk	蒙斯克 · 研究瘫痪炮弹	合作任务	C	=	=	Q	U
+GhostMengskGuidedStrikeRessearch/GhostAcademyMengsk	蒙斯克 · 研究君主战术导弹	合作任务	G	=	=	W	I
+NukeMengskArm/GhostAcademyMengsk	蒙斯克 · 制造战术导弹	合作任务	R	=	=	Z	N
+SiegeTankMengsk/FactoryMengsk	蒙斯克 · 制造震撼师	合作任务	S	=	=	E	O
+ThorMengsk/FactoryMengsk	蒙斯克 · 制造黑锤	合作任务	T	=	=	=	BracketOpen
+VikingMengskFighter/StarportMengsk	蒙斯克 · 制造天怒	合作任务	V	=	=	Q	U
+MedivacMengsk/StarportMengsk	蒙斯克 · 制造帝国仲裁者	合作任务	D	=	=	W	I
+RavenMengsk/StarportMengsk	蒙斯克 · 制造帝国见证者	合作任务	R	=	=	E	O
+BattlecruiserMengsk/StarportMengsk	蒙斯克 · 制造奥古斯特格勒的骄傲	合作任务	B	=	=	A	J
+MedivacMengskSiegeTankAirliftResearch/ArmoryMengsk	蒙斯克 · 研究武器稳定器	合作任务	V	=	=	Q	U
+ThorMengskArmorAuraResearch/ArmoryMengsk	蒙斯克 · 研究壁垒力场	合作任务	C	=	=	W	I
+MechTransformationSpeedMengsk/ArmoryMengsk	蒙斯克 · 研究智能伺服器	合作任务	S	=	=	E	O
+MedivacMengskDoubleHealBeamResearch/FusionCoreMengsk	蒙斯克 · 研究双重急救器	合作任务	C	=	=	Q	U
+MedivacMengskPermanentCloakResearch/FusionCoreMengsk	蒙斯克 · 研究散射帷幕	合作任务	E	=	=	W	I
+BlimpMengskTopbarRegenResearch/FusionCoreMengsk	蒙斯克 · 研究增强电波	合作任务	R	=	=	E	O
+VikingMengskSpeedResearch/FusionCoreMengsk	蒙斯克 · 研究阿萨涡轮机	合作任务	V	=	=	R	P
+BattlecruiserMengskRangeAuraResearch/FusionCoreMengsk	蒙斯克 · 研究战场辅助瞄准系统	合作任务	F	=	=	T	BracketOpen
+GenerateCreep/SIOverlord	斯托科夫 · 生成菌毯	合作任务	G	=	=	X	M
+KerriganVoidCoopEconDrop/K5Kerrigan	凯瑞甘 · 同化光环	合作任务	E	=	=	C	Comma
+KerriganVoidCoopCrushingGripWave/K5Kerrigan	凯瑞甘 · 定身波	合作任务	D	=	=	V	Period
+KerriganVoidCoopEconDrop/K5KerriganBurrowed	凯瑞甘 · 同化光环	合作任务	E	=	=	C	Comma
+KerriganVoidCoopCrushingGripWave/K5KerriganBurrowed	凯瑞甘 · 定身波	合作任务	D	=	=	V	Period
+MindBolt/KerriganReviveCocoon	凯瑞甘 · 跳跃打击	合作任务	Q	J	=	Z	N
+PsionicLift/KerriganReviveCocoon	凯瑞甘 · 灵能位移	合作任务	W	=	=	X	M
+KerriganVoidCoopEconDrop/KerriganReviveCocoon	凯瑞甘 · 同化光环	合作任务	E	=	=	C	Comma
+KerriganVoidCoopCrushingGripWave/KerriganReviveCocoon	凯瑞甘 · 定身波	合作任务	D	=	=	V	Period
+BuildCreepTumor/QueenCoop	凯瑞甘 · 生成菌毯肿瘤	合作任务	C	I	=	Z	N
+MorphMorphalisk/QueenCoop	凯瑞甘 · 孵化幼虫（注卵）	合作任务	V	L	=	X	M
+Transfusion/QueenCoop	凯瑞甘 · 哺液	合作任务	T	=	=	C	Comma
+DeepTunnel/Queen	深槽虫道	合作任务	D	=	=	V	Period
+LurkerBurrowDown	斯台特曼 · 潜地	合作任务	R	U	=	B	Slash
+InfestedTerrans/Infestor	感染的人类	合作任务	T	I	=	Z	N
+InfestedTerrans/InfestorBurrowed	感染的人类	合作任务	T	I	=	Z	N
+FungalGrowth/InfestorBurrowed	真菌增生	合作任务	F	L	=	X	M
+EvolveVentralSacks	凯瑞甘 · 进化腹囊	合作任务	E	C	V	S	K
+EvolveHardenedCarapace/SpawningPool	凯瑞甘 · 进化硬化甲壳	合作任务	C	=	=	W	I
+EvolveZerglingArmorShred/SpawningPool	凯瑞甘 · 进化撕裂利爪	合作任务	R	=	=	=	P
+EvolveKerriganHeroicFortitude/EvolutionChamber	凯瑞甘 · 进化英雄耐力	合作任务	F	=	=	A	J
+EvolveK5ChainLightning/EvolutionChamber	凯瑞甘 · 进化连锁反应	合作任务	R	=	=	S	K
+EvolveK5Cooldowns/EvolutionChamber	凯瑞甘 · 进化技能效率	合作任务	E	=	=	D	L
+EvolveAncillaryCarapace/HydraliskDen	凯瑞甘 · 进化辅助甲壳	合作任务	C	=	=	W	I
+EvolveFrenzy/HydraliskDen	凯瑞甘 · 进化狂暴	合作任务	F	=	=	E	O
+ResearchLurkerRange/HydraliskDen	凯瑞甘 · 进化地震棘刺	合作任务	E	=	=	R	P
+EvolveAncillaryCarapace/LurkerDen	凯瑞甘 · 进化辅助甲壳	合作任务	C	=	=	W	I
+EvolveMuscularAugments/LurkerDen	凯瑞甘 · 进化肌肉强化	合作任务	A	=	=	Q	U
+EvolveFrenzy/LurkerDen	凯瑞甘 · 进化狂暴	合作任务	F	=	=	E	O
+ResearchLurkerRange/LurkerDen	凯瑞甘 · 进化地震棘刺	合作任务	E	=	=	R	P
+EvolveMutaliskRapidRegeneration/Spire	凯瑞甘 · 进化快速再生	合作任务	R	=	=	E	O
+EvolveKerriganViciousGlaive/Spire	凯瑞甘 · 进化凶猛刃虫	合作任务	V	=	=	R	P
+EvolveSeveringGlave/Spire	凯瑞甘 · 进化切割刃虫	合作任务	S	=	=	T	BracketOpen
+EvolveMutaliskRapidRegeneration/GreaterSpire	凯瑞甘 · 进化快速再生	合作任务	R	=	=	E	O
+EvolveKerriganViciousGlaive/GreaterSpire	凯瑞甘 · 进化凶猛刃虫	合作任务	V	=	=	R	P
+EvolveSeveringGlave/GreaterSpire	凯瑞甘 · 进化切割刃虫	合作任务	S	=	=	T	BracketOpen
+ZagaraVoidCoopNydusWorm/NydusNetwork	凯瑞甘 · 召唤欧米伽虫	合作任务	R	=	N	A	J
+EvolveBurrowCharge/UltraliskCavern	凯瑞甘 · 进化潜地冲锋	合作任务	B	=	=	W	I
+EvolveTissueAssimilation/UltraliskCavern	凯瑞甘 · 进化组织同化	合作任务	T	=	=	E	O
+ZagaraVoidCoopBanelingBarrage/ZagaraVoidCoop	扎加拉 · 爆虫弹幕	合作任务	Q	J	=	Z	N
+ZagaraVoidCoopSpawnHunterKillers/ZagaraVoidCoop	扎加拉 · 孵化猎杀者	合作任务	W	=	=	X	M
+ZagaraVoidCoopMassFrenzy/ZagaraVoidCoop	扎加拉 · 群体狂暴	合作任务	E	=	=	C	Comma
+MassRoachDrop/ZagaraVoidCoop	扎加拉 · 感染空投	合作任务	D	=	=	V	Period
+CommanderPrestigeZagaraZagaraDeepTunnel/ZagaraVoidCoop	扎加拉 · 深槽虫道	合作任务	T	=	=	G	Apostrophe
+ZagaraVoidCoopBanelingBarrage/ZagaraVoidCoopBurrowed	扎加拉 · 爆虫弹幕	合作任务	Q	=	=	Z	N
+ZagaraVoidCoopSpawnHunterKillers/ZagaraVoidCoopBurrowed	扎加拉 · 孵化猎杀者	合作任务	W	=	=	X	M
+ZagaraVoidCoopMassFrenzy/ZagaraVoidCoopBurrowed	扎加拉 · 群体狂暴	合作任务	E	=	=	C	Comma
+MassRoachDrop/ZagaraVoidCoopBurrowed	扎加拉 · 感染空投	合作任务	D	=	=	V	Period
+ZagaraVoidCoopBanelingBarrage/ZagaraReviveCocoon	扎加拉 · 爆虫弹幕	合作任务	Q	=	=	Z	N
+ZagaraVoidCoopSpawnHunterKillers/ZagaraReviveCocoon	扎加拉 · 孵化猎杀者	合作任务	W	=	=	X	M
+ZagaraVoidCoopMassFrenzy/ZagaraReviveCocoon	扎加拉 · 群体狂暴	合作任务	E	=	=	C	Comma
+MassRoachDrop/ZagaraReviveCocoon	扎加拉 · 感染空投	合作任务	D	=	=	V	Period
+ZagaraBileLauncher/Drone	扎加拉 · 变异为胆汁发射器	合作任务	N	=	=	C	Comma
+ScourgeNest/Drone	扎加拉 · 变异为爆蚊巢	合作任务	C	=	=	X	M
+DetonateScourge/Scourge	扎加拉 · 引爆	合作任务	X	D	D	Z	N
+EnableBuildingAttackScourge/Scourge	扎加拉 · 允许攻击建筑	合作任务	F	=	=	X	M
+DisableBuildingAttackScourge/Scourge	扎加拉 · 禁止攻击建筑	合作任务	G	=	=	C	Comma
+CorruptionAbility/Corruptor	腐化	合作任务	C	I	=	Z	N
+CorruptionAbility/ZagaraCorruptor	扎加拉 · 腐化	合作任务	C	I	=	Z	N
+EvolveBileLauncherIncreasedRange/SpawningPool	扎加拉 · 进化炮击导管	合作任务	B	=	=	Z	N
+EvolveBileLauncherBombardmentCooldown/SpawningPool	扎加拉 · 进化快速轰炸	合作任务	D	=	=	X	M
+EvolveBanelingCorrosiveBile/BanelingNest	扎加拉 · 进化腐蚀酸液	合作任务	A	=	=	W	I
+EvolveBanelingRupture/BanelingNest	扎加拉 · 进化破裂	合作任务	R	=	U	E	O
+EvolveBanelingHeal/BanelingNest	扎加拉 · 进化再生酸液	合作任务	E	=	=	R	P
+ZagaraVoidCoopBanelingSpawner/BanelingNest	扎加拉 · 孵化腔	合作任务	B	=	=	Z	N
+BileLauncherBombardment/BileLauncherZagara	扎加拉 · 炮击	合作任务	B	=	=	Z	N
+EvolveScourgeSplashDamage/ScourgeNest	扎加拉 · 进化剧毒孢子	合作任务	D	=	=	E	O
+EvolveScourgeGasCostReduction/ScourgeNest	扎加拉 · 进化简化基因组	合作任务	G	=	=	R	P
+CommanderPrestigeZagaraMaxSupplyScourgeSpawn/ScourgeNest	扎加拉 · 孵化巢	合作任务	B	=	=	Z	N
+EvolveToBrutalisk/Queen	阿巴瑟 · 进化为莽兽	合作任务	B	=	=	C	Comma
+EvolveToBrutalisk/Roach	阿巴瑟 · 进化为莽兽	合作任务	B	=	=	C	Comma
+EvolveToBrutalisk/RoachBurrowed	阿巴瑟 · 进化为莽兽	合作任务	B	=	=	C	Comma
+EvolveToBrutalisk/RoachVile	阿巴瑟 · 进化为莽兽	合作任务	B	=	=	C	Comma
+EvolveToBrutalisk/RoachVileBurrowed	阿巴瑟 · 进化为莽兽	合作任务	B	=	=	C	Comma
+EvolveToBrutalisk/RavagerAbathur	阿巴瑟 · 进化为莽兽	合作任务	B	=	=	C	Comma
+EvolveToBrutalisk/SwarmHost	阿巴瑟 · 进化为莽兽	合作任务	B	=	=	C	Comma
+EvolveToBrutalisk/SwarmHostBurrowed	阿巴瑟 · 进化为莽兽	合作任务	B	=	=	C	Comma
+EvolveToLeviathan/Mutalisk	阿巴瑟 · 进化为利维坦	合作任务	L	=	=	C	Comma
+EvolveToLeviathan/GuardianMP	阿巴瑟 · 进化为利维坦	合作任务	L	=	=	C	Comma
+EvolveToLeviathan/Devourer	阿巴瑟 · 进化为利维坦	合作任务	L	=	=	C	Comma
+EvolveToLeviathan/Viper	阿巴瑟 · 进化为利维坦	合作任务	L	=	=	B	Slash
+Ravager/RoachVile	阿巴瑟 · 变异为破坏者	合作任务	V	=	=	Z	N
+RavagerAbathurCorrosiveBile/RavagerAbathur	阿巴瑟 · 腐蚀胆汁	合作任务	C	=	=	Z	N
+LocustLaunch/SwarmHost	阿巴瑟 · 孵化蝗虫	合作任务	C	=	=	Z	N
+AbathurDeepTunnel	阿巴瑟 · 深槽虫道	合作任务	D	=	=	X	M
+AbathurDeepTunnel/SwarmHost	深槽虫道	合作任务	D	=	=	X	M
+AbathurDeepTunnel/SwarmHostBurrowed	深槽虫道	合作任务	D	=	=	X	M
+MorphToGuardian/Mutalisk	阿巴瑟 · 变异为守护者	合作任务	G	=	=	Z	N
+MorphtoDevourer/Mutalisk	阿巴瑟 · 变异为吞噬者	合作任务	D	=	=	X	M
+CorrosiveAcidDevourer/Devourer	阿巴瑟 · 腐蚀酸液	合作任务	D	=	=	Z	N
+SymbioteCarapace/Brutalisk	保护壳	合作任务	E	=	=	G	Apostrophe
+BrutaliskDeepTunnel/Brutalisk	阿巴瑟 · 深槽虫道	合作任务	D	=	=	V	Period
+BrutaliskDeepTunnel/Roach	阿巴瑟 · 深槽虫道	合作任务	D	=	=	X	M
+BrutaliskDeepTunnel/RoachBurrowed	阿巴瑟 · 深槽虫道	合作任务	D	=	=	X	M
+BrutaliskDeepTunnel/RoachVile	阿巴瑟 · 深槽虫道	合作任务	D	=	=	X	M
+BrutaliskDeepTunnel/RoachVileBurrowed	阿巴瑟 · 深槽虫道	合作任务	D	=	=	X	M
+BrutaliskDeepTunnel/RavagerAbathur	阿巴瑟 · 深槽虫道	合作任务	D	=	=	X	M
+BrutaliskDeepTunnel/SwarmHost	阿巴瑟 · 深槽虫道	合作任务	D	=	=	X	M
+BrutaliskDeepTunnel/SwarmHostBurrowed	阿巴瑟 · 深槽虫道	合作任务	D	=	=	X	M
+EvolveHydriodicBile/RoachWarren	阿巴瑟 · 进化氢碘酸胆汁	合作任务	B	=	=	E	O
+EvolveAdaptivePlating/RoachWarren	阿巴瑟 · 进化适应性护甲	合作任务	D	=	=	R	P
+EvolveCorrosiveBileRadiusIncrease/RoachWarren	阿巴瑟 · 进化膨胀胆管	合作任务	C	=	=	A	J
+EvolveCorrosiveBileDamageIncrease/RoachWarren	阿巴瑟 · 进化强效胆汁	合作任务	E	=	=	S	K
+Transfusion/EvolutionChamber	阿巴瑟 · 进化生化哺液	合作任务	T	=	=	R	P
+EvolveHatcheryDoubleQueue/EvolutionChamber	阿巴瑟 · 进化孵化腔	合作任务	I	=	=	T	BracketOpen
+EvolveInfestorEnergyUpgrade/InfestationPit	阿巴瑟 · 进化病原体腺体	合作任务	G	=	M	Q	U
+EvolveAmorphousArmorcloud/InfestationPit	进化微生物护罩	合作任务	C	=	=	E	O
+HotSPressurizedGlands/InfestationPit	阿巴瑟 · 进化加压腺体	合作任务	P	=	=	Q	U
+EvolveViperImprovedCastRange/InfestationPit	阿巴瑟 · 剧毒微生物	合作任务	R	=	=	W	I
+EvolveViciousGlaive/Spire	阿巴瑟 · 进化凶猛刃虫	合作任务	V	=	=	R	P
+EvolveSunderingGlave/Spire	阿巴瑟 · 进化破甲刃虫	合作任务	S	=	=	T	BracketOpen
+EvolveGuardianAttackRangeIncrease/Spire	凯瑞甘 · 进化持久扩散	合作任务	E	=	=	A	J
+EvolveDevourerAoEDamage/Spire	阿巴瑟 · 进化腐蚀喷雾	合作任务	D	=	=	S	K
+EvolveViciousGlaive/GreaterSpire	阿巴瑟 · 进化凶猛刃虫	合作任务	V	=	=	R	P
+EvolveSunderingGlave/GreaterSpire	阿巴瑟 · 进化破甲刃虫	合作任务	S	=	=	T	BracketOpen
+EvolveGuardianAttackRangeIncrease/GreaterSpire	凯瑞甘 · 进化持久扩散	合作任务	E	=	=	A	J
+EvolveDevourerAoEDamage/GreaterSpire	阿巴瑟 · 进化腐蚀喷雾	合作任务	D	=	=	S	K
+ToxicNestExplode/ToxicNest	阿巴瑟 · 引爆	合作任务	X	=	=	Z	N
+SICommandCenter/SISCV	斯托科夫 · 建造被感染的指挥中心	合作任务	C	=	=	Q	U
+SIRefinery/SISCV	斯托科夫 · 建造被感染的精炼厂	合作任务	R	=	=	W	I
+SICivilianStructure/SISCV	斯托科夫 · 建造被感染的平民营地	合作任务	V	=	=	E	O
+SIBarracks/SISCV	斯托科夫 · 建造被感染的兵营	合作任务	B	=	=	A	J
+SIEngineeringBay/SISCV	斯托科夫 · 建造被感染的工程站	合作任务	E	=	=	S	K
+SIInfestedBunker/SISCV	斯托科夫 · 建造被感染的地堡	合作任务	U	=	=	Z	N
+SIMissileTurret/SISCV	斯托科夫 · 建造被感染的导弹塔	合作任务	T	=	=	X	M
+SIFactory/SISCV	斯托科夫 · 建造被感染的重工厂	合作任务	F	O	=	Q	U
+SIArmory/SISCV	斯托科夫 · 建造被感染的军械库	合作任务	A	M	=	=	J
+SIStarport/SISCV	斯托科夫 · 建造被感染的星港	合作任务	S	P	=	W	I
+MorphToOverseer/SIOverlord	斯托科夫 · 变异为眼虫	合作任务	V	=	=	Z	N
+ExplodeVolatileInfested/SIVolatileInfested	斯托科夫 · 引爆	合作任务	X	L	=	Z	N
+EnableBuildingAttackVolatileInfested/SIVolatileInfested	斯托科夫 · 允许攻击建筑	合作任务	F	G	=	X	M
+DisableBuildingAttackVolatileInfested/SIVolatileInfested	斯托科夫 · 禁止攻击建筑	合作任务	G	B	=	C	Comma
+StukovInfestedDiamondbackSnare/StukovInfestedDiamondBack	斯托科夫 · 真菌陷阱	合作任务	Q	=	=	Z	N
+StukovInfestedSiegeTankRoot/StukovInfestedSiegeTank	斯托科夫 · 扎根	合作任务	E	=	=	Z	N
+StukovInfestedSiegeTankUproot/StukovInfestedSiegeTank	斯托科夫 · 拔起	合作任务	D	U	U	X	M
+StukovInfestedSiegeTankDeepTunnel/StukovInfestedSiegeTank	斯托科夫 · 深槽虫道	合作任务	R	=	=	C	Comma
+CommanderPrestigeStukovBansheesDeploy/StukovInfestedBanshee	斯托科夫 · 远程部署	合作任务	E	=	=	F	SemiColon
+SIBansheeUnloadAll	斯托科夫 · 全部卸载	合作任务	N	=	=	V	Period
+QueenClassicParasite/SIQueen	斯托科夫 · 视觉共生体	合作任务	E	=	=	Z	N
+QueenMPSpawnBroodlings/SIQueen	斯托科夫 · 孵化巢虫	合作任务	B	=	=	X	M
+SIQueenFungalGrowth/SIQueen	斯托科夫 · 真菌增生	合作任务	F	=	=	C	Comma
+SIClusterRockets/StukovApocalisk	斯托科夫 · 集束火箭	合作任务	Q	=	=	Z	N
+ApocaliskBurrowCharge/StukovApocalisk	斯托科夫 · 潜地冲锋	合作任务	B	=	=	X	M
+SIUproot/SICommandCenter	斯托科夫 · 拔起	合作任务	R	U	U	V	Period
+SIRoot/SICommandCenterFlying	斯托科夫 · 扎根	合作任务	R	U	U	V	Period
+SIUproot/SICivilianStructure	斯托科夫 · 拔起	合作任务	R	U	U	V	Period
+SIRoot/SICivilianStructureFlying	斯托科夫 · 扎根	合作任务	R	U	U	V	Period
+SIUproot/SIBarracks	斯托科夫 · 拔起	合作任务	R	U	U	V	Period
+SIRoot/SIBarracksFlying	斯托科夫 · 扎根	合作任务	R	U	U	V	Period
+SIUproot/SIMissileTurret	斯托科夫 · 拔起	合作任务	R	U	U	V	Period
+SIRoot/SIMissileTurretFlying	斯托科夫 · 扎根	合作任务	R	U	U	V	Period
+SIUproot/SIFactory	斯托科夫 · 拔起	合作任务	R	U	U	V	Period
+SIRoot/SIFactoryFlying	斯托科夫 · 扎根	合作任务	R	U	U	V	Period
+SIUproot/SIStarport	斯托科夫 · 拔起	合作任务	R	U	U	V	Period
+SIRoot/SIStarportFlying	斯托科夫 · 扎根	合作任务	R	U	U	V	Period
+SIInfestedBunkerUproot/SIInfestedBunker	斯托科夫 · 拔起	合作任务	R	=	E	C	Comma
+SIInfestedBunkerRoot/SIInfestedBunkerUprooted	斯托科夫 · 扎根	合作任务	R	=	=	C	Comma
+SIStukovPlaceHordeRally/SICivilianStructure	斯托科夫 · 部署灵能发射器	合作任务	Y	=	R	G	Apostrophe
+SIStukovPlaceHordeRally/SIBarracks	斯托科夫 · 部署灵能发射器	合作任务	Y	=	R	G	Apostrophe
+SIStukovPlaceHordeRally/SIInfestedBunker	斯托科夫 · 部署灵能发射器	合作任务	Y	=	R	G	Apostrophe
+SISCV	斯托科夫 · 孵化被感染的 SCV	合作任务	S	J	=	Q	U
+SIOverlord/SICommandCenter	斯托科夫 · 孵化王虫	合作任务	V	=	=	W	I
+ResearchHeavyInfestation/SICommandCenter	斯托科夫 · 研究激进孵化	合作任务	G	=	=	A	J
+ResearchSIBarracksTrainInfestedCivilianLevel2/SICivilianStructure	斯托科夫 · 进化感染	合作任务	E	=	=	Q	U
+ResearchSIBarracksTrainInfestedCivilianLevel3/SICivilianStructure	进化感染	合作任务	E	=	=	Q	U
+ResearchSIBarracksTrainInfestedCivilianLevel4/SICivilianStructure	进化感染	合作任务	E	=	=	Q	U
+EvolveStukovInfestedInfestedCivilianLeap/SICivilianStructure	斯托科夫 · 研究厌氧强化	合作任务	A	=	=	=	J
+EvolveStukovInfestedCivilianSpawnBroodlingsOnDeath/SICivilianStructure	斯托科夫 · 进化巢虫孕育	合作任务	B	=	=	S	K
+SIInfestedCivilian/SICivilianStructure	斯托科夫 · 孵化被感染的平民	合作任务	D	=	=	Z	N
+SIInfestedCivilian/SICivilianStructureFlying	斯托科夫 · 孵化被感染的平民	合作任务	D	=	=	Z	N
+SIInfestedMarine/SIBarracks	斯托科夫 · 孵化被感染的陆战队员	合作任务	A	=	=	Q	U
+SITechLabBarracks/SIBarracks	斯托科夫 · 建造被感染的科技实验室	合作任务	X	=	Z	Z	N
+EvolveSIMarineTrooperImprovedRange/SIBarracksTechLab	斯托科夫 · 进化视网膜增强	合作任务	R	=	=	Q	U
+EvolvePlaguedMunitions/SIBarracksTechLab	斯托科夫 · 进化瘟疫弹药	合作任务	G	=	=	W	I
+SIInfestedBunkerSpawnInfestedMarine/SIInfestedBunker	斯托科夫 · 孵化被感染的冲锋队员	合作任务	E	=	M	Q	U
+TerranInfantryWeaponsLevel1/SIEngineeringBay	斯托科夫 · 升级步兵武器	合作任务	E	I	W	Q	U
+TerranInfantryArmorLevel1/SIEngineeringBay	斯托科夫 · 升级步兵护甲	合作任务	A	=	=	W	I
+ResearchInfestedBunkerLifeRegen/SIEngineeringBay	斯托科夫 · 研究再生护甲	合作任务	R	=	=	Z	N
+ResearchInfestedBunkerArmor/SIEngineeringBay	斯托科夫 · 进化钙化护甲	合作任务	C	=	=	X	M
+SIDiamondBack/SIFactory	斯托科夫 · 孵化被感染的响尾蛇战车	合作任务	D	=	=	Q	U
+SISiegeTank/SIFactory	斯托科夫 · 孵化被感染的攻城坦克	合作任务	S	I	T	W	I
+SITechLabFactory/SIFactory	斯托科夫 · 建造被感染的科技实验室	合作任务	X	=	Z	Z	N
+EvolveSIDiamondbackImprovedEnsnare/SIFactoryTechLab	斯托科夫 · 研究饱和培养	合作任务	S	=	=	Q	U
+EvolveSIDiamondbackSnailTrail/SIFactoryTechLab	斯托科夫 · 进化腐蚀黏液	合作任务	C	=	=	W	I
+ResearchAutoCreateInfestedCivilianAmmo/SIFactoryTechLab	斯托科夫 · 研究自动有丝分裂	合作任务	A	=	=	E	O
+ResearchInfestedSiegeTankArmoredDamage/SIFactoryTechLab	斯托科夫 · 进化酸性酶	合作任务	E	=	=	R	P
+TerranVehicleAndShipWeaponsLevel1/SIArmory	斯托科夫 · 升级车辆与舰船武器	合作任务	E	A	W	Q	U
+TerranVehicleAndShipPlatingLevel1/SIArmory	斯托科夫 · 升级车辆与舰船护甲	合作任务	V	=	P	W	I
+SILiberator/SIStarport	斯托科夫 · 孵化被感染的解放者	合作任务	N	E	=	Q	U
+SIBanshee/SIStarport	斯托科夫 · 孵化被感染的女妖	合作任务	E	N	=	W	I
+SIQueen	斯托科夫 · 孵化巢虫女王	合作任务	U	Q	Q	E	O
+SITechLabStarport/SIStarport	斯托科夫 · 建造被感染的科技实验室	合作任务	X	=	Z	Z	N
+ResearchSILiberatorImprovedAoeAttack/SIStarportTechLab	斯托科夫 · 进化病毒污染	合作任务	V	=	=	Q	U
+ResearchSILiberatorBecometheSwarm/SIStarportTechLab	斯托科夫 · 研究云雾扩散	合作任务	C	=	=	W	I
+ResearchStukovInfestedBansheeBurrowRegeneration/SIStarportTechLab	斯托科夫 · 进化快速休眠	合作任务	R	=	=	E	O
+ResearchStukovInfestedBansheeInfestedLife/SIStarportTechLab	斯托科夫 · 研究强化外骨骼	合作任务	B	=	L	R	P
+ResearchSIQueenFungalGrowth/SIStarportTechLab	斯托科夫 · 进化真菌增生	合作任务	F	=	=	A	J
+ResearchSIQueenEnergy/SIStarportTechLab	斯托科夫 · 研究线粒体增强	合作任务	E	=	=	S	K
+DehakaLeapStomp/DehakaCoop	德哈卡 · 跳跃	合作任务	Q	=	=	Z	N
+DehakaIntimidatingRoar/DehakaCoop	德哈卡 · 威吓咆哮	合作任务	W	=	=	X	M
+DehakaConsume/DehakaCoop	德哈卡 · 吞食	合作任务	E	=	=	C	Comma
+MammothBreath/DehakaCoop	德哈卡 · 灼热吐息	合作任务	R	=	=	V	Period
+DehakaDeepTunnel/DehakaCoop	德哈卡 · 深槽虫道	合作任务	D	=	=	B	Slash
+DehakaLearnAbilities/DehakaCoop	德哈卡 · 进化突变	合作任务	T	=	=	G	Apostrophe
+LearnDehakaMendingAura/DehakaCoop	德哈卡 · 进化原始再生	合作任务	Z	=	=	A	J
+LearnDehakaDetector/DehakaCoop	德哈卡 · 进化敏锐感官	合作任务	X	=	=	S	K
+LearnDehakaArmorUpgrade/DehakaCoop	德哈卡 · 进化几丁质护板	合作任务	C	=	=	D	L
+DehakaAirAttackUpgrade/DehakaCoop	德哈卡 · 进化致命延伸	合作任务	V	=	=	F	SemiColon
+LearnDehakaLeapStomp/DehakaCoop	德哈卡 · 进化跳跃	合作任务	Q	=	=	Z	N
+LearnDehakaIntimidatingRoar/DehakaCoop	德哈卡 · 进化威吓咆哮	合作任务	W	=	=	X	M
+LearnDehakaConsume/DehakaCoop	德哈卡 · 进化吞食	合作任务	E	=	=	C	Comma
+LearnDehakaMammothBreath/DehakaCoop	德哈卡 · 进化灼热吐息	合作任务	R	=	=	V	Period
+DehakaLeapStomp/DehakaCoopClone	德哈卡 · 跳跃	合作任务	Q	=	=	Z	N
+DehakaIntimidatingRoar/DehakaCoopClone	德哈卡 · 威吓咆哮	合作任务	W	=	=	X	M
+DehakaConsume/DehakaCoopClone	德哈卡 · 吞食	合作任务	E	=	=	C	Comma
+MammothBreath/DehakaCoopClone	德哈卡 · 灼热吐息	合作任务	R	=	=	V	Period
+DehakaDeepTunnel/DehakaCoopClone	德哈卡 · 深槽虫道	合作任务	D	=	=	B	Slash
+DehakaLearnAbilities/DehakaCoopClone	德哈卡 · 进化突变	合作任务	T	=	=	G	Apostrophe
+LearnDehakaMendingAura/DehakaCoopClone	德哈卡 · 进化原始再生	合作任务	Z	=	=	A	J
+LearnDehakaDetector/DehakaCoopClone	德哈卡 · 进化敏锐感官	合作任务	X	=	=	S	K
+LearnDehakaArmorUpgrade/DehakaCoopClone	德哈卡 · 进化几丁质护板	合作任务	C	=	=	D	L
+DehakaAirAttackUpgrade/DehakaCoopClone	德哈卡 · 进化致命延伸	合作任务	V	=	=	F	SemiColon
+LearnDehakaLeapStomp/DehakaCoopClone	德哈卡 · 进化跳跃	合作任务	Q	=	=	Z	N
+LearnDehakaIntimidatingRoar/DehakaCoopClone	德哈卡 · 进化威吓咆哮	合作任务	W	=	=	X	M
+LearnDehakaConsume/DehakaCoopClone	德哈卡 · 进化吞食	合作任务	E	=	=	C	Comma
+LearnDehakaMammothBreath/DehakaCoopClone	德哈卡 · 进化灼热吐息	合作任务	R	=	=	V	Period
+DehakaBuild/DehakaDrone	德哈卡 · 召唤建筑	合作任务	B	=	=	Z	N
+DehakaHatchery/DehakaDrone	德哈卡 · 召唤原始主巢	合作任务	H	=	=	Q	U
+DehakaBarracks/DehakaDrone	德哈卡 · 召唤原始守卫	合作任务	B	=	=	W	I
+DehakaGlevigStructure/DehakaDrone	德哈卡 · 召唤格里维格的巢穴	合作任务	A	=	=	=	J
+DehakaMurvarStructure/DehakaDrone	德哈卡 · 召唤穆尔瓦的巢穴	合作任务	S	=	=	=	K
+DehakaDakrunStructure/DehakaDrone	德哈卡 · 召唤达克伦的巢穴	合作任务	D	=	=	=	L
+DehakaNydusDestroyer/DehakaDrone	德哈卡 · 召唤原始蠕虫	合作任务	Z	=	=	=	N
+DehakaRavasaurMerge/DehakaZerglingLevel2	德哈卡 · 原始战斗	合作任务	V	=	=	=	Period
+DehakaRoachLevel2Merge/DehakaRoachLevel2	德哈卡 · 原始战斗	合作任务	V	=	=	C	Comma
+DehakaRoachGuardianMerge/DehakaRoachLevel2	德哈卡 · 原始战斗	合作任务	G	=	=	V	Period
+DehakaGuardianMineCharge/DehakaGuardian	德哈卡 · 爆炸孢子	合作任务	D	=	=	Z	N
+DehakaHydraliskToMutalisk/DehakaHydraliskLevel2	德哈卡 · 原始战斗	合作任务	T	=	=	C	Comma
+DehakaHydraliskImpalerMerge/DehakaHydraliskLevel2	德哈卡 · 原始战斗	合作任务	V	=	=	=	Period
+DehakaSpawnLocusts/DehakaSwarmHost	德哈卡 · 孵化原始蝗虫	合作任务	C	=	=	Z	N
+DehakaSpawnLocusts/DehakaSwarmHostBurrowed	德哈卡 · 孵化原始蝗虫	合作任务	C	=	=	Z	N
+DehakaSpawnLocustsBomb/DehakaPrimalSwarmHost	德哈卡 · 孵化自爆爬虫	合作任务	C	=	=	Z	N
+DehakaSpawnLocustsBomb/DehakaPrimalSwarmHostBurrowed	德哈卡 · 孵化自爆爬虫	合作任务	C	=	=	Z	N
+DehakaSwarmHostMerge/DehakaSwarmHost	德哈卡 · 原始战斗	合作任务	V	=	=	=	Period
+DehakaUltraliskCrashingCharge/DehakaUltraliskLevel2	德哈卡 · 野蛮冲锋	合作任务	Q	=	=	Z	N
+DehakaUltraliskLevel2Merge/DehakaUltraliskLevel2	德哈卡 · 原始战斗	合作任务	V	=	=	=	Period
+DehakaTyrannozorFanOfKnives/DehakaUltraliskLevel3	德哈卡 · 尖刺弹幕	合作任务	Q	=	=	Z	N
+DehakaDrone/DehakaHatchery	德哈卡 · 孵化原始工蜂	合作任务	D	=	=	Q	U
+BuildDehakaExtractor/DehakaHatchery	德哈卡 · 变异为萃取房	合作任务	E	=	=	A	J
+DehakaLearnPrimalWeaponsLevel1/DehakaHatchery	德哈卡 · 进化原始攻击	合作任务	A	=	=	Z	N
+DehakaLearnPrimalArmorLevel1/DehakaHatchery	德哈卡 · 进化原始甲壳	合作任务	C	=	=	X	M
+PrimalBuildingRoot/DehakaHatcheryUprooted	德哈卡 · 扎根	合作任务	R	U	U	V	Period
+PrimalBuildingUproot/DehakaHatchery	德哈卡 · 拔起	合作任务	R	U	U	V	Period
+PrimalBuildingRoot/DehakaBarracksUprooted	德哈卡 · 扎根	合作任务	R	U	U	V	Period
+PrimalBuildingUproot/DehakaBarracks	德哈卡 · 拔起	合作任务	R	U	U	V	Period
+DehakaZergling/DehakaBarracks	德哈卡 · 孵化原始跳虫	合作任务	Z	=	=	Q	U
+DehakaRoach/DehakaBarracks	德哈卡 · 孵化原始蟑螂	合作任务	C	=	=	W	I
+DehakaHydralisk/DehakaBarracks	德哈卡 · 孵化原始刺蛇	合作任务	H	=	=	E	O
+DehakaSwarmHost/DehakaBarracks	德哈卡 · 孵化原始宿主	合作任务	W	=	=	A	J
+DehakaUltralisk/DehakaBarracks	德哈卡 · 孵化原始雷兽	合作任务	U	A	A	S	K
+ConsumeDrone/DehakaCoopReviveCocoon	德哈卡 · 吞食工蜂	合作任务	E	=	=	Q	U
+ResearchDehakaRavasaurVSArmor/DehakaGlevigStructure	德哈卡 · 进化溶解酸液	合作任务	Q	=	=	=	U
+ResearchDehakaRavasaurRange/DehakaGlevigStructure	德哈卡 · 进化扩大腮腺	合作任务	W	=	=	=	I
+DehakaRoachMoveSpeed/DehakaGlevigStructure	德哈卡 · 进化神经胶质重构	合作任务	E	=	=	=	O
+DehakaGlevigRoachFireBreath/DehakaGlevigStructure	德哈卡 · 进化集火	合作任务	R	=	=	=	P
+ResearchDehakaHydraliskSpeed/DehakaGlevigStructure	德哈卡 · 进化肌肉强化	合作任务	A	=	=	=	J
+ResearchDehakaImpalerTenderize/DehakaGlevigStructure	德哈卡 · 进化弱化	合作任务	S	=	=	=	K
+ResearchSlicingGlave/DehakaMurvarStructure	德哈卡 · 进化切割刃虫	合作任务	Q	=	=	=	U
+ResearchDehakaMutaliskDamageReduction/DehakaMurvarStructure	德哈卡 · 进化变形甲壳	合作任务	W	=	=	=	I
+ResearchDehakaMutaliskRespawnOnDeath/DehakaMurvarStructure	德哈卡 · 进化原始重组	合作任务	E	=	=	=	O
+ResearchDehakaGuardianExplosiveBomb/DehakaMurvarStructure	德哈卡 · 进化爆炸孢子	合作任务	R	=	=	=	P
+ResearchDehakaGuardianFury/DehakaMurvarStructure	德哈卡 · 进化原始狂怒	合作任务	T	=	=	=	BracketOpen
+DehakaMurvarCreeperAir/DehakaMurvarStructure	德哈卡 · 进化空爆囊	合作任务	A	=	=	=	J
+ResearchDehakaUltraliskCrashingCharge/DehakaDakrunStructure	德哈卡 · 进化野蛮冲锋	合作任务	Q	=	=	=	U
+ResearchDehakaUltraliskRegen/DehakaDakrunStructure	德哈卡 · 进化治疗适应	合作任务	W	=	=	=	I
+ResearchDehakaUltraliskBash/DehakaDakrunStructure	德哈卡 · 进化穿刺打击	合作任务	E	=	=	=	O
+ResearchDehakaTyrannozorFanOfKnives/DehakaDakrunStructure	德哈卡 · 进化尖刺弹幕	合作任务	R	=	=	=	P
+ResearchDehakaTyrannozorArmorAura/DehakaDakrunStructure	德哈卡 · 进化暴君守护	合作任务	T	=	=	=	BracketOpen
+NydusDestroyerBeam/DehakaNydusDestroyer	德哈卡 · 胆汁喷射	合作任务	Q	=	=	Z	N
+NydusDestroyerDeepTunnel/DehakaNydusDestroyer	德哈卡 · 深槽虫道	合作任务	D	=	=	B	Slash
+DehakaNydusDestroyerTimedNoFoodBeam/DehakaNydusDestroyerTimedNoFood	德哈卡 · 胆汁喷射	合作任务	Q	=	=	Z	N
+GreaterNydusDestroyerDeepTunnel/DehakaNydusDestroyerTimedNoFood	德哈卡 · 深槽虫道	合作任务	D	=	=	B	Slash
+GlevigFirebreath/DehakaGlevig	德哈卡 · 燃烧酸液	合作任务	Q	=	=	Z	N
+GlevigTunnel/DehakaGlevig	德哈卡 · 深槽虫道	合作任务	D	=	=	B	Slash
+CoopMurvarSpawnCreepers/DehakaMurvar	德哈卡 · 孵化虫群	合作任务	Q	=	=	Z	N
+MurvarPukeCoop/DehakaMurvar	德哈卡 · 压制恶臭	合作任务	W	=	=	X	M
+DakrunCrashingCharge/DehakaDakrun	德哈卡 · 野蛮冲锋	合作任务	Q	=	=	Z	N
+CommanderPrestigeDehakaPackLeadersRetreat/DehakaDakrun	德哈卡 · 王者开路	合作任务	K	=	=	V	Period
+CommanderPrestigeDehakaPackLeadersRetreat/DehakaGlevig	德哈卡 · 王者开路	合作任务	K	=	=	V	Period
+CommanderPrestigeDehakaPackLeadersRetreat/DehakaMurvar	德哈卡 · 王者开路	合作任务	K	=	=	V	Period
+GaryStetmannOrb/GaryStetmann	斯台特曼 · 能量球	合作任务	T	=	=	Z	N
+PowerTowerOverchargeStetmannSpeed/GaryStetmann	斯台特曼 · 卫星过载	合作任务	C	=	=	X	M
+GaryStetmannRecall/GaryStetmann	斯台特曼 · 半稳定群体传送	合作任务	R	=	=	C	Comma
+MorphToSuperGaryStetmann/GaryStetmann	斯台特曼 · 超级盖瑞变形序列	合作任务	U	=	=	V	Period
+CancelSuperGaryStetmannMorph	斯台特曼 · 取消	合作任务	Escape	=	=	B	Slash
+GaryStetmannOrb/SuperGaryStetmann	斯台特曼 · 能量球	合作任务	T	=	=	Z	N
+PowerTowerOverchargeStetmannSpeed/SuperGaryStetmann	斯台特曼 · 卫星过载	合作任务	C	=	=	X	M
+GaryStetmannRecall/SuperGaryStetmann	斯台特曼 · 半稳定群体传送	合作任务	R	=	=	C	Comma
+PowerFieldSuperGaryStetmannSpeed/SuperGaryStetmann	斯台特曼 · 盖瑞领域	合作任务	E	=	=	V	Period
+DroneStetmann/LarvaStetmann	斯台特曼 · 孵化机械工蜂	合作任务	D	=	=	Q	U
+OverlordStetmann/LarvaStetmann	斯台特曼 · 孵化机械王虫	合作任务	V	=	=	W	I
+ZerglingStetmann/LarvaStetmann	斯台特曼 · 孵化机械跳虫	合作任务	Z	=	=	E	O
+HydraliskStetmann/LarvaStetmann	斯台特曼 · 孵化机械刺蛇	合作任务	H	=	=	A	J
+CorruptorStetmann/LarvaStetmann	斯台特曼 · 孵化机械腐化者	合作任务	A	=	=	D	L
+InfestorStetmann/LarvaStetmann	斯台特曼 · 孵化机械感染者	合作任务	F	=	=	=	SemiColon
+UltraliskStetmann/LarvaStetmann	斯台特曼 · 孵化机械雷兽	合作任务	U	=	=	X	M
+HatcheryStetmann/DroneStetmann	斯台特曼 · 变异为机械孵化场	合作任务	H	=	=	Q	U
+ExtractorStetmann/DroneStetmann	斯台特曼 · 变异为机械萃取房	合作任务	E	=	=	W	I
+SpawningPoolStetmann/DroneStetmann	斯台特曼 · 变异为机械分裂池	合作任务	S	=	=	A	J
+EvolutionChamberStetmann/DroneStetmann	斯台特曼 · 变异为机械进化腔	合作任务	V	=	=	S	K
+BanelingNestStetmann/DroneStetmann	斯台特曼 · 变异为机械爆虫巢	合作任务	B	=	=	D	L
+SpineCrawlerStetmann/DroneStetmann	斯台特曼 · 变异为机械脊针爬虫	合作任务	C	=	=	Z	N
+SporeCrawlerStetmann/DroneStetmann	斯台特曼 · 变异为机械孢子爬虫	合作任务	A	=	=	X	M
+HydraliskDenStetmann/DroneStetmann	斯台特曼 · 变异为机械刺蛇巢穴	合作任务	H	=	=	Q	U
+InfestationPitStetmann/DroneStetmann	斯台特曼 · 变异为机械感染深渊	合作任务	I	=	=	W	=
+SpireStetmann/DroneStetmann	斯台特曼 · 变异为机械尖塔	合作任务	S	=	=	A	J
+UltraliskCavernStetmann/DroneStetmann	斯台特曼 · 变异为机械雷兽窟	合作任务	U	=	=	Z	N
+MorphToOverseerStetmann/OverlordStetmann	斯台特曼 · 变异为机械眼虫	合作任务	V	=	=	Z	N
+MorphtoOverseerSiegeStetmann/OverseerStetmann	斯台特曼 · 监视模式	合作任务	W	=	=	Z	N
+MorphtoOverseerNormalStetmann/OverseerStetmann	斯台特曼 · 取消监视模式	合作任务	R	=	=	X	M
+BanelingStetmann/ZerglingStetmann	斯台特曼 · 变异为机械爆虫	合作任务	E	=	=	Z	N
+ExplodeStetmann/BanelingStetmann	斯台特曼 · 引爆	合作任务	X	=	=	Z	N
+ExplodeStetmann/BanelingStetmannBurrowed	斯台特曼 · 引爆	合作任务	X	=	=	Z	N
+EnableBuildingAttack/BanelingStetmann	斯台特曼 · 允许攻击建筑	合作任务	F	=	=	X	M
+DisableBuildingAttack/BanelingStetmann	斯台特曼 · 禁止攻击建筑	合作任务	G	=	=	X	M
+BanelingStetmannMovementSpeed/BanelingStetmann	斯台特曼 · 反向心火箭伺服器	合作任务	C	=	=	=	Comma
+RavagerStetmannCorrosiveBile/RavagerStetmann	斯台特曼 · 非环保爆炸	合作任务	C	=	=	Z	N
+HydraliskStetmannMissilePowerOn	斯台特曼 · 开启能量强化弹头	合作任务	F	=	=	Z	N
+HydraliskStetmannMissilePowerOff/HydraliskStetmann	斯台特曼 · 关闭能量强化弹头	合作任务	G	=	=	X	M
+LurkerStetmann/HydraliskStetmann	斯台特曼 · 变异为机械潜伏者	合作任务	E	=	=	C	Comma
+LurkerStetmannTunnelingBurst/LurkerStetmann	斯台特曼 · 恐怖隧道算法	合作任务	B	=	=	Z	N
+LurkerStetmannChannelingSpines/LurkerStetmann	斯台特曼 · 集中打击算法	合作任务	C	=	=	X	M
+LurkerStetmannTunnelingBurst/LurkerStetmannBurrowed	斯台特曼 · 恐怖隧道算法	合作任务	B	=	=	Z	N
+LurkerStetmannChannelingSpines/LurkerStetmannBurrowed	斯台特曼 · 集中打击算法	合作任务	C	=	=	X	M
+CorruptorStetmannMissilePods/CorruptorStetmann	斯台特曼 · 集束破坏弹	合作任务	E	=	=	Z	N
+CausticSprayStetmann/CorruptorStetmann	斯台特曼 · 地面清洁溶剂	合作任务	V	=	=	X	M
+BroodLordStetmann/CorruptorStetmann	斯台特曼 · 变异为机械战列航母领主	合作任务	B	=	=	C	Comma
+BroodLordStetmannBroodlings/BroodLordStetmann	斯台特曼 · 准备机械巢虫	合作任务	B	=	=	Z	N
+BroodLordStetmannBombers/BroodLordStetmann	斯台特曼 · 制造蝗虫拦截机	合作任务	I	=	=	X	M
+BroodLordStetmannYamatoCannon	斯台特曼 · 斯台特大和炮	合作任务	Y	=	=	C	Comma
+InfestorStetmannEggLaunch/InfestorStetmann	斯台特曼 · 发射蟑螂	合作任务	T	=	=	Z	N
+InfestorStetmannHealingTentacle/InfestorStetmann	斯台特曼 · UMI-C 充能协议	合作任务	E	=	=	X	M
+InfestorStetmannInfestBuilding/InfestorStetmann	斯台特曼 · 分解蟑螂纳米虫	合作任务	D	=	=	C	Comma
+InfestorStetmannEggLaunch/InfestorStetmannBurrowed	斯台特曼 · 发射蟑螂	合作任务	T	=	=	Z	N
+InfestorStetmannHealingTentacle/InfestorStetmannBurrowed	斯台特曼 · UMI-C 充能协议	合作任务	E	=	=	X	M
+InfestorStetmannInfestBuilding/InfestorStetmannBurrowed	斯台特曼 · 分解蟑螂纳米虫	合作任务	D	=	=	C	Comma
+UltraliskStetmannBurrowCharge/UltraliskStetmann	斯台特曼 · 矢量潜地冲锋	合作任务	B	=	=	Z	N
+UltraliskStetmannMechanicalLifeLeech/UltraliskStetmann	斯台特曼 · 机械寄生模块	合作任务	E	=	=	X	M
+FASTOverloadStetmann/PowerTowerStetmann	斯台特曼 · 速度过载	合作任务	V	=	=	Q	U
+HUGSOverloadStetmann/PowerTowerStetmann	斯台特曼 · 治疗过载	合作任务	V	=	=	Q	U
+JUICEOverloadStetmann/PowerTowerStetmann	斯台特曼 · 能量过载	合作任务	V	=	=	Q	U
+LarvaStetmann	斯台特曼 · 选择机械幼虫	合作任务	S	=	=	Q	U
+ResearchOverlordStetmannSpeed	斯台特曼 · 研究充气机体	合作任务	P	C	=	A	J
+ResearchOverlordStetmannVentralSacks	斯台特曼 · 研究腹舱	合作任务	E	=	=	S	K
+RallyEggStetmann	斯台特曼 · 设置工蜂集结点	合作任务	G	=	=	F	SemiColon
+LairStetmann/HatcheryStetmann	斯台特曼 · 变异为机械虫穴	合作任务	L	=	=	Z	N
+HiveStetmann/LairStetmann	斯台特曼 · 变异为机械主巢	合作任务	H	=	=	Z	N
+ResearchZerglingStetmannMovementSpeed/SpawningPoolStetmann	斯台特曼 · 研究金属代谢加速	合作任务	M	=	=	Q	U
+ResearchZerglingStetmannHardenedShield/SpawningPoolStetmann	斯台特曼 · 研究硬化能量护盾	合作任务	H	=	=	W	I
+ResearchZerglingStetmannAttackSpeed/SpawningPoolStetmann	斯台特曼 · 研究合成肾上腺泵	合作任务	A	=	=	E	O
+ZerglingStetmannRespawn/SpawningPoolStetmann	斯台特曼 · 回收机械跳虫	合作任务	B	=	=	Z	N
+ZergMeleeWeaponsStetmann1/EvolutionChamberStetmann	斯台特曼 · 研究机械近战攻击	合作任务	M	=	=	Q	U
+ZergMissileWeaponsStetmann1/EvolutionChamberStetmann	斯台特曼 · 研究机械远程攻击	合作任务	A	=	=	W	I
+ZergGroundArmorStetmann1/EvolutionChamberStetmann	斯台特曼 · 研究机械地面护甲	合作任务	C	=	=	E	O
+ResearchBanelingStetmannMovementSpeed/BanelingNestStetmann	斯台特曼 · 研究反向心火箭伺服器	合作任务	C	=	=	Q	U
+ResearchBanelingStetmannExtraDamage/BanelingNestStetmann	斯台特曼 · 研究能量强化炸药	合作任务	D	=	=	W	I
+ResearchBanelingStetmannManaShieldBonus/BanelingNestStetmann	斯台特曼 · 研究高效能量护罩	合作任务	B	=	=	E	O
+SpineCrawlerRootStetmann/SpineCrawlerUprootedStetmann	斯台特曼 · 扎根	合作任务	D	=	=	Z	N
+SpineCrawlerUprootStetmann/SpineCrawlerStetmann	斯台特曼 · 拔起	合作任务	R	=	=	Z	N
+SporeCrawlerRootStetmann/SporeCrawlerUprootedStetmann	斯台特曼 · 扎根	合作任务	D	=	=	Z	N
+SporeCrawlerUprootStetmann/SporeCrawlerStetmann	斯台特曼 · 拔起	合作任务	R	=	=	Z	N
+ResearchHydraliskStetmannMovementSpeed/HydraliskDenStetmann	斯台特曼 · 研究液压增强	合作任务	A	=	=	Q	U
+ResearchHydraliskStetmannDamage/HydraliskDenStetmann	斯台特曼 · 研究智能导弹发射器	合作任务	C	=	=	W	I
+ResearchHydraliskStetmannRange/HydraliskDenStetmann	斯台特曼 · 研究提尔级瞄准系统	合作任务	F	=	=	E	O
+ResearchLurkerStetmannTunnelingBurstRange/HydraliskDenStetmann	斯台特曼 · 研究延长恐怖隧道算法	合作任务	T	=	=	R	P
+ReserachLurkerStetmannChannelingSpines/HydraliskDenStetmann	斯台特曼 · 研究集中打击算法	合作任务	S	=	=	T	BracketOpen
+LurkerDenStetmann/HydraliskDenStetmann	斯台特曼 · 变异为机械潜伏者巢穴	合作任务	D	=	=	Z	N
+HydraliskStetmannRespawn/HydraliskDenStetmann	斯台特曼 · 回收机械刺蛇	合作任务	B	=	=	X	M
+ResearchHydraliskStetmannMovementSpeed/LurkerDenStetmann	斯台特曼 · 研究液压增强	合作任务	A	=	=	Q	U
+ResearchHydraliskStetmannDamage/LurkerDenStetmann	斯台特曼 · 研究智能导弹发射器	合作任务	C	=	=	W	I
+ResearchHydraliskStetmannRange/LurkerDenStetmann	斯台特曼 · 研究提尔级瞄准系统	合作任务	F	=	=	E	O
+ResearchLurkerStetmannTunnelingBurstRange/LurkerDenStetmann	斯台特曼 · 研究延长恐怖隧道算法	合作任务	T	=	=	R	P
+ReserachLurkerStetmannChannelingSpines/LurkerDenStetmann	斯台特曼 · 研究集中打击算法	合作任务	S	=	=	T	BracketOpen
+HydraliskStetmannRespawn/LurkerDenStetmann	斯台特曼 · 回收机械刺蛇	合作任务	B	=	=	X	M
+InfestorStetmannRecharge/InfestationPitStetmann	斯台特曼 · 研究 UMI-C 充能协议	合作任务	P	=	=	Q	U
+InfestorStetmannBonusRavager/InfestationPitStetmann	斯台特曼 · 研究额外破坏者	合作任务	R	=	=	W	I
+InfestorStetmannRespawn/InfestationPitStetmann	斯台特曼 · 回收机械感染者	合作任务	B	=	=	Z	N
+ZergFlyerAttackStetmann1	斯台特曼 · 研究机械飞行攻击	合作任务	A	=	=	Q	U
+ZergFlyerArmorStetmann1	斯台特曼 · 研究机械飞行护甲	合作任务	C	=	=	W	I
+CorruptorStetmannBiggerAoE/SpireStetmann	斯台特曼 · 研究大范围集束破坏弹	合作任务	R	=	=	E	O
+ResearchCorruptorCausticSprayStetmann/SpireStetmann	斯台特曼 · 研究地面清洁溶剂	合作任务	V	=	=	R	P
+BroodLordStetmannBombersLearn/SpireStetmann	斯台特曼 · 研究蝗虫拦截机舱	合作任务	S	=	=	T	BracketOpen
+BroodLordStetmannYamato/SpireStetmann	斯台特曼 · 研究斯台特大和炮	合作任务	E	=	=	A	J
+GreaterSpireStetmann/SpireStetmann	斯台特曼 · 变异为机械巨型尖塔	合作任务	G	=	=	Z	N
+CorruptorStetmannRespawn/SpireStetmann	斯台特曼 · 回收机械腐化者	合作任务	B	=	=	X	M
+CorruptorStetmannBiggerAoE/GreaterSpireStetmann	斯台特曼 · 研究大范围集束破坏弹	合作任务	R	=	=	E	O
+ResearchCorruptorCausticSprayStetmann/GreaterSpireStetmann	斯台特曼 · 研究地面清洁溶剂	合作任务	V	=	=	R	P
+BroodLordStetmannBombersLearn/GreaterSpireStetmann	斯台特曼 · 研究蝗虫拦截机舱	合作任务	S	=	=	T	BracketOpen
+BroodLordStetmannYamato/GreaterSpireStetmann	斯台特曼 · 研究斯台特大和炮	合作任务	E	=	=	A	J
+CorruptorStetmannRespawn/GreaterSpireStetmann	斯台特曼 · 回收机械腐化者	合作任务	B	=	=	X	M
+ResearchUltraliskStetmannBurrowChargeMechanicalStun/UltraliskCavernStetmann	斯台特曼 · 研究静电惊喜	合作任务	C	=	=	Q	U
+ReserachUltraliskStetmannMechanicalLifeLeech/UltraliskCavernStetmann	斯台特曼 · 研究机械寄生模块	合作任务	E	=	=	W	I
+ReserachUltraliskStetmannArmor/UltraliskCavernStetmann	斯台特曼 · 研究钛合金护板	合作任务	H	=	=	E	O
+UltraliskStetmannRespawn/UltraliskCavernStetmann	斯台特曼 · 回收机械雷兽	合作任务	U	=	=	Z	N
+Feedback/Archon	阿塔尼斯 · 反馈	合作任务	F	L	=	Z	N
+PsiStorm/Archon	阿塔尼斯 · 灵能风暴	合作任务	T	I	=	X	M
+Vortex/Mothership	漩涡	合作任务	V	=	=	X	M
+BatteryOvercharge/Nexus	护盾充能器过载	合作任务	B	=	=	C	Comma
+DarkArchon/Gateway	沃拉尊 · 折跃黑暗执政官	合作任务	A	J	=	D	L
+DarkArchon/WarpGate	沃拉尊 · 折跃黑暗执政官	合作任务	A	J	=	D	L
+ResearchDragoonRange/TwilightCouncil	阿塔尼斯 · 研究奇点充能	合作任务	B	R	R	W	I
+ResearchWhirlwind/TwilightCouncil	阿塔尼斯 · 研究旋风斩	合作任务	D	=	=	E	O
+ResearchDragoonChassis/TwilightCouncil	阿塔尼斯 · 研究三重压缩系统	合作任务	E	=	=	R	P
+ResearchHighTemplarEnergyUpgrade/TemplarArchive	阿塔尼斯 · 研究凯达琳护符	合作任务	K	=	=	W	I
+ResearchHealingPsionicStorm/TemplarArchive	阿塔尼斯 · 研究等离子激增	合作任务	H	=	=	E	O
+Observer/RoboticsFacilityWarp	阿塔尼斯 · 折跃观察者	合作任务	B	O	O	E	O
+ResearchReaverIncreasedScarabCount/RoboticsBay	阿塔尼斯 · 研究金甲虫舱	合作任务	C	=	=	E	O
+ResearchReaverIncreasedScarabSplashRadius/RoboticsBay	阿塔尼斯 · 研究太阳能弹头	合作任务	A	=	=	R	P
+ResearchDoubleGravitonBeam/FleetBeacon	阿塔尼斯 · 研究双重引力光束	合作任务	G	D	D	W	I
+ResearchTempestDisintegration/FleetBeacon	阿塔尼斯 · 研究分解	合作任务	D	I	I	E	O
+ResearchKaraxCarrerInterceptorLaunchSpeed/FleetBeacon	凯拉克斯 · 研究引力弹射器	合作任务	C	=	=	R	P
+DarkTemplarShadowDash/DarkTemplarShakuras	沃拉尊 · 闪烁	合作任务	B	=	=	X	M
+VoidStasis/DarkTemplarShakuras	沃拉尊 · 虚空静滞	合作任务	V	=	=	C	Comma
+VoidShadowGuardShadowFury/VorazunShadowGuard	沃拉尊 · 暗影之怒	合作任务	E	=	=	Z	N
+ShadowGuardBlink/VorazunShadowGuard	沃拉尊 · 闪烁	合作任务	B	=	=	X	M
+VoidStasis/VorazunShadowGuard	沃拉尊 · 虚空静滞	合作任务	V	=	=	C	Comma
+DarkPylonRecall/DarkPylon	沃拉尊 · 召回	合作任务	R	=	=	Z	N
+ResearchShadowFury/DarkShrine	沃拉尊 · 研究暗影之怒	合作任务	S	=	=	Q	U
+ResearchShadowDash/DarkShrine	沃拉尊 · 研究闪烁	合作任务	D	=	=	W	I
+ResearchVoidStasis/DarkShrine	沃拉尊 · 研究虚空静滞	合作任务	V	=	=	E	O
+ResearchDarkArchonFullStartingEnergy/DarkShrine	沃拉尊 · 研究阿古斯水晶	合作任务	E	=	=	R	P
+ResearchDarkArchonMindControl/DarkShrine	沃拉尊 · 研究精神控制	合作任务	C	=	=	T	BracketOpen
+ResearchOracleStasisWardUpgrade/FleetBeacon	沃拉尊 · 研究静滞校准	合作任务	A	=	=	R	P
+EnergizerReclamation/SentryPurifier	凯拉克斯 · 回收	合作任务	R	=	L	X	M
+ImmortalShakurasShadowCannon/Immortal	凯拉克斯 · 暗影炮	合作任务	C	=	=	X	M
+ShieldBatteryStructureBarrier/ShieldBattery	凯拉克斯 · 强化屏障	合作任务	B	=	=	X	M
+ResearchKaraxTurretRange/Forge	凯拉克斯 · 研究强化瞄准	合作任务	R	=	=	Z	N
+ResearchKaraxTurretAttackSpeed/Forge	凯拉克斯 · 研究优化弹药	合作任务	E	=	=	X	M
+ResearchStructureBarrier/Forge	凯拉克斯 · 研究强化屏障	合作任务	B	=	=	C	Comma
+ResearchSolarEfficiencyLevel1/SolarForge	凯拉克斯 · 研究太阳能效率	合作任务	E	=	=	Q	U
+ResearchSolarEfficiencyLevel2/SolarForge	研究太阳能效率	合作任务	E	=	=	Q	U
+ResearchSolarEfficiencyLevel3/SolarForge	研究太阳能效率	合作任务	E	=	=	Q	U
+ResearchSOARepairBeamExtraTarget/SolarForge	凯拉克斯 · 研究高级维修系统	合作任务	R	=	=	W	I
+ResearchSOAOrbitalStrikeUpgrade/SolarForge	凯拉克斯 · 研究相位引爆	合作任务	B	=	=	E	O
+ResearchSOASolarLanceUpgrade/SolarForge	凯拉克斯 · 研究太阳耀斑	合作任务	A	=	=	R	P
+BrokenSolarForge/SolarForge	凯拉克斯 · 修理	合作任务	R	=	=	Q	U
+AlarakDeadlyCharge	阿拉纳克 · 致命冲锋	合作任务	Q	=	W	Z	N
+AlarakKnockback	阿拉纳克 · 毁灭波	合作任务	E	=	D	C	Comma
+AlarakEmpower	阿拉纳克 · 强化自身	合作任务	R	=	F	V	Period
+ACAlarakPhasingMode/WarpPrismTaldarim	阿拉纳克 · 相位模式	合作任务	E	I	=	Z	N
+ACAlarakTransportMode/WarpPrismTaldarim	阿拉纳克 · 运输模式	合作任务	T	N	=	X	M
+AlarakMothershipMassTeleport/SOAMothershipv4	阿拉纳克 · 群体传送	合作任务	T	=	=	X	M
+VoidRay/SOAMothershipv4	阿拉纳克 · 折跃毁灭者	合作任务	V	O	O	C	Comma
+ResearchAlarakTargetLockBuff/CyberneticsCore	阿拉纳克 · 研究侦测弱点	合作任务	T	=	=	E	O
+FenixThunderousChargeCoop/FenixCoop	菲尼克斯 · 雷霆冲锋	合作任务	Q	=	=	Z	N
+FenixWhirlwind/FenixCoop	菲尼克斯 · 旋风斩	合作任务	E	R	Y	C	Comma
+VoidShieldCapacitor/FenixCoop	菲尼克斯 · 护盾电容器	合作任务	R	T	T	V	Period
+FenixDragoonChargedBuster/FenixDragoon	菲尼克斯 · 太阳能炮	合作任务	Q	=	W	Z	N
+FenixDragoonAirBomb/FenixDragoon	菲尼克斯 · 太阳能耀斑	合作任务	E	=	=	C	Comma
+FenixDragoonArsenalOvercharge/FenixDragoon	菲尼克斯 · 武器库过载	合作任务	R	=	T	V	Period
+FenixArbiterStasisField/FenixArbiter	菲尼克斯 · 静滞力场	合作任务	Q	=	W	Z	N
+FenixArbiterCloakField/FenixArbiter	菲尼克斯 · 隐形力场	合作任务	E	=	=	C	Comma
+ArbiterMPRecall/FenixArbiter	菲尼克斯 · 召回	合作任务	R	=	T	V	Period
+FenixSentryGuardianZone/SentryFenix	菲尼克斯 · 保护力场	合作任务	G	=	=	Z	N
+VoidSentryPhasingMode/SentryFenix	菲尼克斯 · 相位模式	合作任务	E	=	=	C	Comma
+VoidSentryMobileMode/SentryFenix	菲尼克斯 · 移动模式	合作任务	T	=	=	V	Period
+FenixPurificationNova/Disruptor	菲尼克斯 · 净化新星	合作任务	V	=	=	Z	N
+FenixImmortalResearchDetonationShot/RoboticsBay	菲尼克斯 · 研究重力过载	合作任务	S	=	=	Z	N
+ResearchFenixWarbringerColossusPowerShot/RoboticsBay	菲尼克斯 · 研究净化冲击	合作任务	R	=	=	X	M
+FenixKaldalisZealotCharge/FenixKaldalisZealot	菲尼克斯 · 接战	合作任务	C	=	=	Z	N
+FenixTalisAdeptBounceShot/FenixTalisAdept	菲尼克斯 · 弹射刃	合作任务	E	=	=	X	M
+ImmortalOverload/FenixTaldarinImmortal	菲尼克斯 · 屏障	合作任务	B	V	V	Z	N
+FenixWarbringerColossusPowerShot/FenixWarbringerColossus	菲尼克斯 · 净化冲击	合作任务	R	=	W	Z	N
+FenixMojoMissiles/FenixMojoScout	菲尼克斯 · 压制程序	合作任务	C	=	=	Z	N
+FenixClolarionInterceptor/FenixClolarionCarrier	菲尼克斯 · 制造拦截机	合作任务	I	=	=	Z	N
+FenixClolarionBomberDummy/FenixClolarionCarrier	菲尼克斯 · 制造拦截器	合作任务	B	=	=	X	M
+FenixKaldalisZealotDownloadUpgrade	菲尼克斯 · 下载卡尔达利斯人格	合作任务	Z	=	=	Q	U
+FenixTalisAdeptDownloadUpgrade	菲尼克斯 · 下载塔利斯人格	合作任务	S	=	=	W	I
+FenixTaldarinImmortalDownloadUpgrade	菲尼克斯 · 下载塔尔达林人格	合作任务	I	=	=	A	J
+FenixWarbringerColossusDownloadUpgrade	菲尼克斯 · 下载战争使者人格	合作任务	C	=	=	S	K
+FenixMojoScoutDownloadUpgrade	菲尼克斯 · 下载莫乔人格	合作任务	X	=	=	Z	N
+FenixClolarionCarrierDownloadUpgrade	菲尼克斯 · 下载克罗拉里昂人格	合作任务	V	=	=	X	M
+BrokenFenixAltarOfPsiStorms/FenixAltarOfPsiStorms	菲尼克斯 · 修理	合作任务	R	=	=	Q	U
+DownloadBackupPart1/CybrosEscortDownloader	下载加鲁迪昂或阿什雷达尔	合作任务	Q	=	=	=	U
+DownloadBackupPart2/CybrosEscortDownloader	下载西皮昂或达米乌斯	合作任务	E	=	=	W	I
+DownloadBackupPart3/CybrosEscortDownloader	下载奥莱莉亚或阿尔德里昂	合作任务	R	=	=	E	O
+ZeratulBlink/ZeratulCoop	泽拉图 · 闪烁	合作任务	B	=	=	Z	N
+ZeratulSummonVoidSeeker/ZeratulCoop	泽拉图 · 召唤虚空寻觅者	合作任务	T	=	=	X	M
+ZeratulShadowCleave/ZeratulCoop	泽拉图 · 暗影斩	合作任务	E	=	=	C	Comma
+ProphecyVision/ZeratulCoop	泽拉图 · 预言之眼	合作任务	R	=	=	V	Period
+Blink/ZeratulStalker	泽拉图 · 预判闪烁	合作任务	B	=	=	Z	N
+VoidSentryShieldRepair/ZeratulSentry	泽拉图 · 护盾充能	合作任务	Q	=	W	Z	N
+ZeratulReflectionShield/ZeratulSentry	泽拉图 · 反射护盾	合作任务	G	=	=	X	M
+Blink/ZeratulDarkTemplar	泽拉图 · 闪烁	合作任务	B	=	=	Z	N
+ImmortalOverload/ZeratulImmortal	泽拉图 · 屏障	合作任务	B	=	=	Z	N
+MorphtoObserverSiege/ZeratulObserver	泽拉图 · 监视模式	合作任务	E	=	=	C	Comma
+MorphtoObserver/ZeratulObserver	泽拉图 · 侦测模式	合作任务	T	=	=	V	Period
+ZeratulPurificationNovaTargeted/ZeratulDisruptor	泽拉图 · 净化新星	合作任务	V	=	=	Z	N
+TransportMode/ZeratulWarpPrismPhasing	泽拉图 · 飞行模式	合作任务	T	=	=	A	J
+PhasingMode/ZeratulWarpPrism	泽拉图 · 虫洞模式	合作任务	E	=	=	S	K
+ZeratulWarpPrismSelectVoidRift	泽拉图 · 选择虫洞出口	合作任务	Q	=	=	D	L
+WarpPrismLoad	泽拉图 · 装载	合作任务	L	=	=	F	SemiColon
+ZeratulWarpPrismUnload/ZeratulWarpPrismPhasing	泽拉图 · 卸载	合作任务	D	=	=	G	Apostrophe
+ZeratulWarpPrismAutoUnloadOn/ZeratulWarpPrismPhasing	泽拉图 · 开启自动卸载	合作任务	C	=	=	Z	N
+ZeratulWarpPrismAutoUnloadOff/ZeratulWarpPrismPhasing	泽拉图 · 关闭自动卸载	合作任务	F	=	=	X	M
+Assimilator/Nexus	泽拉图 · 折跃远古吸纳舱	合作任务	A	=	=	W	I
+StalkerZeratul/ZeratulGateway	泽拉图 · 折跃萨尔纳加伏击者	合作任务	S	L	D	Q	U
+SentryZeratul/ZeratulGateway	泽拉图 · 折跃萨尔纳加护盾卫士	合作任务	E	N	=	W	I
+DarkTemplarZeratul/ZeratulGateway	泽拉图 · 折跃虚空圣堂武士	合作任务	D	K	K	E	O
+ZeratulPhaseCannonProjectionPassive/ZeratulPhotonCannon	泽拉图 · 投影	合作任务	E	=	=	Z	N
+ZeratulStructureBarrier/ZeratulPhotonCannon	泽拉图 · 投影屏障	合作任务	B	=	=	X	M
+ZeratulKhaydarinMonolithWarp/ZeratulKhaydarinMonolith	泽拉图 · 投影	合作任务	E	=	=	Z	N
+ZeratulStructureBarrier/ZeratulKhaydarinMonolith	泽拉图 · 投影屏障	合作任务	B	=	=	X	M
+ImmortalZeratul/ZeratulRoboticsFacility	泽拉图 · 折跃萨尔纳加执法者	合作任务	I	=	=	Q	U
+ZeratulWarpinDisruptor/ZeratulRoboticsFacility	泽拉图 · 折跃萨尔纳加废除者	合作任务	D	=	=	W	I
+WarpInZeratulWarpPrism/ZeratulRoboticsFacility	泽拉图 · 折跃萨尔纳加虚空阵列	合作任务	V	R	U	E	O
+ZeratulObserver/ZeratulRoboticsFacility	泽拉图 · 折跃萨尔纳加观察者	合作任务	B	=	=	R	P
+ZeratulMapWideStasis/ZeratulACArtifact	泽拉图 · 静滞光束	合作任务	-	=	=	Q	U
+Charge/ZeratulSummonZealot	泽拉图 · 冲锋	合作任务	C	G	=	Z	N
+VoidZealotWhirlwind/ZeratulSummonZealot	泽拉图 · 旋风斩	合作任务	E	=	=	X	M
+Feedback/ZeratulSummonKarass	泽拉图 · 反馈	合作任务	F	L	=	X	M
+PsiStormTelbrus/ZeratulSummonKarass	泽拉图 · 灵能风暴	合作任务	T	=	=	Z	N
+ZeratulDarkArchonMindControl/ZeratulDarkArchon	泽拉图 · 精神控制	合作任务	R	=	=	Z	N
+ZeratulDarkArchonMaelstrom/ZeratulDarkArchon	泽拉图 · 大漩涡	合作任务	E	=	=	X	M
+ZeratulDarkArchonMindControl/ZeratulHeroDarkArchon	泽拉图 · 精神控制	合作任务	R	=	=	Z	N
+ZeratulDarkArchonMaelstrom/ZeratulHeroDarkArchon	泽拉图 · 大漩涡	合作任务	E	=	=	X	M
+EntropicBlast/ZeratulXelNagaConstructCyan	泽拉图 · 召唤充能水晶	合作任务	Q	=	=	Z	N
+ZeratulXelNagaConstructPsiStorm/ZeratulXelNagaConstructCyan	泽拉图 · 灵能狂风	合作任务	T	=	=	X	M
+ZeratulXelNagaConstructPsiBlast/ZeratulXelNagaConstructCyan	泽拉图 · 灵能冲击	合作任务	B	=	=	C	Comma
+ZeratulXelNagaConstructDevolve/ZeratulXelNagaConstruct	泽拉图 · 退化波	合作任务	Z	=	=	=	N
+KerriganVoidApocalypse/KerriganVoidUlnar02	天启	合作任务	D	=	Y	V	Period
+MutatorBoomBot1/MutatorBoomBot	数字 1	合作任务	NumPad1	=	=	Z	N
+MutatorBoomBot2/MutatorBoomBot	数字 2	合作任务	NumPad2	=	=	X	M
+MutatorBoomBot3/MutatorBoomBot	数字 3	合作任务	NumPad3	=	=	C	Comma
+MutatorBoomBot4/MutatorBoomBot	数字 4	合作任务	NumPad4	=	=	A	J
+MutatorBoomBot5/MutatorBoomBot	数字 5	合作任务	NumPad5	=	=	S	K
+MutatorBoomBot6/MutatorBoomBot	数字 6	合作任务	NumPad6	=	=	D	L
+MutatorBoomBot7/MutatorBoomBot	数字 7	合作任务	NumPad7	=	=	Q	U
+MutatorBoomBot8/MutatorBoomBot	数字 8	合作任务	NumPad8	=	=	W	I
+MutatorBoomBot9/MutatorBoomBot	数字 9	合作任务	NumPad9	=	=	E	O

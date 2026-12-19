@@ -1,31 +1,61 @@
-# Windows x64 构建与发布
+# Windows x64 原生版构建与发布
 
-## 生成本机测试包
+## 本地构建
 
-构建前后会计算相同一组输入的 SHA-256，包括入口、manager 下的 Python 模块、依赖锁、构建脚本、WiX 定义、许可证和第三方声明。构建期间输入发生变化时停止写入新清单。`out/release-manifest.json` 的 `source_sha256` 记录相对文件名和文件内容的组合摘要；旧清单没有该字段，或本地输入与摘要不一致时，验包会中止。请在最终代码目录重新运行 `python -X utf8 scripts/package_windows.py --installer`，随后运行 `python -X utf8 scripts/verify_windows.py`。构建后仅修改开发记录无需重打包。此摘要用于发现过期构建，不替代发布者签名。
+在 Windows x64 的仓库根目录执行。需要 Python 3.12+ x64（建议 3.13）、Node.js 22 和 npm、Rust stable **x86_64-pc-windows-gnu**、MinGW-w64 x64 工具（含 `dlltool.exe`）。程序使用系统 Microsoft Edge WebView2 Runtime；可从 [Microsoft WebView2 下载页](https://developer.microsoft.com/microsoft-edge/webview2/) 获取 Evergreen 运行时。仅构建工具使用 Python 和 Node.js。
 
-在仓库根目录使用 Windows x64 的 Python 3.13。`python scripts/package_windows.py --installer` 创建 `out/pack-env`，安装 `requirements-lock.txt`，导入主窗口检查依赖，然后构建窗口版和 MSI。只需 EXE 时省略 `--installer`，需要诊断输出时改用 `--console`。构建端从 PyPI 获取依赖，MSI 构建还会从 NuGet 获取 WiX 3.14.1 工具归档并校验固定 SHA-256。安装包在 `out/dist/`，文件长度和摘要在 `out/release-manifest.json`。
+使用 rustup 时选择与 CI 相同的 GNU 主机版本，并把 MinGW 的 `mingw64\bin` 加入 PATH。首次安装前端依赖时允许 npm 读取锁定的包。Cargo 根据 `native/Cargo.lock` 解析依赖，生成 MSI 时如本地无缓存还需从 NuGet 下载校验过 SHA-256 的 WiX 3.14.1 工具包。
 
-PyInstaller 随应用提供 Python、Qt 和本地录像协议资源。MSI 使用 Windows Installer 服务，按当前用户写入 `%LOCALAPPDATA%\Programs\LiangSCManager` 和开始菜单。用户资料保存在另一个路径 `%LOCALAPPDATA%\LiangSCManager`。升级通过 MajorUpgrade 运行，旧版移除安排在 InstallInitialize 之后，使 Windows Installer 可在安装事务失败时回滚。需要人工降级时，先关闭程序并备份用户资料，再卸载新版、安装已核验的旧版，核对数据格式与备份兼容性。
+```powershell
+rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+$env:RUSTUP_TOOLCHAIN = 'stable-x86_64-pc-windows-gnu'
+$env:CARGO_TARGET_DIR = Join-Path (Get-Location) 'out/target'
+npm ci --prefix web --no-audit --no-fund
+python -X utf8 scripts/package_windows.py --installer
+python -X utf8 scripts/verify_windows.py
+```
 
-## 更新通道
+这台开发机若已经备好独立工具链，可在新的 PowerShell 窗口改用以下命令。`out` 目录不提交 Git，其他机器按上面的方法准备环境。离线构建要求已安装 `web/node_modules`、缓存 Cargo 依赖并备好 `out/wixsharp.wix.bin.3.14.1.zip`。
 
-当前 `manager/updates_core.py` 的仓库和公钥留空，客户端保持离线。发行时将 `REPOSITORY` 设为确认的 `owner/repository`，`PUBLIC_KEY_B64` 设为 Ed25519 原始 32 字节公钥的 Base64，递增三段数字 `VERSION` 并重新构建。默认仅手动检查，用户可以改为每天检查后确认，或自动下载并在安全退出时启动安装。
+```powershell
+$env:PATH = (Resolve-Path 'out/replay-lab/tools/bin').Path + ';' + (Resolve-Path 'out/binutils/mingw64/bin').Path + ';' + (Resolve-Path 'out/replay-lab/tools/lib/rustlib/x86_64-pc-windows-gnu/bin/self-contained').Path + ';' + $env:PATH
+$env:CARGO_HOME = Join-Path (Get-Location) 'out/replay-lab/cargo-home'
+$env:CARGO_TARGET_DIR = Join-Path (Get-Location) 'out/target'
+$env:CARGO_NET_OFFLINE = 'true'
+python -X utf8 scripts/package_windows.py --installer
+python -X utf8 scripts/verify_windows.py
+```
 
-客户端只请求固定 GitHub Releases 最新清单和指定版本附件。HTTPS 跳转限定在 `github.com`、`release-assets.githubusercontent.com`、`objects.githubusercontent.com`。清单限制 64 KiB，签名覆盖去掉 `signature` 后按键排序的紧凑 UTF-8 JSON。清单绑定安装包精确 URL、版本、长度与 SHA-256。下载文件上限 256 MiB，15 秒网络超时，暂存文件经复核后改名。关闭窗口先确认编辑和文件操作，再复核 MSI 摘要并交给系统安装器。
+每条命令成功后再执行下一条。打包脚本先执行 `npm --prefix web run build`（TypeScript 严格检查和离线页面打包），再执行 `cargo build --release --locked --manifest-path native/Cargo.toml` 并读取 Cargo 的 JSON 输出。省略 `--installer` 只生成便携版及其清单；完整验包需要本次构建的 MSI。
 
-## 离线验证更新策略
+- 版本从 `native/Cargo.toml` 的 `package.version` 读取，采用 MSI 三段十进制版本，范围 0–255、0–255、0–65535。升级版本后同步更新 Cargo 锁文件。
+- `out/dist/LiangSCManager.exe` 是本次 Release 生成的 `liang-sc-manager.exe` 副本，内嵌 `web/dist/index.html`。GNU 版需在同目录保留 `WebView2Loader.dll`。DLL 来自本次 Cargo 运行报告的 `webview2-com-sys` 构建输出的 x64 目录，打包与验包都会核对其架构、类型和固定摘要。只复制 EXE 会导致加载失败。调整依赖时先核对锁文件、上游 DLL 和许可，再更新预期摘要。
+- 便携版分发时同时保留 `LICENSE` 和 `THIRD_PARTY_NOTICES.md`。`out/dist/LiangSCManager-X.Y.Z-x64.msi` 内嵌以上四个文件，按当前用户安装至 `%LOCALAPPDATA%\Programs\LiangSCManager`，并创建开始菜单快捷方式。工具不会自动安装 WebView2 运行时。
+- `out/release-manifest.json` 记录工具链、版本、目标、源码与页面摘要、更新通道配置摘要及每个发行文件的文件名、长度和 SHA-256。取用文件时只看本次清单，输出目录可能留有其他版本。清单用于发现过期或不一致的本地构建，不替代发布签名。
 
-执行 `python -X utf8 -m pytest -q tests/test_release.py tests/test_desktop.py`。测试用进程内临时密钥和合成安装包生成清单，通过真实后台线程和 Qt 回调逐一验证三种更新策略。网络响应和安装器使用替身，不访问发布源，不执行安装包。Qt 离屏窗口测试覆盖首次检查前退出、取消退出、保存时备份失败、保存完成后请求安装以及重新打开后撤销操作。
+## 验证与自动化
 
-- 只有成功验签且处理完清单才更新检查时间，包括没有新版本的情况。自动模式启动约 5 秒后检查一次到期状态，之后每小时复核；一次成功检查后的 24 小时内不自动重复请求。手动检查不受此限制。
-- 断网、取消和已过期的异步回调不刷新时间。若已到期，下次定时复核可重试。下载失败可直接点击“重试下载”，无需再查清单。自动下载后选择“稍后安装”可取消本次退出时安装。
-- 完成本地构建后运行 `python -X utf8 scripts/verify_windows.py`。脚本将清单中的版本、架构、文件名、大小与 SHA-256 和本地构建比对，再核对 EXE 的 AMD64 窗口版标记。它只读检查 MSI 数据库的版本、安装范围、注册表、快捷方式、升级标识、版本范围、事务顺序和卸载清理范围。
-- 上述核验通过后，脚本用 `msiexec /a /qn /norestart` 管理解压至 `out` 下新建的独立空目录，逐项比对 EXE、LICENSE 和 THIRD_PARTY_NOTICES.md，最后复核临时目录位置与标识再清理。CI 仅上传当前版本核验通过的 MSI，不会将目录里保留的其他版本一起上传。只对本项目可信的本地构建运行；这些检查不能代替实际安装、升级、回滚和卸载。
+`scripts/verify_windows.py` 对照同一源码树、已构建的前端页、环境中的通道配置和当前发行目录。它通过 Windows Installer **只读**打开 MSI 数据库，核对版本、架构、文件表、安装范围、HKCU 注册表项、开始菜单、升级标识、降级限制和事务顺序。从内嵌 CAB 提取四个已知文件到独立临时目录，逐个复核摘要和名称。整个验包流程不调用 `msiexec`，也不启动应用。
 
-## 发布和升级演练
+以下命令复核构建逻辑、更新协议和原生测试。`cryptography` 仅用于发布工具和对应测试。运行 Rust 测试前先构建前端；测试进程若需要 Loader，可按下列命令让系统从发行目录查找。Windows CI 使用同样的 GNU 目标，核验通过后仅上传本次指定文件和清单，不会签发或发布 Release。
 
-1. 在独立测试仓库和测试密钥下先演练两个相邻版本。用普通 Windows 11 x64 账户检查离线安装、开始菜单、卸载、失败回滚和用户数据保留。核对错误签名、下载中断、稍后安装与未保存编辑。自动回归执行 `python -m pytest tests/test_release.py -q`。
-2. 确认产品标识、版权和第三方声明。正式 Ed25519 私钥保存在受保护的工作树外，单独离线备份。Windows Authenticode 证书用于系统发布者身份，当前本地包尚未包含该签名。若采用 Authenticode，先完成最终文件的代码签名，再生成更新元数据。
-3. 在受保护的发行环境执行 `python -m scripts.publish_windows --private-key <工作树外的独立测试或发行 PEM> --notes <版本说明>`。脚本使用已固定的公钥复核签名，输出 `latest.json`、`.msi.sha256` 和 `.msi.sig`。附属签名字段对应包含安装包摘要的清单。
-4. 核对 `vX.Y.Z` 标签、`LiangSCManager-X.Y.Z-x64.msi` 与附件摘要。作者确认后将 MSI、清单和附属文件上传至相应 GitHub Release。静态入口为 `https://github.com/<owner>/<repo>/releases/latest/download/latest.json`。保留上一版安装包和备份恢复说明。
+```powershell
+python -m pip install cryptography==46.0.3 ruff==0.12.0 playwright==1.60.0
+python -m unittest scripts.test_native_release -v
+python -m ruff check scripts
+python -X utf8 scripts/smoke_windows.py
+python -X utf8 -m unittest scripts.test_ui -v
+$env:PATH = (Resolve-Path 'out/dist').Path + ';' + $env:PATH
+$env:CARGO_ENCODED_RUSTFLAGS = python -c "from scripts.package_windows import cargo_env; print(cargo_env()['CARGO_ENCODED_RUSTFLAGS'])"
+cargo test --release --locked --manifest-path native/Cargo.toml
+```
+
+打包脚本重映射工作区、用户主目录和 Cargo 缓存路径，并检查 EXE 未含本机构建目录。桌面自检使用本次 EXE 与临时双账号样本，校验游戏样本文件未改变。指定 `--documents` 时只对获准的资料目录做只读扫描。界面用例需要安装标准路径下的 Microsoft Edge；Playwright 使用独立无头实例、合成数据和离线页面，不连接用户的浏览器。自检和界面测试都不会调用游戏或安装器。
+
+## 更新与独立发布
+
+1. 默认构建不设置 `LIANG_UPDATE_REPOSITORY`、`LIANG_UPDATE_PUBLIC_KEY_B64`，保持离线。授权的发布环境同时提供 `owner/repository` 和 Ed25519 原始 32 字节公钥的标准 Base64，构建、验包和签发时使用同一配置。详细的请求、确认和验签规则见 [原生更新组件](UPDATE-V2.md)。
+2. 正式签发前先获作者授权，在独立环境验证相邻版本的安装、升级、失败回滚、保留用户数据和卸载。确认安装范围及 Microsoft WebView2 Loader 等第三方组件的分发许可。原生版数据位于 `%LOCALAPPDATA%\LiangSCManager\Native`；先备份用户数据，旧版数据另行保留，不能假设两种格式互通。MajorUpgrade 在安装事务开始后、复制新文件前移除旧版。手动降级需先备份数据，再卸载新版、安装已核验的旧版并核对格式兼容性。
+3. Windows Authenticode 与更新清单的 Ed25519 签名相互独立。本地流程不执行 Authenticode 签名。需要 Authenticode 时，先在受保护的构建流程中安排 EXE 入包前和 MSI 生成清单前的签名，再重新验包。修改已记录的产物会使清单失效。
+4. 只有在授权的受保护环境中才使用 `python -m scripts.publish_windows --private-key <工作树外的Ed25519-PEM路径> --notes <发行说明>`。发布脚本在读密钥前验证原生构建及 MSI，随后检查密钥与编译通道匹配。私钥不入库，不输出到日志。发行说明须为非空文本，最多 4,096 个字符。
+5. 输出至 `out/dist/latest.json`、`LiangSCManager-X.Y.Z-x64.msi.sha256`、`LiangSCManager-X.Y.Z-x64.msi.sig`。签名覆盖去掉 `signature`、按键排序且无多余空白的 UTF-8 JSON；`.sig` 与含 MSI 摘要的清单签名相同。客户端固定请求 `https://github.com/<owner>/<repository>/releases/latest/download/latest.json`，只接受同仓库 `vX.Y.Z` 对应的 MSI。签发只生成本地文件。公开上传需再经作者确认。
