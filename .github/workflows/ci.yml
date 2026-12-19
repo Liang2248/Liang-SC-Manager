@@ -21,12 +21,18 @@ jobs:
       - run: python -m ruff check main.py manager scripts tests
       - run: python -m pytest -q
       - run: python scripts/package_windows.py --installer
-      - run: python -X utf8 scripts/verify_windows.py
+      - name: Verify the Windows release package
+        id: verify
+        shell: pwsh
+        run: |
+          python -X utf8 scripts/verify_windows.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -X utf8 -c "from manager.updates_core import VERSION, package_name; print('installer=' + package_name(VERSION))" >> $env:GITHUB_OUTPUT
       - uses: actions/upload-artifact@v4
         with:
           name: LiangSCManager-windows-x64
           path: |
-            out/dist/*.msi
+            out/dist/${{ steps.verify.outputs.installer }}
             out/dist/LiangSCManager.exe
             out/release-manifest.json
             LICENSE

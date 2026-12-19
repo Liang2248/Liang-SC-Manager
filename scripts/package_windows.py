@@ -28,6 +28,21 @@ def sha256(path):
         return hashlib.file_digest(source, "sha256").hexdigest()
 
 
+def source_sha256(root):
+    inputs = [root / filename for filename in (
+        "main.py", "requirements-lock.txt", "scripts/package_windows.py", "scripts/installer.wxs",
+        "LICENSE", "THIRD_PARTY_NOTICES.md",
+    )]
+    inputs.extend((root / "manager").rglob("*.py"))
+    digest = hashlib.sha256()
+    for path in sorted(inputs, key=lambda item: item.relative_to(root).as_posix()):
+        if not path.is_file() or path.resolve(strict=True) != path:
+            raise SystemExit(f"构建输入缺失或路径被重定向：{path.relative_to(root)}")
+        digest.update(path.relative_to(root).as_posix().encode("utf-8") + b"\0")
+        digest.update(bytes.fromhex(sha256(path)))
+    return digest.hexdigest()
+
+
 def wix_bin(directory):
     archive = OUT / (WIX + ".zip")
     if not archive.exists():
@@ -57,6 +72,7 @@ def build_msi(version, name):
 
 
 def build(installer, console):
+    inputs = source_sha256(ROOT)
     from manager.updates_core import VERSION, Channel, PUBLIC_KEY_B64, REPOSITORY, package_name
     if REPOSITORY or PUBLIC_KEY_B64:
         Channel()
@@ -73,10 +89,13 @@ def build(installer, console):
         artifacts.append(build_msi(VERSION, package_name(VERSION)))
     report = {
         "version": VERSION, "architecture": "windows-x86_64", "python": sys.version.split()[0],
+        "source_sha256": inputs,
         "updater_enabled": bool(REPOSITORY),
         "artifacts": [{"name": path.name, "size": path.stat().st_size, "sha256": sha256(path)}
                       for path in artifacts],
     }
+    if source_sha256(ROOT) != inputs:
+        raise SystemExit("构建期间源文件或打包配置发生变化，请重新构建。")
     text = json.dumps(report, indent=2)
     report_name = "console-manifest.json" if console else "release-manifest.json"
     (OUT / report_name).write_text(text + "\n", encoding="utf-8")

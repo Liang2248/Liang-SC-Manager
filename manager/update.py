@@ -41,6 +41,7 @@ class UpdatePanel(QWidget):
         self.message.setTextFormat(Qt.TextFormat.PlainText)
         self.message.setObjectName("muted")
         layout.addWidget(self.message)
+        self.timer = QTimer(self)
         try:
             self.channel = Channel()
         except UpdateError as exc:
@@ -53,13 +54,14 @@ class UpdatePanel(QWidget):
         self.done.connect(self._finish)
         self.mode.currentIndexChanged.connect(self._mode_changed)
         self.action.clicked.connect(self._click)
-        self.timer = QTimer(self)
-        self.timer.setInterval(3600_000)
         self.timer.timeout.connect(self._automatic)
-        self.timer.start()
-        QTimer.singleShot(5000, self._automatic)
+        self.timer.start(5000)
 
     def _automatic(self):
+        if not self.timer.isActive():
+            return
+        if self.timer.interval() != 3600_000:
+            self.timer.setInterval(3600_000)
         if self.busy or not self.mode.currentIndex() or self.installer:
             return
         if self.release:
@@ -154,6 +156,7 @@ class UpdatePanel(QWidget):
             self.host.status(f"更新已下载，{notice}。")
 
     def safe_exit(self):
+        self.timer.stop()
         self._cancel()
         if self.install_on_exit and self.installer:
             self.install_on_exit = False
