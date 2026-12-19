@@ -469,6 +469,132 @@ fn partial_replay_undo_does_not_transfer_notes_to_a_different_file() {
 }
 
 #[test]
+fn replay_old_rename_cannot_delete_a_new_occupant_with_identical_bytes() {
+    let (space, mut app) = setup();
+    let folder = space
+        .path()
+        .join("测试资料 SC2/Accounts/11110001/5-S2-1-1234/Replays/Multiplayer");
+    fs::write(folder.join("另一局.SC2Replay"), b"demo").unwrap();
+    let snapshot = app.dispatch("bootstrap", &json!({})).unwrap();
+    let find_id = |snapshot: &Value, name: &str| {
+        snapshot["replays"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|entry| entry["account"] == "11110001" && entry["name"] == name)
+            .unwrap()["id"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    let first = find_id(&snapshot, "训练.SC2Replay");
+    let second = find_id(&snapshot, "另一局.SC2Replay");
+    app.dispatch("preferences", &json!({"changes":{
+        "marks":{(first.clone()):{"text":"第一场"},(second.clone()):{"text":"第二场"}},
+        "links":{"save-first":{"map":"同地图","replayId":first},"save-second":{"map":"同地图","replayId":second}}
+    }})).unwrap();
+    let rename = |app: &mut Desktop, source: &str, target: &str| {
+        app.dispatch(
+            "fileAction",
+            &json!({"operation":"rename","confirmed":true,"ids":[source],"target":target}),
+        )
+        .unwrap()
+    };
+    let oldest = rename(&mut app, &first, "复盘");
+    let preview = app.dispatch("history", &json!({})).unwrap();
+    let items = preview[0]["items"].as_array().unwrap();
+    let stale: Vec<_> = items
+        .iter()
+        .enumerate()
+        .map(|(index, item)| json!({"index":index,"current":item["current"]}))
+        .collect();
+    let target_index = items
+        .iter()
+        .position(|item| item["path"].as_str().unwrap().ends_with("复盘.SC2Replay"))
+        .unwrap();
+    assert_eq!(items[target_index]["canRestore"], true);
+    let changed = app.dispatch("snapshot", &json!({})).unwrap();
+    let shared = find_id(&changed, "复盘.SC2Replay");
+    let later = rename(&mut app, &shared, "第一场终点");
+    app.dispatch("snapshot", &json!({})).unwrap();
+    let newest = rename(&mut app, &second, "复盘");
+    drop(app);
+    let mut reopened = Desktop::new(
+        space.path().join("local"),
+        Some(space.path().join("测试资料 SC2")),
+        false,
+    )
+    .unwrap();
+    let before = reopened.dispatch("bootstrap", &json!({})).unwrap();
+    let request = json!({"confirmed":true,"id":oldest["id"],"selection":stale});
+    let attempted = reopened.dispatch("restore", &request);
+    assert!(
+        attempted.is_err(),
+        "old history must not remove a different replay with the same digest"
+    );
+    let history = reopened.dispatch("history", &json!({})).unwrap();
+    let record = history
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["id"] == oldest["id"])
+        .unwrap();
+    assert_eq!(record["items"][target_index]["canRestore"], false);
+    assert_eq!(history.as_array().unwrap().len(), 3);
+    assert_eq!(fs::read(folder.join("复盘.SC2Replay")).unwrap(), b"demo");
+    assert!(!folder.join("训练.SC2Replay").exists());
+    let after = reopened.dispatch("snapshot", &json!({})).unwrap();
+    assert_eq!(after["prefs"], before["prefs"]);
+    assert_eq!(after["prefs"]["marks"][&shared]["text"], "第二场");
+    assert_eq!(after["prefs"]["links"]["save-second"]["replayId"], shared);
+    undo_all(&mut reopened, &newest["id"]);
+    undo_all(&mut reopened, &later["id"]);
+    undo_all(&mut reopened, &oldest["id"]);
+    let final_state = reopened.dispatch("snapshot", &json!({})).unwrap();
+    assert_eq!(final_state["prefs"]["marks"][&first]["text"], "第一场");
+    assert_eq!(final_state["prefs"]["marks"][&second]["text"], "第二场");
+    assert_eq!(
+        final_state["prefs"]["links"]["save-first"]["replayId"],
+        first
+    );
+    assert_eq!(
+        final_state["prefs"]["links"]["save-second"]["replayId"],
+        second
+    );
+}
+
+#[test]
+fn replay_old_rename_rejects_external_same_content_file_replacement() {
+    let (_space, mut app) = setup();
+    let data = app.dispatch("bootstrap", &json!({})).unwrap();
+    let entry = &data["replays"][0];
+    let original = std::path::Path::new(entry["path"].as_str().unwrap());
+    let target = original.with_file_name("复盘.SC2Replay");
+    let receipt = app
+        .dispatch(
+            "fileAction",
+            &json!({"operation":"rename","confirmed":true,"ids":[entry["id"]],"target":"复盘"}),
+        )
+        .unwrap();
+    let history = app.dispatch("history", &json!({})).unwrap();
+    let items = history[0]["items"].as_array().unwrap();
+    let index = items
+        .iter()
+        .position(|item| item["current"].is_string())
+        .unwrap();
+    let request = json!({"confirmed":true,"id":receipt["id"],"selection":[{"index":index,"current":items[index]["current"]}]});
+    fs::rename(&target, original.with_file_name("移至别处.SC2Replay")).unwrap();
+    fs::write(&target, b"demo").unwrap();
+    assert!(
+        app.dispatch("restore", &request).is_err(),
+        "old restore must reject replaced file identity"
+    );
+    assert_eq!(fs::read(&target).unwrap(), b"demo");
+    let history = app.dispatch("history", &json!({})).unwrap();
+    assert_eq!(history[0]["items"][index]["canRestore"], false);
+}
+
+#[test]
 fn replay_archive_earlier_receipt_recovers_latest_notes_after_repeated_removal() {
     let (space, mut app) = setup();
     let snapshot = app.dispatch("bootstrap", &json!({})).unwrap();
@@ -546,6 +672,72 @@ fn replay_archive_distinguishes_different_recordings_at_the_same_path() {
     assert_eq!(fs::read(path).unwrap(), b"next");
     assert_eq!(new["prefs"]["marks"][id]["text"], "新场次");
     assert_ne!(new["prefs"]["links"]["save"]["replayId"], id);
+}
+
+#[test]
+fn replay_archive_keeps_separate_notes_for_identical_files_reusing_one_path() {
+    let (space, mut app) = setup();
+    let folder = space
+        .path()
+        .join("测试资料 SC2/Accounts/11110001/5-S2-1-1234/Replays/Multiplayer");
+    fs::write(folder.join("第二局.SC2Replay"), b"demo").unwrap();
+    let initial = app.dispatch("bootstrap", &json!({})).unwrap();
+    let replay = |name: &str| {
+        initial["replays"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["account"] == "11110001" && row["name"] == name)
+            .unwrap()["id"]
+            .as_str()
+            .unwrap()
+            .to_owned()
+    };
+    let first = replay("训练.SC2Replay");
+    let second = replay("第二局.SC2Replay");
+    let marks = json!({(first.clone()):{"text":"甲","star":true},(second.clone()):{"text":"乙"}});
+    let links =
+        json!({"slotA":{"map":"训练","replayId":first},"slotB":{"map":"训练","replayId":second}});
+    app.dispatch(
+        "preferences",
+        &json!({"changes":{"marks":marks,"links":links}}),
+    )
+    .unwrap();
+    let archive = json!({"operation":"archive","confirmed":true,"ids":[first]});
+    let earlier = app.dispatch("fileAction", &archive).unwrap();
+    app.dispatch("snapshot", &json!({})).unwrap();
+    let renamed = app
+        .dispatch(
+            "fileAction",
+            &json!({"operation":"rename","confirmed":true,"ids":[second],"target":"训练"}),
+        )
+        .unwrap();
+    app.dispatch("snapshot", &json!({})).unwrap();
+    let later = app.dispatch("fileAction", &archive).unwrap();
+    drop(app);
+    let mut app = Desktop::new(
+        space.path().join("local"),
+        Some(space.path().join("测试资料 SC2")),
+        false,
+    )
+    .unwrap();
+    app.dispatch("bootstrap", &json!({})).unwrap();
+    let restored = undo_all(&mut app, &earlier["id"]);
+    let state = app.dispatch("snapshot", &json!({})).unwrap();
+    assert_eq!(state["prefs"]["marks"][&first], marks[&first]);
+    assert_eq!(state["prefs"]["links"]["slotA"]["replayId"], first);
+    assert_ne!(state["prefs"]["links"]["slotB"]["replayId"], first);
+    undo_all(&mut app, &restored["id"]);
+    undo_all(&mut app, &later["id"]);
+    let state = app.dispatch("snapshot", &json!({})).unwrap();
+    assert_eq!(state["prefs"]["marks"][&first], marks[&second]);
+    assert_ne!(state["prefs"]["links"]["slotA"]["replayId"], first);
+    assert_eq!(state["prefs"]["links"]["slotB"]["replayId"], first);
+    undo_all(&mut app, &renamed["id"]);
+    undo_all(&mut app, &earlier["id"]);
+    let state = app.dispatch("snapshot", &json!({})).unwrap();
+    assert_eq!(state["prefs"]["marks"], marks);
+    assert_eq!(state["prefs"]["links"], links);
 }
 
 #[test]

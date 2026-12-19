@@ -226,6 +226,7 @@ impl Desktop {
                     path,
                     data: Some(data),
                     expected: None,
+                    restore: None,
                     backup_only: false,
                     external: destination.is_some(),
                 });
@@ -235,6 +236,7 @@ impl Desktop {
                     path: entry.path.clone(),
                     data: None,
                     expected: Some(expected),
+                    restore: None,
                     backup_only: operation == "backup",
                     external: false,
                 });

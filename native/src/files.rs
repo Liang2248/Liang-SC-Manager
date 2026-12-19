@@ -34,6 +34,7 @@ pub struct Change {
     pub path: PathBuf,
     pub data: Option<Vec<u8>>,
     pub expected: Option<String>,
+    pub(crate) restore: Option<RestoreGuard>,
     pub backup_only: bool,
     pub external: bool,
 }
@@ -263,6 +264,43 @@ struct Stamp {
     size: u64,
 }
 
+#[derive(Debug, Clone)]
+pub(crate) struct RestoreGuard {
+    preview: Option<Stamp>,
+    source: Option<String>,
+}
+
+impl Stamp {
+    fn file_key(&self, root: &str, relative: &str, sum: &str) -> Checked<String> {
+        if self.index == 0 {
+            return Err("无法核实本地文件标识，已停止操作。".into());
+        }
+        Ok(digest(
+            format!(
+                "{root}\0{}\0{sum}\0{}:{}",
+                relative.to_uppercase(),
+                self.volume,
+                self.index
+            )
+            .as_bytes(),
+        ))
+    }
+}
+
+type Observed = Option<(Stamp, String)>;
+
+fn preview_token(observed: &Observed) -> Option<String> {
+    observed.as_ref().map(|(stamp, sum)| {
+        digest(
+            format!(
+                "{sum}:{}:{}:{}:{}:{}",
+                stamp.volume, stamp.index, stamp.created, stamp.modified, stamp.size
+            )
+            .as_bytes(),
+        )
+    })
+}
+
 fn stamp(file: &File) -> Checked<Stamp> {
     let mut info = BY_HANDLE_FILE_INFORMATION::default();
     if unsafe { GetFileInformationByHandle(file.as_raw_handle(), &mut info) } == 0 {
@@ -336,7 +374,7 @@ pub fn hash(path: &Path) -> Checked<String> {
     Ok(fingerprint(&mut open_read(path, false)?)?.1)
 }
 
-fn current(path: &Path, mutable: bool) -> Checked<Option<(Stamp, String)>> {
+fn current(path: &Path, mutable: bool) -> Checked<Observed> {
     local(path, true)?;
     if !path.try_exists().map_err(file_error)? {
         return Ok(None);
@@ -482,6 +520,10 @@ struct Item {
     path: String,
     before: Option<String>,
     after: Option<String>,
+    #[serde(default)]
+    before_id: Option<String>,
+    #[serde(default)]
+    restored_from: Option<String>,
     size: u64,
     backup_only: bool,
     external: bool,
@@ -514,6 +556,8 @@ struct Progress {
     state: Phase,
     backed_up: usize,
     applied: usize,
+    #[serde(default)]
+    written: Vec<Option<String>>,
 }
 
 struct Plan {
@@ -596,7 +640,12 @@ fn prepare(root: &Path, storage: &Path, changes: Vec<Change>) -> Checked<Vec<Pla
             allowed(root, path.strip_prefix(root).map_err(|_| OUTSIDE)?)?
         };
         let (before, content) = current(path, !change.backup_only)?.unzip();
-        if content != change.expected {
+        if content != change.expected
+            || change
+                .restore
+                .as_ref()
+                .is_some_and(|guard| guard.preview != before)
+        {
             return Err(STALE.into());
         }
         if before.as_ref().is_some_and(|item| item.size > MAX_BYTES)
@@ -691,7 +740,7 @@ fn atomic(
     path: &Path,
     data: &[u8],
     replace: bool,
-    validate: impl FnOnce() -> Checked<()>,
+    validate: impl FnOnce(&Stamp) -> Checked<()>,
 ) -> Checked<()> {
     let parent = path.parent().ok_or(NOT_LOCAL)?;
     let _pins = create_dir(parent)?;
@@ -706,7 +755,9 @@ fn atomic(
         file.write_all(data).map_err(file_error)?;
         file.sync_all().map_err(file_error)?;
         drop(file);
-        if hash(&temp)? != digest(data) {
+        let mut staged_handle = open_read(&temp, false)?;
+        let (staged, sum) = fingerprint(&mut staged_handle)?;
+        if sum != digest(data) {
             return Err("临时文件校验失败。".into());
         }
         local(path, true)?;
@@ -719,7 +770,8 @@ fn atomic(
             } else {
                 0
             };
-        validate()?;
+        validate(&staged)?;
+        drop(staged_handle);
         if unsafe { MoveFileExW(source.as_ptr(), target.as_ptr(), flags) } == 0 {
             return Err(file_error(io::Error::last_os_error()));
         }
@@ -766,6 +818,7 @@ fn root_id(root: &Path) -> Checked<String> {
 
 fn start(root: &Path, storage: &Path, title: &str, plans: &[Plan]) -> Checked<(Record, Progress)> {
     let mut items = Vec::with_capacity(plans.len());
+    let scope = root_id(root)?;
     for plan in plans {
         let change = &plan.change;
         let relative = if change.external {
@@ -773,8 +826,20 @@ fn start(root: &Path, storage: &Path, title: &str, plans: &[Plan]) -> Checked<(R
         } else {
             change.path.strip_prefix(root).map_err(|_| OUTSIDE)?
         };
+        let path = relative.to_str().ok_or(NOT_LOCAL)?.replace('\\', "/");
+        let before_id = plan
+            .before
+            .as_ref()
+            .zip(change.expected.as_deref())
+            .map(|(identity, sum)| identity.file_key(&scope, &path, sum))
+            .transpose()?;
         items.push(Item {
-            path: relative.to_str().ok_or(NOT_LOCAL)?.replace('\\', "/"),
+            path,
+            before_id,
+            restored_from: change
+                .restore
+                .as_ref()
+                .and_then(|guard| guard.source.clone()),
             before: change.expected.clone(),
             after: plan.after.clone(),
             size: plan.before.as_ref().map_or(0, |stamp| stamp.size),
@@ -784,11 +849,11 @@ fn start(root: &Path, storage: &Path, title: &str, plans: &[Plan]) -> Checked<(R
         });
     }
     let record = Record {
-        version: 2,
+        version: 3,
         id: identifier(),
         title: title.to_owned(),
         date: Local::now().format("%Y-%m-%d %H:%M:%S%.3f").to_string(),
-        root: root_id(root)?,
+        root: scope,
         items,
     };
     let manifest = serde_json::to_vec(&record).map_err(|_| INVALID)?;
@@ -800,12 +865,13 @@ fn start(root: &Path, storage: &Path, title: &str, plans: &[Plan]) -> Checked<(R
         state: Phase::BackingUp,
         backed_up: 0,
         applied: 0,
+        written: vec![None; plans.len()],
     };
     atomic(
         &journal(storage, &record.id, "json"),
         &manifest,
         false,
-        || Ok(()),
+        |_| Ok(()),
     )?;
     save_progress(storage, &record.id, &progress, false)?;
     Ok((record, progress))
@@ -816,7 +882,7 @@ fn save_progress(storage: &Path, id: &str, progress: &Progress, replace: bool) -
         &journal(storage, id, "state"),
         &serde_json::to_vec(progress).map_err(|_| INVALID)?,
         replace,
-        || Ok(()),
+        |_| Ok(()),
     )
 }
 
@@ -831,7 +897,7 @@ fn check_game_before_write() -> Checked<()> {
     }
 }
 
-fn execute(root: &Path, storage: &Path, title: &str, plans: Vec<Plan>) -> Checked<Value> {
+fn execute(root: &Path, storage: &Path, title: &str, plans: Vec<Plan>) -> Checked<Record> {
     if plans
         .iter()
         .any(|plan| !plan.change.external && !plan.change.backup_only)
@@ -855,7 +921,7 @@ fn execute(root: &Path, storage: &Path, title: &str, plans: Vec<Plan>) -> Checke
     }
     progress.state = Phase::Applying;
     save_progress(storage, &record.id, &progress, true)?;
-    let mut copies = HashMap::<&str, Vec<&Path>>::new();
+    let mut copies = HashMap::<&str, Vec<(&Path, Stamp)>>::new();
     for (index, plan) in plans.iter().enumerate() {
         let change = &plan.change;
         if !change.backup_only {
@@ -868,15 +934,33 @@ fn execute(root: &Path, storage: &Path, title: &str, plans: Vec<Plan>) -> Checke
                 recheck(root, plan)
             };
             if let Some(data) = &change.data {
-                atomic(&change.path, data, change.expected.is_some(), validate)?;
+                atomic(&change.path, data, change.expected.is_some(), |staged| {
+                    if !change.external {
+                        let item = &record.items[index];
+                        progress.written[index] = Some(staged.file_key(
+                            &record.root,
+                            &item.path,
+                            item.after.as_deref().ok_or(INVALID)?,
+                        )?);
+                        save_progress(storage, &record.id, &progress, true)?;
+                        #[cfg(test)]
+                        tests::fault("after_identity", index)?;
+                    }
+                    validate()
+                })?;
             } else {
                 let _pins = check_local(&change.path, false, true)?;
                 let old = change.expected.as_deref().ok_or(STALE)?;
+                let mut pinned_copies = Vec::new();
                 if let Some(targets) = copies.get(old) {
-                    for target in targets {
-                        if hash(target)? != old {
+                    for (target, copied) in targets {
+                        pinned_copies.extend(check_local(target, false, true)?);
+                        let mut copy = open_read(target, false)?;
+                        let (identity, sum) = fingerprint(&mut copy)?;
+                        if &identity != copied || sum != old {
                             return Err("副本已变化，已保留源文件。".into());
                         }
+                        pinned_copies.push(copy);
                     }
                 }
                 validate()?;
@@ -900,11 +984,21 @@ fn execute(root: &Path, storage: &Path, title: &str, plans: Vec<Plan>) -> Checke
             }
             #[cfg(test)]
             tests::fault("after_commit", index)?;
-            if current(&change.path, false)?.map(|(_, sum)| sum) != plan.after {
+            let (identity, content) = current(&change.path, false)?.unzip();
+            if content != plan.after {
                 return Err("提交后回读校验失败。".into());
             }
-            if let Some(sum) = &plan.after {
-                copies.entry(sum).or_default().push(&change.path);
+            if let (Some(sum), Some(identity)) = (&plan.after, identity) {
+                if !change.external
+                    && Some(identity.file_key(&record.root, &record.items[index].path, sum)?)
+                        != progress.written[index]
+                {
+                    return Err("提交后文件身份变化，已停止后续操作。".into());
+                }
+                copies
+                    .entry(sum)
+                    .or_default()
+                    .push((&change.path, identity));
             }
         }
         progress.applied = index + 1;
@@ -914,9 +1008,7 @@ fn execute(root: &Path, storage: &Path, title: &str, plans: Vec<Plan>) -> Checke
     }
     progress.state = Phase::Completed;
     save_progress(storage, &record.id, &progress, true)?;
-    Ok(
-        json!({"id":record.id,"title":title,"date":record.date,"state":"completed","count":record.items.len()}),
-    )
+    Ok(record)
 }
 
 fn separate(root: &Path, storage: &Path) -> Checked<()> {
@@ -932,7 +1024,40 @@ fn separate(root: &Path, storage: &Path) -> Checked<()> {
     Ok(())
 }
 
+impl Record {
+    fn receipt(&self) -> Value {
+        json!({"id":self.id,"title":self.title,"date":self.date,"state":"completed","count":self.items.len()})
+    }
+}
+
 pub fn apply(root: &Path, storage: &Path, title: &str, changes: Vec<Change>) -> Checked<Value> {
+    Ok(apply_record(root, storage, title, changes)?.receipt())
+}
+
+pub(crate) fn apply_with_origins(
+    root: &Path,
+    storage: &Path,
+    title: &str,
+    changes: Vec<Change>,
+) -> Checked<(Value, HashMap<PathBuf, String>)> {
+    let catalog = Catalog::read(storage)?;
+    let record = apply_record(root, storage, title, changes)?;
+    let mut origins = HashMap::new();
+    for item in &record.items {
+        let identity = if item.after.is_none() {
+            &item.before_id
+        } else {
+            &item.restored_from
+        };
+        if let Some(key) = identity {
+            let original = catalog.ancestry(key).last().unwrap_or(key);
+            origins.insert(root.join(&item.path), original.to_owned());
+        }
+    }
+    Ok((record.receipt(), origins))
+}
+
+fn apply_record(root: &Path, storage: &Path, title: &str, changes: Vec<Change>) -> Checked<Record> {
     if title.trim().is_empty() || title.len() > 512 || title.chars().any(char::is_control) {
         return Err("请提供有效操作说明。".into());
     }
@@ -962,12 +1087,16 @@ fn load(storage: &Path, id: &str) -> Checked<(Record, Progress)> {
     }
     let manifest = read_bytes(&journal(storage, id, "json"), MAX_MANIFEST)?;
     let record: Record = serde_json::from_slice(&manifest).map_err(|_| INVALID)?;
-    let progress: Progress =
-        serde_json::from_slice(&read_bytes(&journal(storage, id, "state"), 4096)?)
-            .map_err(|_| INVALID)?;
+    let progress: Progress = serde_json::from_slice(&read_bytes(
+        &journal(storage, id, "state"),
+        4096 + 68 * MAX_CHANGES as u64,
+    )?)
+    .map_err(|_| INVALID)?;
     let count = record.items.len();
     if record.id != id
-        || record.version != 2
+        || !matches!(record.version, 2 | 3)
+        || (record.version == 2 && !progress.written.is_empty())
+        || (record.version == 3 && progress.written.len() != count)
         || record.title.trim().is_empty()
         || record.title.len() > 512
         || record.date.len() > 64
@@ -983,7 +1112,29 @@ fn load(storage: &Path, id: &str) -> Checked<(Record, Progress)> {
         return Err(INVALID.into());
     }
     let mut seen = HashSet::new();
-    for item in &record.items {
+    for (index, item) in record.items.iter().enumerate() {
+        let written = progress.written.get(index).and_then(Option::as_deref);
+        let writes_file = item.after.is_some() && !item.external && !item.backup_only;
+        if (record.version == 2 && (item.before_id.is_some() || item.restored_from.is_some()))
+            || (record.version == 3 && item.before_id.is_some() != item.before.is_some())
+            || item
+                .before_id
+                .as_deref()
+                .is_some_and(|key| !valid_hex(key, 64))
+            || item
+                .restored_from
+                .as_deref()
+                .is_some_and(|key| !writes_file || !valid_hex(key, 64))
+            || written.is_some_and(|key| {
+                !writes_file
+                    || !valid_hex(key, 64)
+                    || progress.state == Phase::BackingUp
+                    || index > progress.applied
+            })
+            || (record.version == 3 && writes_file && index < progress.applied && written.is_none())
+        {
+            return Err(INVALID.into());
+        }
         if !item.path.split('/').all(valid_name)
             || item.size > MAX_BYTES
             || item
@@ -1007,13 +1158,61 @@ fn load(storage: &Path, id: &str) -> Checked<(Record, Progress)> {
     Ok((record, progress))
 }
 
+#[derive(Default)]
+struct Catalog {
+    records: HashMap<String, Checked<(Record, Progress)>>,
+    origins: HashMap<String, String>,
+}
+
+impl Catalog {
+    fn read(storage: &Path) -> Checked<Self> {
+        let mut result = Self::default();
+        let dir = storage.join("operations");
+        local(&dir, true)?;
+        if !dir.try_exists().map_err(file_error)? {
+            return Ok(result);
+        }
+        for file in fs::read_dir(dir).map_err(file_error)? {
+            let path = file.map_err(file_error)?.path();
+            if path.extension().is_none_or(|ext| ext != "json") {
+                continue;
+            }
+            let Some(id) = path
+                .file_stem()
+                .and_then(|name| name.to_str())
+                .filter(|id| valid_hex(id, 32))
+            else {
+                continue;
+            };
+            let operation = load(storage, id);
+            if let Ok((record, progress)) = &operation {
+                for (item, written) in record.items.iter().zip(&progress.written) {
+                    if let (Some(key), Some(source)) = (written, &item.restored_from) {
+                        result.origins.insert(key.clone(), source.clone());
+                    }
+                }
+            }
+            result.records.insert(id.to_owned(), operation);
+        }
+        Ok(result)
+    }
+
+    fn ancestry<'a>(&'a self, key: &'a str) -> impl Iterator<Item = &'a str> {
+        std::iter::successors(Some(key), |current| {
+            self.origins.get(*current).map(String::as_str)
+        })
+        .take(self.origins.len() + 1)
+    }
+}
+
 fn inspect(
     root: &Path,
     storage: &Path,
+    catalog: &Catalog,
     record: &Record,
     progress: &Progress,
     index: usize,
-) -> Checked<(&'static str, bool, Option<String>)> {
+) -> Checked<(&'static str, bool, Observed)> {
     let item = record.items.get(index).ok_or(INVALID)?;
     if item.external {
         return Ok((
@@ -1035,8 +1234,9 @@ fn inspect(
     if allowed(root, relative)? != item.switch {
         return Err(INVALID.into());
     }
-    let actual = current(&path, false)?.map(|(_, sum)| sum);
-    if actual == item.before {
+    let observed = current(&path, false)?;
+    let actual = observed.as_ref().map(|(_, sum)| sum);
+    if actual == item.before.as_ref() {
         return Ok((
             if item.backup_only {
                 "与备份一致"
@@ -1044,11 +1244,25 @@ fn inspect(
                 "已恢复或未提交"
             },
             false,
-            actual,
+            observed,
         ));
     }
-    if index > progress.applied || (!item.backup_only && actual != item.after) {
-        return Ok(("存在外部改动，已保护", false, actual));
+    if index > progress.applied || (!item.backup_only && actual != item.after.as_ref()) {
+        return Ok(("存在外部改动，已保护", false, observed));
+    }
+    if let Some((identity, sum)) = &observed {
+        if record.version == 2 {
+            return Ok(("旧记录没有文件身份，已保护现有文件", false, observed));
+        }
+        if !item.backup_only {
+            let key = identity.file_key(&record.root, &item.path, sum)?;
+            if !progress.written[index]
+                .as_deref()
+                .is_some_and(|written| catalog.ancestry(&key).any(|ancestor| ancestor == written))
+            {
+                return Ok(("无法确认是原操作的文件，已保护", false, observed));
+            }
+        }
     }
     if actual.is_some()
         && fs::symlink_metadata(&path)
@@ -1056,7 +1270,7 @@ fn inspect(
             .permissions()
             .readonly()
     {
-        return Ok((READ_ONLY, false, actual));
+        return Ok((READ_ONLY, false, observed));
     }
     if let Some(expected) = &item.before {
         let backup = storage.join("backups").join(&record.id).join(relative);
@@ -1083,29 +1297,15 @@ fn inspect(
     } else {
         "已提交，可撤销"
     };
-    Ok((status, true, actual))
+    Ok((status, true, observed))
 }
 
 pub fn history(root: &Path, storage: &Path) -> Checked<Value> {
-    let dir = storage.join("operations");
-    local(&dir, true)?;
-    if !dir.try_exists().map_err(file_error)? {
-        return Ok(json!([]));
-    }
+    let catalog = Catalog::read(storage)?;
     let scope = root_id(root).ok();
     let mut records = Vec::new();
-    for file in fs::read_dir(dir).map_err(file_error)? {
-        let path = file.map_err(file_error)?.path();
-        if path.extension().is_none_or(|ext| ext != "json") {
-            continue;
-        }
-        let Some(id) = path.file_stem().and_then(|name| name.to_str()) else {
-            continue;
-        };
-        if !valid_hex(id, 32) {
-            continue;
-        }
-        let Ok((record, progress)) = load(storage, id) else {
+    for (id, operation) in &catalog.records {
+        let Ok((record, progress)) = operation else {
             records.push(
                 json!({"id":id,"title":"无法读取的记录","date":"","state":"corrupt","items":[]}),
             );
@@ -1116,10 +1316,12 @@ pub fn history(root: &Path, storage: &Path) -> Checked<Value> {
             let info = if scope.as_ref() != Some(&record.root) {
                 Err("请切回原资料目录。".to_string())
             } else {
-                inspect(root, storage, &record, &progress, index)
+                inspect(root, storage, &catalog, record, progress, index)
             };
             let (status, can_restore, actual) = match info {
-                Ok((status, allowed, actual)) => (status.to_owned(), allowed, actual),
+                Ok((status, allowed, observed)) => {
+                    (status.to_owned(), allowed, preview_token(&observed))
+                }
                 Err(error) => (error, false, None),
             };
             items.push(json!({"path":item.path,"status":status,"canRestore":can_restore,"current":actual,"size":item.size,"backupOnly":item.backup_only}));
@@ -1142,7 +1344,12 @@ pub(crate) fn restore_plan(
     selection: &Value,
 ) -> Checked<Vec<Change>> {
     separate(root, storage)?;
-    let (record, progress) = load(storage, id)?;
+    let catalog = Catalog::read(storage)?;
+    let (record, progress) = catalog
+        .records
+        .get(id)
+        .and_then(|result| result.as_ref().ok())
+        .ok_or(INVALID)?;
     if record.root != root_id(root)? {
         return Err("请切回原资料目录。".into());
     }
@@ -1159,7 +1366,7 @@ pub(crate) fn restore_plan(
             .and_then(Value::as_u64)
             .and_then(|value| usize::try_from(value).ok())
             .ok_or(INVALID)?;
-        let expected = match entry.get("current") {
+        let preview = match entry.get("current") {
             Some(Value::String(value)) if valid_hex(value, 64) => Some(value.clone()),
             Some(Value::Null) => None,
             _ => return Err(INVALID.into()),
@@ -1168,10 +1375,15 @@ pub(crate) fn restore_plan(
             return Err("请勿重复选择同一文件。".into());
         }
         let item = record.items.get(index).ok_or(INVALID)?;
-        let (status, allowed, actual) = inspect(root, storage, &record, &progress, index)?;
-        if !allowed || actual != expected {
+        let (status, allowed, observed) =
+            inspect(root, storage, &catalog, record, progress, index)?;
+        if !allowed {
             return Err(format!("请刷新后重新选择。{status}"));
         }
+        if preview_token(&observed) != preview {
+            return Err(STALE.into());
+        }
+        let (identity, expected) = observed.unzip();
         let data = if let Some(original) = &item.before {
             bytes += item.size;
             if bytes > MAX_BYTES {
@@ -1189,6 +1401,10 @@ pub(crate) fn restore_plan(
         changes.push(Change {
             path: root.join(&item.path),
             expected,
+            restore: Some(RestoreGuard {
+                preview: identity,
+                source: item.before_id.clone(),
+            }),
             data,
             backup_only: false,
             external: false,

@@ -64,6 +64,7 @@ pub fn write(
         path,
         data: Some(data),
         expected: None,
+        restore: None,
         backup_only: false,
         external: false,
     };
@@ -163,6 +164,7 @@ pub fn write(
             path,
             data: None,
             expected: Some(hash),
+            restore: None,
             backup_only: false,
             external: false,
         });

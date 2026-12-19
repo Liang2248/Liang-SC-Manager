@@ -69,6 +69,7 @@ fn change(path: &Path, data: Option<&[u8]>) -> Change {
     Change {
         path: path.to_owned(),
         expected: hash(path).ok(),
+        restore: None,
         data: data.map(|bytes| bytes.to_vec()),
         backup_only: false,
         external: false,
@@ -95,7 +96,7 @@ impl Fixture {
             &self.root,
             &self.storage,
             id,
-            &json!([{"index":index,"current":hash(path).ok()}]),
+            &json!([{"index":index,"current":preview_token(&current(path, false)?)}]),
         )
     }
     fn original(&self, id: &str, path: &Path) -> PathBuf {
@@ -295,6 +296,143 @@ fn new_copy_changed_before_source_removal_keeps_source() {
 }
 
 #[test]
+fn move_preserves_source_when_copy_is_replaced_with_equal_bytes() {
+    let case = setup();
+    let target = case.replay.with_file_name("copy.SC2Replay");
+    let replaced = target.clone();
+    INJECT.with(|slot| {
+        *slot.borrow_mut() = Some(Box::new(move |phase, index| {
+            if phase == "before_commit" && index == 1 {
+                fs::rename(&replaced, replaced.with_file_name("other.SC2Replay")).unwrap();
+                write(&replaced, b"replay-v1");
+            }
+            Ok(())
+        }))
+    });
+    let result = case.run(vec![
+        change(&case.replay, None),
+        change(&target, Some(b"replay-v1")),
+    ]);
+    reset();
+    assert!(result.is_err());
+    assert_eq!(fs::read(&case.replay).unwrap(), b"replay-v1");
+    assert_eq!(fs::read(&target).unwrap(), b"replay-v1");
+    assert_eq!(case.records()[0]["items"][0]["canRestore"], false);
+}
+
+#[test]
+fn validated_copy_stays_pinned_until_source_removal() {
+    let case = setup();
+    let target = case.replay.with_file_name("copy.SC2Replay");
+    let replacing = target.clone();
+    let elsewhere = target.with_file_name("elsewhere.SC2Replay");
+    let attempted = std::rc::Rc::new(std::cell::Cell::new(false));
+    let invoked = attempted.clone();
+    let mut checks = 0;
+    INJECT.with(|slot| {
+        *slot.borrow_mut() = Some(Box::new(move |phase, _| {
+            if phase == "game" {
+                checks += 1;
+                if checks == 3 {
+                    invoked.set(true);
+                    if fs::rename(&replacing, &elsewhere).is_ok() {
+                        write(&replacing, b"replay-v1");
+                    }
+                }
+            }
+            Ok(())
+        }));
+    });
+    let result = case.run(vec![
+        change(&case.replay, None),
+        change(&target, Some(b"replay-v1")),
+    ]);
+    reset();
+    assert!(attempted.get());
+    assert!(!target.with_file_name("elsewhere.SC2Replay").exists());
+    let id = result.unwrap();
+    assert!(!case.replay.exists());
+    assert_eq!(fs::read(&target).unwrap(), b"replay-v1");
+    case.undo(&id, 0, &target).unwrap();
+    case.undo(&id, 1, &case.replay).unwrap();
+}
+
+#[test]
+fn pending_identity_before_rename_does_not_authorize_a_later_copy() {
+    let case = setup();
+    let target = case.replay.with_file_name("pending.SC2Replay");
+    interrupt("after_identity", 0);
+    let result = case.run(vec![change(&target, Some(b"replay-v1"))]);
+    reset();
+    assert!(result.unwrap_err().contains("after_identity"));
+    assert!(!target.exists());
+    write(&target, b"replay-v1");
+    let journal = case.records();
+    assert_eq!(journal[0]["state"], "applying");
+    assert_eq!(journal[0]["items"][0]["canRestore"], false);
+    assert!(case
+        .undo(journal[0]["id"].as_str().unwrap(), 0, &target)
+        .is_err());
+    assert_eq!(fs::read(&target).unwrap(), b"replay-v1");
+}
+
+#[test]
+fn preview_and_pending_restore_reject_equal_content_replacements() {
+    let case = setup();
+    let id = case.run(vec![snapshot(&case.bank)]).unwrap();
+    write(&case.bank, b"progress-v2");
+    let select = || json!([{"index":0,"current":case.records()[0]["items"][0]["current"]}]);
+    let stale = select();
+    fs::rename(&case.bank, case.bank.with_file_name("second.SC2Bank")).unwrap();
+    write(&case.bank, b"progress-v2");
+    assert!(restore(&case.root, &case.storage, &id, &stale).is_err());
+    let planned = restore_plan(&case.root, &case.storage, &id, &select()).unwrap();
+    fs::rename(&case.bank, case.bank.with_file_name("third.SC2Bank")).unwrap();
+    write(&case.bank, b"progress-v2");
+    assert!(case.run(planned).is_err());
+    assert_eq!(fs::read(&case.bank).unwrap(), b"progress-v2");
+    assert_eq!(case.records().as_array().unwrap().len(), 1);
+    case.undo(&id, 0, &case.bank).unwrap();
+    assert_eq!(fs::read(&case.bank).unwrap(), b"progress-v1");
+}
+
+#[test]
+fn legacy_journal_can_recreate_missing_files_but_not_destroy_current_ones() {
+    let case = setup();
+    let target = case.replay.with_file_name("renamed.SC2Replay");
+    let id = case
+        .run(vec![
+            change(&case.replay, None),
+            change(&target, Some(b"replay-v1")),
+        ])
+        .unwrap();
+    let manifest_path = journal(&case.storage, &id, "json");
+    let state_path = journal(&case.storage, &id, "state");
+    let mut manifest: Value = serde_json::from_slice(&fs::read(&manifest_path).unwrap()).unwrap();
+    let mut state: Value = serde_json::from_slice(&fs::read(&state_path).unwrap()).unwrap();
+    state.as_object_mut().unwrap().remove("written");
+    write(&state_path, &serde_json::to_vec(&state).unwrap());
+    assert_eq!(case.records()[0]["state"], "corrupt");
+    assert!(case.undo(&id, 0, &target).is_err());
+    manifest["version"] = json!(2);
+    for item in manifest["items"].as_array_mut().unwrap() {
+        item.as_object_mut().unwrap().remove("before_id");
+        item.as_object_mut().unwrap().remove("restored_from");
+    }
+    let serialized = serde_json::to_vec(&manifest).unwrap();
+    state["manifest"] = json!(digest(&serialized));
+    write(&manifest_path, &serialized);
+    write(&state_path, &serde_json::to_vec(&state).unwrap());
+    let history = case.records();
+    assert_eq!(history[0]["items"][0]["canRestore"], false);
+    assert_eq!(history[0]["items"][1]["canRestore"], true);
+    assert!(case.undo(&id, 0, &target).is_err());
+    case.undo(&id, 1, &case.replay).unwrap();
+    assert_eq!(fs::read(&case.replay).unwrap(), b"replay-v1");
+    assert_eq!(fs::read(&target).unwrap(), b"replay-v1");
+}
+
+#[test]
 fn interrupted_replacement_recovers_but_later_edit_is_protected() {
     let case = setup();
     interrupt("after_commit", 0);
@@ -471,7 +609,7 @@ fn creating_and_moving_hotkeys_across_accounts_never_overwrites_existing_files()
         .unwrap();
     assert!(!first.exists());
     assert_eq!(fs::read(&second).unwrap(), bytes);
-    let selection = json!([{"index":0,"current":digest(bytes)},{"index":1,"current":null}]);
+    let selection = json!([{"index":0,"current":case.records()[0]["items"][0]["current"]},{"index":1,"current":null}]);
     restore(&case.root, &case.storage, &id, &selection).unwrap();
     assert_eq!(fs::read(first).unwrap(), bytes);
     assert!(!second.exists());

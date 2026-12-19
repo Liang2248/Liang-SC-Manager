@@ -52,10 +52,15 @@ impl Desktop {
         {
             return Err("本地录像移动记录格式异常，请先备份并检查本机设置。".into());
         }
-        let receipt = files::apply(&self.root, &self.storage, title, changes)?;
         if added.is_empty() && removed.is_empty() {
-            return Ok(receipt);
+            return files::apply(&self.root, &self.storage, title, changes);
         }
+        let (receipt, origins) =
+            files::apply_with_origins(&self.root, &self.storage, title, changes)?;
+        let identities: HashMap<_, _> = origins
+            .into_iter()
+            .map(|(path, key)| (entry_id(&path), format!("file:{key}")))
+            .collect();
         let operation = receipt["id"].as_str().ok_or("无法核对操作编号。")?;
         let mut next = self.prefs.clone();
         if !moved.is_empty() {
@@ -64,10 +69,16 @@ impl Desktop {
                 added.remove(target);
             }
         }
-        for (source, hash) in removed {
-            moved
-                .entry(source.clone())
-                .or_insert_with(|| parked(&hash, &source));
+        for source in removed.into_keys() {
+            moved.entry(source.clone()).or_insert_with(|| {
+                parked(
+                    identities
+                        .get(&source)
+                        .map(String::as_str)
+                        .unwrap_or(operation),
+                    &source,
+                )
+            });
         }
         if let Some(previous) = undo {
             let linked: HashSet<_> = self.prefs["links"]
@@ -83,7 +94,7 @@ impl Desktop {
                 {
                     legacy
                 } else {
-                    parked(&hash, &target)
+                    parked(identities.get(&target).unwrap_or(&hash), &target)
                 };
                 moved.insert(source, target);
             }
