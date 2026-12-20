@@ -48,11 +48,14 @@ jobs:
           }
           $notes = "docs/releases/$version.md"
           if (!(Test-Path $notes)) { throw "缺少发行说明：$notes" }
+          $updateNotes = "docs/releases/$version-update.txt"
+          if (!(Test-Path $updateNotes)) { throw "缺少应用内更新摘要：$updateNotes" }
           "channel=$channel" >> $env:GITHUB_OUTPUT
           "version=$version" >> $env:GITHUB_OUTPUT
           "prerelease=$prerelease" >> $env:GITHUB_OUTPUT
           "title=$title" >> $env:GITHUB_OUTPUT
           "notes=$notes" >> $env:GITHUB_OUTPUT
+          "update_notes=$updateNotes" >> $env:GITHUB_OUTPUT
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
@@ -114,7 +117,7 @@ jobs:
           $key = Join-Path $env:RUNNER_TEMP 'stable-update-key.pem'
           try {
             [System.IO.File]::WriteAllText($key, $env:UPDATE_PRIVATE_KEY, [System.Text.UTF8Encoding]::new($false))
-            python -X utf8 -m scripts.publish_windows --channel stable --private-key $key --notes-file "${{ steps.release.outputs.notes }}"
+            python -X utf8 -m scripts.publish_windows --channel stable --private-key $key --notes-file "${{ steps.release.outputs.update_notes }}"
             if ($LASTEXITCODE -ne 0) { throw '正式版清单签发失败。' }
           } finally {
             Remove-Item -LiteralPath $key -Force -ErrorAction SilentlyContinue
@@ -129,7 +132,7 @@ jobs:
           $key = Join-Path $env:RUNNER_TEMP 'beta-update-key.pem'
           try {
             [System.IO.File]::WriteAllText($key, $env:UPDATE_PRIVATE_KEY, [System.Text.UTF8Encoding]::new($false))
-            python -X utf8 -m scripts.publish_windows --channel beta --private-key $key --notes-file "${{ steps.release.outputs.notes }}"
+            python -X utf8 -m scripts.publish_windows --channel beta --private-key $key --notes-file "${{ steps.release.outputs.update_notes }}"
             if ($LASTEXITCODE -ne 0) { throw '测试版清单签发失败。' }
           } finally {
             Remove-Item -LiteralPath $key -Force -ErrorAction SilentlyContinue

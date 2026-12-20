@@ -118,12 +118,12 @@ try {
 
 - 正式版标签为 `vX.Y.Z`，必须是普通 Release，附件包含 `latest.json`。其地址 `releases/latest/download/latest.json` 是正式版固定清单。
 - 测试版标签为 `beta-vX.Y.Z`，是预发布 Release。标签发布工作流还会维护固定预发布 `beta-channel`，上传并覆盖其中的 `latest.json`，作为测试版固定清单。实际 MSI、ZIP、`.sha256` 和 `.sig` 位于对应的 `beta-vX.Y.Z` Release。
-- 标签中的版本必须与 `native/Cargo.toml` 完全一致，发行说明位于 `docs/releases/X.Y.Z.md`。版本只支持三段十进制数字。任何后续发布都必须使用更高数字版本，例如先发布 `v0.4.0` 正式版，再发布 `beta-v0.4.1` 测试版，下一份正式版使用 `v0.4.2`；客户端和 Windows Installer 都不会自动降级。
+- 标签中的版本必须与 `native/Cargo.toml` 完全一致。发布页完整说明位于 `docs/releases/X.Y.Z.md`，应用内显示的简短纯文本摘要在 `docs/releases/X.Y.Z-update.txt`。版本只支持三段十进制数字。任何后续发布都必须使用更高数字版本，例如先发布 `v0.4.0` 正式版，再发布 `beta-v0.4.1` 测试版，下一份正式版使用 `v0.4.2`；客户端和 Windows Installer 都不会自动降级。
 - `.github/workflows/release.yml` 只由上述标签触发。它在独立 GitHub 运行器上执行 Ruff、Python 发行与采样测试、前端构建、原生 Release 构建、普通 EXE 与独立 ZIP 的合成资料自检、离线界面测试、Rust 测试和完整 MSI/ZIP/CAB 静态验包；全部通过后才写临时私钥、签发清单并上传。
 
 ### 自动发布步骤
 
-1. 更新版本号（`native/Cargo.toml`、`native/Cargo.lock`、`web/package.json`、`web/package-lock.json`），补齐 `docs/releases/X.Y.Z.md`，提交并推送 `main`。
+1. 更新版本号（`native/Cargo.toml`、`native/Cargo.lock`、`web/package.json`、`web/package-lock.json`），补齐发布页说明 `docs/releases/X.Y.Z.md` 与应用内摘要 `docs/releases/X.Y.Z-update.txt`，提交并推送 `main`。
 2. 确认 `main` 的普通 Windows CI 已通过，且仓库 Secrets 中两条私钥均存在。按版本递增顺序推送与版本一致的标签，例如先推正式版 `v0.4.0`，再推测试版 `beta-v0.4.1`。标签必须指向已经推送的提交。
 3. 工作流创建草稿 Release，上传 MSI、便携 ZIP、MSI 的校验与签名文件、`SHA256SUMS.txt`、`release-manifest.json` 以及 `latest.json`，随后发布正式版或预发布。测试版最后覆盖 `beta-channel` 中的 `latest.json`；在替换前旧清单继续可用，客户端不会看到未上传完成的安装包。
 4. 在工作流日志中只检查步骤和汇总，不打印私钥。完成后下载 Release 的 MSI 或 ZIP，核对 SHA-256；随后分别请求正式版和测试版清单，确认 `channel`、`version`、`platforms.windows-x86_64.url` 与 Release 附件一致。客户端测试使用合成签名源，不依赖生产密钥。
@@ -133,7 +133,7 @@ try {
 只有授权的维护者才在工作树外准备私钥并运行签发。脚本先核对完整构建和 MSI，再确认私钥与指定通道公钥匹配：
 
 ```powershell
-python -X utf8 -m scripts.publish_windows --channel stable --private-key <工作树外PEM> --notes-file docs/releases/0.4.0.md
+python -X utf8 -m scripts.publish_windows --channel stable --private-key <工作树外PEM> --notes-file docs/releases/0.4.0-update.txt
 ```
 
 输出为 `out/dist/latest.json`、`LiangSCManager-X.Y.Z-x64.msi.sha256` 与 `LiangSCManager-X.Y.Z-x64.msi.sig`。签名覆盖去掉 `signature`、按键排序且无多余空白的 UTF-8 JSON；`.sig` 与清单签名相同。脚本本身不上传任何文件，正式分发由上述标签工作流完成。
