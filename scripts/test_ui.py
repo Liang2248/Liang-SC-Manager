@@ -334,8 +334,13 @@ class OfflineUITest(unittest.TestCase):
         self.expect_generic_controls()
 
     def find_command(self, name: str) -> None:
-        self.page.keyboard.press("Control+f")
         search = self.page.get_by_role("textbox", name="搜索功能、单位或按键")
+        expect(search).to_be_visible()
+        for _ in range(5):
+            self.page.keyboard.press("Control+f")
+            if search.evaluate("node => document.activeElement === node"):
+                break
+            self.page.wait_for_timeout(100)
         expect(search).to_be_focused()
         search.fill(name)
         expect(self.page.locator(".keys-option")).to_have_count(1)
