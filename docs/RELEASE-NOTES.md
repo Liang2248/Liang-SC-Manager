@@ -1,4 +1,14 @@
-# 0.4.0 · 正式版 · Windows x64 双通道更新
+# 0.4.1 · 测试版 · Windows x64 双通道更新
+
+[正式版下载（最新稳定 Release）](https://github.com/Liang2248/Liang-SC-Manager/releases/latest) · [全部 Release 与测试版](https://github.com/Liang2248/Liang-SC-Manager/releases)
+
+这是双通道更新的首个测试版，用于验证从正式版 `0.4.0` 切换到测试版后的在线检查与升级。请在发布页的 Assets 中选择 MSI 为当前用户安装，或完整解压便携 ZIP 后运行 `LiangSCManager.exe`；请保留同目录的 `WebView2Loader.dll`，勿单独复制 EXE。
+
+- 本版由 `beta-v0.4.1` 标签自动构建、测试、静态验包、使用测试版专用密钥签发，并上传到预发布 Release 与固定 `beta-channel` 清单。
+- 测试版与正式版使用独立清单、公钥和标签；切换通道会取消旧任务、清空候选项并重置检查节流。检查、下载和安装均核对当前通道、版本、目标 URL、大小、SHA-256 与签名，不支持自动降级。
+- 功能与 0.4.0 相同；快捷键、账号、录像、存档、恢复及无标题栏窗口说明见下方 0.4.0 与历史记录。项目代码采用 [MIT](../LICENSE)。
+
+## 历史版本 · 0.4.0 · 正式版 · Windows x64 双通道更新
 
 [正式版下载（最新稳定 Release）](https://github.com/Liang2248/Liang-SC-Manager/releases/latest) · [全部 Release 与测试版](https://github.com/Liang2248/Liang-SC-Manager/releases)
 
