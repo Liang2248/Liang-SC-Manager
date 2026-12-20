@@ -24,6 +24,8 @@ jobs:
       CARGO_TARGET_DIR: ${{ github.workspace }}\out\target
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Validate stable or beta tag against Cargo.toml
         id: release
         shell: pwsh
