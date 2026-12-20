@@ -2,6 +2,10 @@
 
 ## 本地构建
 
+0.3.0 构建使用 `windres.exe` 编译窗口图标资源。将其所在目录加入 `PATH`，或用 `WINDRES` 环境变量指定可执行文件的完整路径。构建输出到 `out/dist`，本地清单位于 `out/release-manifest.json`。`out` 由 Git 忽略，按清单取用本次文件。
+
+完整验包静态读取 MSI 数据库和内嵌 CAB，不运行安装器。核对安装状态时不要查询 `Win32_Product`，以免触发 Windows Installer 一致性检查。安装、升级、回滚和卸载须单独在获准的隔离环境验证。
+
 在 Windows x64 的仓库根目录执行。需要 Python 3.12+ x64（建议 3.13）、Node.js 22 和 npm、Rust stable **x86_64-pc-windows-gnu**、MinGW-w64 x64 工具（含 `dlltool.exe`）。程序使用系统 Microsoft Edge WebView2 Runtime；可从 [Microsoft WebView2 下载页](https://developer.microsoft.com/microsoft-edge/webview2/) 获取 Evergreen 运行时。仅构建工具使用 Python 和 Node.js。
 
 使用 rustup 时选择与 CI 相同的 GNU 主机版本，并把 MinGW 的 `mingw64\bin` 加入 PATH。首次安装前端依赖时允许 npm 读取锁定的包。Cargo 根据 `native/Cargo.lock` 解析依赖，生成 MSI 时如本地无缓存还需从 NuGet 下载校验过 SHA-256 的 WiX 3.14.1 工具包。
@@ -69,6 +73,22 @@ python -X utf8 -m scripts.measure_resources --soak-hours 2 --sample-interval 5 -
 
 此命令只读核对当前离线包和已有报告，不启动桌面程序。它检查 EXE 摘要、采样时长、点数和间隔、连续窗口、关闭耗时和临时目录清理状态。长测也会在写出报告后自动核对；返回非零时，已有报告仅供诊断。复核不能代替核对原始进程退出码。
 
+### 本机来源只读核验（可选）
+
+默认桌面自检使用隔离的合成账号。仅当资料目录已获授权时，才给 `scripts/smoke_windows.py` 加 `--documents` 并指定包含 `Accounts` 的游戏文档目录。只读扫描个人方案与核对安装目录中的游戏预设是两项独立检查，不能用其中一项替代另一项。
+
+下列 Rust 测试默认跳过。使用上文的 Rust 测试环境，仅在本机安装目录和个人资料获准只读核验后按需运行：
+
+```powershell
+cargo test --release --locked --manifest-path native/Cargo.toml --lib local_game_catalog_is_verified_and_cleared_after_switch -- --ignored --nocapture
+cargo test --release --locked --manifest-path native/Cargo.toml --test workflows local_profiles_match_source_and_keep_secondary_order -- --ignored --nocapture
+cargo test --release --locked --manifest-path native/Cargo.toml --test workflows installed_templates_create_edit_and_switch_in_synthetic_accounts -- --ignored
+```
+
+第一项核对游戏构建、七套预设、中文名称和全局键位，显示「离线参考」不能算读取成功。第二项只在内存中往返、编辑个人方案，核对副键顺序及原文件字节。第三项从本机读取预设，仅在临时合成账号里另存、设为默认、保存与撤销。只记录汇总，不提交个人文件、账号或路径。当前支持的构建与未解析项见[快捷键说明](KEYS-V2.md)，历次验证范围见[开发记录](STATUS.md)。
+
+在两项工作流所需的读取都已获准时，可给下方跨卷命令的 `--test workflows` 追加 `-- --include-ignored`，一次运行全部 28 项工作流。该参数只用于这一测试目标；游戏资源目录的单元测试仍须单独运行。
+
 ## 跨卷复测（可选）
 
 在已配置上述 Rust 测试环境的 PowerShell 中执行。默认测试在系统临时目录中创建相互独立的合成目录。若仓库的 `out` 与系统临时目录位于不同本地卷，可运行：
@@ -83,7 +103,7 @@ try {
 }
 ```
 
-也可把变量设为另一卷上已存在、可写、非联接的本地测试目录绝对路径，勿指定真实游戏目录。四项工作流只在该目录中新建的临时子目录中构造游戏资料，将应用数据和对外交换的文件留在系统临时目录。探针未收到 `ERROR_NOT_SAME_DEVICE` 时测试失败；不同卷不一定对应不同物理磁盘。另有目录联接回归需要系统临时目录支持 NTFS 联接并可使用 Windows PowerShell。
+也可把变量设为另一卷上已存在、可写、非联接的本地测试目录绝对路径，勿指定真实游戏目录。默认有 6 项工作流使用分卷环境，显式启用本机预设核验后另有 1 项。它们只在该目录下新建的临时子目录中构造游戏资料，将应用数据和对外交换的文件留在系统临时目录。探针未收到 `ERROR_NOT_SAME_DEVICE` 时测试失败；不同卷不一定对应不同物理磁盘。另有目录联接回归需要系统临时目录支持 NTFS 联接并可使用 Windows PowerShell。
 
 ## 更新与独立发布
 
