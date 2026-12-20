@@ -62,7 +62,7 @@ jobs:
           node-version: '22'
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - uses: msys2/setup-msys2@v4
+      - uses: msys2/setup-msys2@v2
         id: msys
         with:
           msystem: MINGW64
