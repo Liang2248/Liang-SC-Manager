@@ -8,25 +8,43 @@ const PACKAGE: &[u8] = b"synthetic offline test installer";
 
 fn fixture() -> (Channel, Value) {
     let channel = Channel::new(
+        ReleaseChannel::Stable,
         "Example/Release",
-        "2nsuRUu2UpEc6QSxdGz1bU+ZU017PtidEVlxYZhfpkQ=",
+        "0EqyMnQrtKs6E2i9RhXk5tAiSrcaAWuvhSCjMsl3hzc=",
     )
     .unwrap();
-    let value: Value = serde_json::from_str(r#"{"version":"1.2.3","notes":"测试一\n测试二","pub_date":"2026-12-19T12:00:00+00:00","platforms":{"windows-x86_64":{"url":"https://github.com/Example/Release/releases/download/v1.2.3/LiangSCManager-1.2.3-x64.msi","size":32,"sha256":"23c5779c2d58022fc12a59e11620bfac8259f0ff9978e2aa499b52c327190483"}},"signature":"cAaFN8ri5Upuq9/NcJitIQ0UNAc8pNpHXVfXQmxZtRUUblztx1ryAopmA+291QTMouVv+N56C9l0Ijb0RJJWDA=="}"#).unwrap();
+    let value: Value = serde_json::from_str(r#"{"channel":"stable","notes":"测试一\n测试二","platforms":{"windows-x86_64":{"sha256":"23c5779c2d58022fc12a59e11620bfac8259f0ff9978e2aa499b52c327190483","size":32,"url":"https://github.com/Example/Release/releases/download/v1.2.3/LiangSCManager-1.2.3-x64.msi"}},"pub_date":"2026-12-19T12:00:00+00:00","signature":"OPRS7nRCMeabtb4qMg4TQOwG01cr2fOTKkSVSUWcttrseXAh+9JaRg3awIQG/SDD3v4qsfm0ZxCFUV/zIx43Dw==","version":"1.2.3"}"#).unwrap();
     (channel, value)
 }
 
 fn signed(version: &str, revise: impl FnOnce(&mut Value)) -> (Channel, Value) {
-    let key = SigningKey::from_bytes(&[17u8; 32]);
+    signed_for(ReleaseChannel::Stable, version, revise)
+}
+
+fn signed_for(
+    kind: ReleaseChannel,
+    version: &str,
+    revise: impl FnOnce(&mut Value),
+) -> (Channel, Value) {
+    let seed = match kind {
+        ReleaseChannel::Stable => [23u8; 32],
+        ReleaseChannel::Beta => [19u8; 32],
+    };
+    let key = SigningKey::from_bytes(&seed);
     let channel = Channel::new(
+        kind,
         "Example/Release",
         &STANDARD.encode(key.verifying_key().to_bytes()),
     )
     .unwrap();
+    let tag = match kind {
+        ReleaseChannel::Stable => format!("v{version}"),
+        ReleaseChannel::Beta => format!("beta-v{version}"),
+    };
     let mut value = json!({
-        "notes":"测试更新", "version":version,
+        "notes":"测试更新", "version":version, "channel":kind.name(),
         "platforms":{"windows-x86_64": {
-            "url":format!("{}/download/v{version}/{}",channel.base,package_name(version)),
+            "url":format!("{}/download/{tag}/{}",channel.base,package_name(version)),
             "size":PACKAGE.len(),"sha256":format!("{:x}", Sha256::digest(PACKAGE))
         }}
     });
@@ -59,10 +77,75 @@ fn python_signed_manifest_round_trips_through_json() {
 }
 
 #[test]
-fn offline_when_channel_configuration_missing_or_invalid() {
-    if REPOSITORY.is_none() || PUBLIC_KEY.is_none() {
-        assert!(!configured());
-        assert_eq!(check().unwrap_err(), OFFLINE);
+fn legacy_stable_manifest_without_channel_remains_supported() {
+    let stable = Channel::new(
+        ReleaseChannel::Stable,
+        "Example/Release",
+        "2nsuRUu2UpEc6QSxdGz1bU+ZU017PtidEVlxYZhfpkQ=",
+    )
+    .unwrap();
+    let beta = Channel::new(
+        ReleaseChannel::Beta,
+        "Example/Release",
+        "2nsuRUu2UpEc6QSxdGz1bU+ZU017PtidEVlxYZhfpkQ=",
+    )
+    .unwrap();
+    let legacy = r#"{"version":"1.2.3","notes":"测试一\n测试二","pub_date":"2026-12-19T12:00:00+00:00","platforms":{"windows-x86_64":{"url":"https://github.com/Example/Release/releases/download/v1.2.3/LiangSCManager-1.2.3-x64.msi","size":32,"sha256":"23c5779c2d58022fc12a59e11620bfac8259f0ff9978e2aa499b52c327190483"}},"signature":"cAaFN8ri5Upuq9/NcJitIQ0UNAc8pNpHXVfXQmxZtRUUblztx1ryAopmA+291QTMouVv+N56C9l0Ijb0RJJWDA=="}"#;
+    let (manifest, _) = stable.parse(legacy.as_bytes()).unwrap();
+    assert_eq!(manifest.channel, ReleaseChannel::Stable);
+    assert!(beta.parse(legacy.as_bytes()).is_err());
+}
+
+#[test]
+fn python_signed_beta_manifest_uses_the_beta_feed_and_key() {
+    let beta = Channel::new(
+        ReleaseChannel::Beta,
+        "Example/Release",
+        "Zs1gi5KLiOUODv6qM/rxxDzv4HKUsLh+n+CrpqPPdjM=",
+    )
+    .unwrap();
+    let raw = r#"{"channel":"beta","notes":"测试版","platforms":{"windows-x86_64":{"sha256":"23c5779c2d58022fc12a59e11620bfac8259f0ff9978e2aa499b52c327190483","size":32,"url":"https://github.com/Example/Release/releases/download/beta-v1.2.3/LiangSCManager-1.2.3-x64.msi"}},"signature":"V/hTxlXCljVUdXt4kgdFaEPp5Z9UiMNSQvgW6Na4zIZkC6tHpgsIJvsQPpNUGOjzF6Shjw6ACq8kcbd9dUb1Cg==","version":"1.2.3"}"#;
+    let payload = beta
+        .check(|url| {
+            assert_eq!(
+                url,
+                "https://github.com/Example/Release/releases/download/beta-channel/latest.json"
+            );
+            Ok(Cursor::new(raw.as_bytes()))
+        })
+        .unwrap();
+    assert_eq!(payload["channel"], "beta");
+    let (manifest, _) = beta.parse(raw.as_bytes()).unwrap();
+    assert_eq!(manifest.channel, ReleaseChannel::Beta);
+}
+
+#[test]
+fn trusted_channels_are_validated_independently() {
+    assert!(configured());
+    assert!(configured_for("stable"));
+    assert!(configured_for("beta"));
+    assert_eq!(check("other").unwrap_err(), "更新通道无效，请重新选择。");
+    let stable = Channel::configured(ReleaseChannel::Stable).unwrap();
+    let beta = Channel::configured(ReleaseChannel::Beta).unwrap();
+    assert_ne!(stable.key.to_bytes(), beta.key.to_bytes());
+
+    let key = "2nsuRUu2UpEc6QSxdGz1bU+ZU017PtidEVlxYZhfpkQ=";
+    let only_beta = format!(
+        r#"{{"schema":1,"repository":"Example/Release","channels":{{"beta":{{"public_key":"{key}"}}}}}}"#
+    );
+    assert!(Channel::from_config(ReleaseChannel::Stable, &only_beta).is_err());
+    assert!(Channel::from_config(ReleaseChannel::Beta, &only_beta).is_ok());
+    for config in [
+        "{}".to_string(),
+        r#"{"schema":2,"repository":"Example/Release","channels":{}}"#.to_string(),
+        format!(
+            r#"{{"schema":1,"repository":"Example/Release","channels":{{"stable":{{"public_key":"{key}"}},"extra":true}}}}"#
+        ),
+        format!(
+            r#"{{"schema":1,"repository":"bad/repo/name","channels":{{"stable":{{"public_key":"{key}"}}}}}}"#
+        ),
+    ] {
+        assert!(Channel::from_config(ReleaseChannel::Stable, &config).is_err());
     }
     for name in [
         "",
@@ -73,9 +156,67 @@ fn offline_when_channel_configuration_missing_or_invalid() {
         "a/b#c",
         "a/b/",
     ] {
-        assert!(Channel::new(name, "2nsuRUu2UpEc6QSxdGz1bU+ZU017PtidEVlxYZhfpkQ=").is_err());
+        assert!(Channel::new(ReleaseChannel::Stable, name, key).is_err());
     }
-    assert!(Channel::new("Example/Release", &STANDARD.encode([0u8; 32])).is_err());
+    assert!(Channel::new(
+        ReleaseChannel::Stable,
+        "Example/Release",
+        &STANDARD.encode([0u8; 32])
+    )
+    .is_err());
+}
+
+#[test]
+fn stable_and_beta_use_separate_feeds_tags_and_signature_domains() {
+    let stable = Channel::new(
+        ReleaseChannel::Stable,
+        "Example/Release",
+        "2nsuRUu2UpEc6QSxdGz1bU+ZU017PtidEVlxYZhfpkQ=",
+    )
+    .unwrap();
+    let beta_key = &STANDARD.encode([19u8; 32]);
+    let beta = Channel::new(ReleaseChannel::Beta, "Example/Release", beta_key).unwrap();
+    assert!(stable
+        .check(|url| {
+            assert_eq!(
+                url,
+                "https://github.com/Example/Release/releases/latest/download/latest.json"
+            );
+            Ok(Cursor::new(&b"{}"[..]))
+        })
+        .is_err());
+    assert!(beta
+        .check(|url| {
+            assert_eq!(
+                url,
+                "https://github.com/Example/Release/releases/download/beta-channel/latest.json"
+            );
+            Ok(Cursor::new(&b"{}"[..]))
+        })
+        .is_err());
+
+    let (actual_beta, raw) = signed_for(ReleaseChannel::Beta, "255.255.65535", |_| {});
+    assert_eq!(raw["channel"], "beta");
+    assert!(raw["platforms"]["windows-x86_64"]["url"]
+        .as_str()
+        .unwrap()
+        .contains("/download/beta-v255.255.65535/"));
+    assert!(actual_beta
+        .parse(&serde_json::to_vec(&raw).unwrap())
+        .is_ok());
+    assert!(stable.parse(&serde_json::to_vec(&raw).unwrap()).is_err());
+
+    let (actual_stable, raw) = signed_for(ReleaseChannel::Stable, "255.255.65535", |_| {});
+    assert_eq!(raw["channel"], "stable");
+    assert!(actual_stable
+        .parse(&serde_json::to_vec(&raw).unwrap())
+        .is_ok());
+    assert!(beta.parse(&serde_json::to_vec(&raw).unwrap()).is_err());
+    let mut mismatched = raw.clone();
+    mismatched["channel"] = "beta".into();
+    assert!(actual_stable
+        .parse(&serde_json::to_vec(&mismatched).unwrap())
+        .is_err());
 }
 
 #[test]

@@ -951,9 +951,23 @@ fn selected_locations_persist_and_isolate_preferences_across_restarts() {
     fs::create_dir_all(install.join("SC2Data")).unwrap();
     fs::write(install.join("StarCraft II.exe"), b"test fixture only").unwrap();
     app.dispatch("bootstrap", &json!({})).unwrap();
+    let preferences = app
+        .dispatch(
+            "preferences",
+            &json!({"changes":{"aliases":{"11110001":"原目录"},"updateChannel":"beta","lastCheck":0}}),
+        )
+        .unwrap();
+    assert_eq!(preferences["updateChannel"], "beta");
+    assert_eq!(preferences["lastCheck"], 0);
+    assert!(app
+        .dispatch(
+            "preferences",
+            &json!({"changes":{"updateChannel":"nightly"}}),
+        )
+        .is_err());
     app.dispatch(
         "preferences",
-        &json!({"changes":{"aliases":{"11110001":"原目录"}}}),
+        &json!({"changes":{"aliases":{"11110001":"原目录"},"updateChannel":"stable"}}),
     )
     .unwrap();
     assert!(app

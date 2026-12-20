@@ -149,6 +149,7 @@ impl Desktop {
                 "marks" | "links" | "saveNames" | "aliases" | "scope" if value.is_object() => {}
                 "theme" if matches!(value.as_str(), Some("light" | "dark" | "system")) => {}
                 "updateMode" if value.as_u64().is_some_and(|number| number <= 2) => {}
+                "updateChannel" if matches!(value.as_str(), Some("stable" | "beta")) => {}
                 "lastCheck" if value.is_u64() => {}
                 "motion" if value.is_boolean() => {}
                 _ => return Err("无法识别这项设置。".into()),
@@ -388,7 +389,10 @@ impl Desktop {
                 self.flush()?;
                 if args["manifest"].is_object() {
                     confirm(args)?;
-                    update::launch(&self.storage, &args["manifest"])?
+                    let channel = args["channel"]
+                        .as_str()
+                        .ok_or("更新通道无效，请重新选择。")?;
+                    update::launch(&self.storage, channel, &args["manifest"])?
                 }
                 Ok(Value::Null)
             }

@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "repository": "Liang2248/Liang-SC-Manager",
+  "channels": {
+    "stable": {
+      "public_key": "vDI4+/EdHW5r6+NKObJVLFh7AKr3Qo06K6IAxGUG+LM="
+    },
+    "beta": {
+      "public_key": "E6s2u6TYmjB92Hot657q5C7xrwLOkb5ZL+Ah/L8cQZ4="
+    }
+  }
+}

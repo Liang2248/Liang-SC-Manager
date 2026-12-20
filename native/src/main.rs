@@ -263,12 +263,13 @@ fn run(checking: bool) -> Answer<()> {
             let worker = proxy.clone();
             let directory = storage.clone();
             let stop = cancel.clone();
+            let channel = message["args"]["channel"].as_str().unwrap_or("").to_owned();
             stop.store(false, Ordering::Release);
             *pending = Some(thread::spawn(move || {
                 let result = if action == "updateCheck" {
-                    update::check()
+                    update::check(&channel)
                 } else {
-                    update::download(&directory, &message["args"]["manifest"], &stop)
+                    update::download(&directory, &channel, &message["args"]["manifest"], &stop)
                         .map(|_| Value::Null)
                 };
                 let _ = worker.send_event(reply(

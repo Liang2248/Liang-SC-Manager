@@ -11,11 +11,10 @@ use std::time::{Duration, Instant};
 #[path = "update/http.rs"]
 mod http;
 
-const REPOSITORY: Option<&str> = option_env!("LIANG_UPDATE_REPOSITORY");
-const PUBLIC_KEY: Option<&str> = option_env!("LIANG_UPDATE_PUBLIC_KEY_B64");
+const TRUSTED_CONFIG: &str = include_str!("../../update-config.json");
 const MAX_METADATA: usize = 65536;
 const MAX_INSTALLER: u64 = 256 * 1024 * 1024;
-const OFFLINE: &str = "此版本未配置正式更新源，当前保持离线。";
+const OFFLINE: &str = "此版本未配置可用的更新验签信息。";
 const INVALID: &str = "版本清单或签名校验失败。";
 const BAD_INSTALLER: &str = "安装包大小或摘要不符，请重新下载。";
 const PATH_ERROR: &str = "更新目录不是可用的本机文件夹，请检查位置和权限。";
@@ -27,6 +26,8 @@ static NEXT: AtomicU64 = AtomicU64::new(0);
 struct Manifest {
     version: String,
     notes: String,
+    #[serde(default)]
+    channel: ReleaseChannel,
     #[serde(rename = "pub_date")]
     _published: Option<String>,
     platforms: Platforms,
@@ -48,7 +49,55 @@ struct Artifact {
     sha256: String,
 }
 
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ReleaseChannel {
+    #[default]
+    Stable,
+    Beta,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TrustedConfig {
+    schema: u8,
+    repository: String,
+    channels: TrustedChannels,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TrustedChannels {
+    stable: Option<TrustedChannel>,
+    beta: Option<TrustedChannel>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TrustedChannel {
+    public_key: String,
+}
+
+impl ReleaseChannel {
+    pub fn from_name(value: &str) -> Result<Self, String> {
+        match value {
+            "stable" => Ok(Self::Stable),
+            "beta" => Ok(Self::Beta),
+            _ => Err("更新通道无效，请重新选择。".into()),
+        }
+    }
+
+    #[cfg(test)]
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Stable => "stable",
+            Self::Beta => "beta",
+        }
+    }
+}
+
 struct Channel {
+    kind: ReleaseChannel,
     base: String,
     key: VerifyingKey,
 }
@@ -80,11 +129,23 @@ fn package_name(version: &str) -> String {
 }
 
 impl Channel {
-    fn configured() -> Result<Self, String> {
-        Self::new(REPOSITORY.ok_or(OFFLINE)?, PUBLIC_KEY.ok_or(OFFLINE)?)
+    fn configured(kind: ReleaseChannel) -> Result<Self, String> {
+        Self::from_config(kind, TRUSTED_CONFIG)
     }
 
-    fn new(repository: &str, key: &str) -> Result<Self, String> {
+    fn from_config(kind: ReleaseChannel, raw: &str) -> Result<Self, String> {
+        let config: TrustedConfig = serde_json::from_str(raw).map_err(|_| OFFLINE)?;
+        if config.schema != 1 {
+            return Err(OFFLINE.into());
+        }
+        let key = match kind {
+            ReleaseChannel::Stable => config.channels.stable.as_ref(),
+            ReleaseChannel::Beta => config.channels.beta.as_ref(),
+        };
+        Self::new(kind, &config.repository, &key.ok_or(OFFLINE)?.public_key)
+    }
+
+    fn new(kind: ReleaseChannel, repository: &str, key: &str) -> Result<Self, String> {
         let (owner, name) = repository.split_once('/').ok_or(OFFLINE)?;
         if owner.is_empty()
             || owner.len() > 39
@@ -111,6 +172,7 @@ impl Channel {
             return Err(OFFLINE.into());
         }
         Ok(Self {
+            kind,
             base: format!("https://github.com/{repository}/releases"),
             key,
         })
@@ -138,12 +200,13 @@ impl Channel {
         let release = &manifest.version;
         version(release)?;
         let artifact = &manifest.platforms.windows;
-        let url = format!(
-            "{}/download/v{release}/{}",
-            self.base,
-            package_name(release)
-        );
-        if artifact.url != url
+        let tag = match self.kind {
+            ReleaseChannel::Stable => format!("v{release}"),
+            ReleaseChannel::Beta => format!("beta-v{release}"),
+        };
+        let url = format!("{}/download/{tag}/{}", self.base, package_name(release));
+        if manifest.channel != self.kind
+            || artifact.url != url
             || manifest.notes.chars().count() > 4096
             || !(1..=MAX_INSTALLER).contains(&artifact.size)
             || artifact.sha256.len() != 64
@@ -161,7 +224,11 @@ impl Channel {
         &self,
         fetch: impl FnOnce(&str) -> Result<R, String>,
     ) -> Result<Value, String> {
-        let url = format!("{}/latest/download/latest.json", self.base);
+        let feed = match self.kind {
+            ReleaseChannel::Stable => "latest/download/latest.json",
+            ReleaseChannel::Beta => "download/beta-channel/latest.json",
+        };
+        let url = format!("{}/{}", self.base, feed);
         let mut raw = Vec::new();
         fetch(&url)?
             .take(MAX_METADATA as u64 + 1)
@@ -423,16 +490,31 @@ fn install(_: &Path) -> Result<(), String> {
 }
 
 pub fn configured() -> bool {
-    Channel::configured().is_ok()
+    resolve_channel(ReleaseChannel::Stable).is_ok() || resolve_channel(ReleaseChannel::Beta).is_ok()
 }
 
-pub fn check() -> Result<Value, String> {
-    Channel::configured()?.check(http::fetch)
+pub fn configured_for(channel: &str) -> bool {
+    ReleaseChannel::from_name(channel)
+        .and_then(resolve_channel)
+        .is_ok()
 }
 
-pub fn download(storage: &Path, manifest: &Value, cancel: &AtomicBool) -> Result<(), String> {
+fn resolve_channel(channel: ReleaseChannel) -> Result<Channel, String> {
+    Channel::configured(channel)
+}
+
+pub fn check(channel: &str) -> Result<Value, String> {
+    resolve_channel(ReleaseChannel::from_name(channel)?)?.check(http::fetch)
+}
+
+pub fn download(
+    storage: &Path,
+    channel: &str,
+    manifest: &Value,
+    cancel: &AtomicBool,
+) -> Result<(), String> {
     download_with(
-        &Channel::configured()?,
+        &resolve_channel(ReleaseChannel::from_name(channel)?)?,
         storage,
         manifest,
         cancel,
@@ -440,8 +522,13 @@ pub fn download(storage: &Path, manifest: &Value, cancel: &AtomicBool) -> Result
     )
 }
 
-pub fn launch(storage: &Path, manifest: &Value) -> Result<(), String> {
-    launch_with(&Channel::configured()?, storage, manifest, install)
+pub fn launch(storage: &Path, channel: &str, manifest: &Value) -> Result<(), String> {
+    launch_with(
+        &resolve_channel(ReleaseChannel::from_name(channel)?)?,
+        storage,
+        manifest,
+        install,
+    )
 }
 
 #[cfg(test)]

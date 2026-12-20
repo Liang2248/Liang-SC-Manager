@@ -11,7 +11,7 @@ import WindowControls from './WindowControls'
 type Prefs=Record<string,any>
 type Model={accounts:Owner[];profiles:Profile[];presets:{id:string;name:string;description:string}[];root:string;installed:boolean;install?:string;replays:any[];saves:any[];version:string;updates:boolean;skipped:number;prefs:Prefs;checking?:boolean}
 type Page='keys'|'replays'|'saves'|'settings'
-type Update={version:string;notes:string}
+type Update={version:string;notes:string;channel?:'stable'|'beta'}
 type RequestArgs=Record<string,unknown>
 type Response={id:string;error?:string;value?:any}
 declare global{ interface Window {ipc?:{postMessage:(message:string)=>void};__liangReceive?:(response:Response)=>void;__liangClose?:()=>void} }
@@ -162,12 +162,13 @@ function App(){
  function guard(next:()=>void){if(dirty)setPending(()=>next);else next()}
  function change(next:Scope){if(page==='keys'&&next.account===switchOwner)return;guard(()=>{setScope(next);void prefer({scope:next})})}
  const mode=Number(data?.prefs.updateMode||0)
+ const channel:'stable'|'beta'=data?.prefs.updateChannel==='beta'?'beta':'stable'
  async function download(manifest:Update){
    if(switchingRoot.current||closing.current)return
    const ticket=++updates.current
    stage('正在下载并核对安装包…')
    try{
-     await invoke('updateDownload',{manifest})
+     await invoke('updateDownload',{manifest,channel})
      if(ticket!==updates.current)return
      setReady(true);later(false);notice('更新已下载，可以退出安装。')
    }catch(reason){if(ticket===updates.current)notice(explain(reason))}
@@ -180,7 +181,7 @@ function App(){
    const ticket=++updates.current
    stage('正在检查更新…')
    try{
-     const manifest=await invoke<Update|null>('updateCheck')
+     const manifest=await invoke<Update|null>('updateCheck',{channel})
      if(ticket!==updates.current)return
      await prefer({lastCheck:Date.now()})
      if(ticket!==updates.current)return
@@ -207,14 +208,14 @@ function App(){
    if(lock.current){notice('正在刷新资料，请稍后退出。');return}
    closing.current=true
    cancel();setPaused(true);await queue.current
-   try{await invoke('finish',installNow?{manifest:update,confirmed:true}:{})}
+   try{await invoke('finish',installNow?{manifest:update,confirmed:true,channel}:{})}
    catch(reason){closing.current=false;setPaused(paused);notice(explain(reason));setInstall(false)}
  }
  useEffect(()=>{window.__liangClose=()=>guard(()=>{if(ready&&mode===2&&!defer)setInstall(true);else void finish()});return()=>{delete window.__liangClose}})
  useEffect(()=>{const handle=(event:KeyboardEvent)=>{if(document.querySelector('[role=dialog]'))return;if(event.key==='F5'){event.preventDefault();guard(rescan)}};window.addEventListener('keydown',handle);return()=>window.removeEventListener('keydown',handle)})
  const navigation=(next:Page)=>{if(next!==page)guard(()=>setPage(next))}
  const switchOwner=scope.account||data?.accounts[0]?.id||''
- const updatesPanel=!data?.updates?<section><Setting title="本地离线版" note="此版本未连接更新源。如需升级，请使用发布者提供的新版安装包。"><ShieldCheck/></Setting></section>:<section>{['手动检查','每日检查，下载前询问','自动下载，退出时询问安装'].map((title,index)=><Setting key={title} title={title}><button className="toggle" role="radio" aria-label={title} aria-checked={mode===index} onClick={()=>{cancel();setUpdate(null);setReady(false);void prefer({updateMode:index})}}/></Setting>)}<Setting title={state||(update?'发现版本 '+update.version:'检查新版')} note={update?.notes}>{state?<button className="btn" onClick={cancel}>取消</button>:<button className="primary" onClick={()=>ready?guard(()=>setInstall(true)):update?void download(update):void check()}>{ready?'退出并安装':update?'下载更新':'立即检查'}</button>}{ready&&!defer&&<button className="btn" onClick={()=>later(true)}>稍后安装</button>}</Setting></section>
+ const updatesPanel=!data?.updates?<section><Setting title="本地离线版" note="此版本未连接更新源。如需升级，请使用发布者提供的新版安装包。"><ShieldCheck/></Setting></section>:<section><Setting title="更新通道" note="正式版只接收稳定发布；测试版用于提前体验。切换后会清除待安装更新，且不会自动降级。"><select className="select" aria-label="更新通道" value={channel} onChange={event=>{const next=event.target.value==='beta'?'beta':'stable';cancel();setUpdate(null);setReady(false);setInstall(false);later(false);void prefer({updateChannel:next,lastCheck:0}).catch(()=>{})}}><option value="stable">正式版</option><option value="beta">测试版</option></select></Setting>{['手动检查','每日检查，下载前询问','自动下载，退出时询问安装'].map((title,index)=><Setting key={title} title={title}><button className="toggle" role="radio" aria-label={title} aria-checked={mode===index} onClick={()=>{cancel();setUpdate(null);setReady(false);void prefer({updateMode:index})}}/></Setting>)}<Setting title={state||(update?'发现'+(update.channel==='beta'?'测试版':'正式版')+' '+update.version:'检查新版')} note={update?.notes}>{state?<button className="btn" onClick={cancel}>取消</button>:<button className="primary" onClick={()=>ready?guard(()=>setInstall(true)):update?void download(update):void check()}>{ready?'退出并安装':update?'下载更新':'立即检查'}</button>}{ready&&!defer&&<button className="btn" onClick={()=>later(true)}>稍后安装</button>}</Setting></section>
  return <div className="layout"><aside className="rail"><div className="brand"><span aria-hidden="true"/><div>Liang <b>SC</b><small>MANAGER</small></div></div>
  {data&&<ScopePicker key={data.root} directory={directory} scope={page==='keys'?{account:switchOwner,profile:''}:scope} change={change} keys={page==='keys'}/>}
  <nav className="nav">{pages.map(([id,title,Icon])=><button key={id} aria-current={page===id} onClick={()=>navigation(id)}><Icon/>{title}{page===id&&<span/>}</button>)}</nav>

@@ -41,7 +41,7 @@ python -X utf8 scripts/verify_windows.py
 
 `scripts/verify_windows.py` 对照同一源码树、已构建的前端页、环境中的通道配置和当前发行目录。除核对 ZIP 本身的摘要，还要核对四个成员的名称、长度和解压后的 SHA-256 是否与发行目录逐项一致。完整验包还会通过 Windows Installer **只读**打开 MSI 数据库，核对版本、架构、文件表、安装范围、运行时检测的注册表范围与执行顺序、HKCU 注册表项、开始菜单、升级标识、降级限制和事务顺序。从内嵌 CAB 提取四个已知文件到独立临时目录，逐个复核摘要和名称。整个验包流程不调用 `msiexec`，也不启动应用。
 
-以下命令复核构建逻辑、更新协议和原生测试。`cryptography` 仅用于发布工具和对应测试。运行 Rust 测试前先构建前端；测试进程若需要 Loader，可按下列命令让系统从发行目录查找。Windows CI 使用同样的 GNU 目标，核验通过后仅上传本次指定文件和清单，不会签发或发布 Release。
+以下命令复核构建逻辑、更新协议和原生测试。`cryptography` 仅用于发布工具和对应测试。运行 Rust 测试前先构建前端；测试进程若需要 Loader，可按下列命令让系统从发行目录查找。普通 Windows CI 使用同样的 GNU 目标，只读源码并核验测试；标签发布工作流另行执行签发与上传。
 
 ```powershell
 python -m pip install cryptography==46.0.3 ruff==0.12.0 playwright==1.60.0
@@ -105,10 +105,39 @@ try {
 
 也可把变量设为另一卷上已存在、可写、非联接的本地测试目录绝对路径，勿指定真实游戏目录。默认有 6 项工作流使用分卷环境，显式启用本机预设核验后另有 1 项。它们只在该目录下新建的临时子目录中构造游戏资料，将应用数据和对外交换的文件留在系统临时目录。探针未收到 `ERROR_NOT_SAME_DEVICE` 时测试失败；不同卷不一定对应不同物理磁盘。另有目录联接回归需要系统临时目录支持 NTFS 联接并可使用 Windows PowerShell。
 
-## 更新与独立发布
+## 双通道签名与自动发布
 
-1. 默认构建不设置 `LIANG_UPDATE_REPOSITORY`、`LIANG_UPDATE_PUBLIC_KEY_B64`，保持离线。授权的发布环境同时提供 `owner/repository` 和 Ed25519 原始 32 字节公钥的标准 Base64，构建、验包和签发时使用同一配置。详细的请求、确认和验签规则见 [原生更新组件](UPDATE-V2.md)。
-2. 正式签发前先获作者授权，在独立环境验证相邻版本的安装、升级、失败回滚、保留用户数据和卸载。确认安装范围及 Microsoft WebView2 Loader 等第三方组件的分发许可。原生版数据位于 `%LOCALAPPDATA%\LiangSCManager\Native`；先备份用户数据，旧版数据另行保留，不能假设两种格式互通。MajorUpgrade 在安装事务开始后、复制新文件前移除旧版。手动降级需先备份数据，再卸载新版、安装已核验的旧版并核对格式兼容性。
-3. Windows Authenticode 与更新清单的 Ed25519 签名相互独立。本地流程不执行 Authenticode 签名。需要 Authenticode 时，先在受保护的构建流程中安排 EXE 入包前和 MSI 生成清单前的签名，再重新验包。修改已记录的产物会使清单失效。
-4. 只有在授权的受保护环境中才使用 `python -m scripts.publish_windows --private-key <工作树外的Ed25519-PEM路径> --notes <发行说明>`。发布脚本在读密钥前验证原生构建及 MSI，随后检查密钥与编译通道匹配。私钥不入库，不输出到日志。发行说明须为非空文本，最多 4,096 个字符。
-5. 输出至 `out/dist/latest.json`、`LiangSCManager-X.Y.Z-x64.msi.sha256`、`LiangSCManager-X.Y.Z-x64.msi.sig`。签名覆盖去掉 `signature`、按键排序且无多余空白的 UTF-8 JSON；`.sig` 与含 MSI 摘要的清单签名相同。客户端固定请求 `https://github.com/<owner>/<repository>/releases/latest/download/latest.json`，只接受同仓库 `vX.Y.Z` 对应的 MSI。签发只生成本地文件。公开上传需再经作者确认。
+### 信任配置与密钥
+
+1. 构建统一读取仓库根 `update-config.json`。它包含固定仓库以及正式版、测试版各自的 Ed25519 标准 Base64 公钥。`package_windows.py` 和 `verify_windows.py` 会拒绝重复字段、缺通道、无效仓库、非法公钥或两通道共用公钥；`out/release-manifest.json` 记录仓库与两个公钥的 SHA-256。详细协议见[双通道更新](UPDATE-V2.md)。
+2. 两条更新私钥必须分离，保存在开发者工作树之外，并仅以 GitHub Actions Secret 提供给标签发布环境。本仓库使用的 Secret 名是 `LIANG_UPDATE_STABLE_PRIVATE_KEY_PEM` 和 `LIANG_UPDATE_BETA_PRIVATE_KEY_PEM`。密钥不要写入脚本、环境文件、Issue、Release 说明或聊天记录；若疑似泄露，应同时更换对应公钥并发布一个更高版本。
+3. 本机轮换密钥时可生成 PKCS#8 Ed25519 PEM，把新公钥写入 `update-config.json`，再更新对应 GitHub Secret。已发布客户端固定旧公钥，因此新公钥只对使用新配置构建的版本生效。轮换期间不要直接覆盖同一版本的既有清单。
+4. Windows Authenticode 与更新清单 Ed25519 签名是两套独立机制。当前工作流仅执行更新清单签名，不执行 Authenticode 代码签名；若以后加入证书，必须在打包前签名 EXE、生成 MSI 清单前签名安装器，再重新验包和签发更新清单。
+
+### 标签与版本
+
+- 正式版标签为 `vX.Y.Z`，必须是普通 Release，附件包含 `latest.json`。其地址 `releases/latest/download/latest.json` 是正式版固定清单。
+- 测试版标签为 `beta-vX.Y.Z`，是预发布 Release。标签发布工作流还会维护固定预发布 `beta-channel`，上传并覆盖其中的 `latest.json`，作为测试版固定清单。实际 MSI、ZIP、`.sha256` 和 `.sig` 位于对应的 `beta-vX.Y.Z` Release。
+- 标签中的版本必须与 `native/Cargo.toml` 完全一致，发行说明位于 `docs/releases/X.Y.Z.md`。版本只支持三段十进制数字。任何后续发布都必须使用更高数字版本，例如先发布 `v0.4.0` 正式版，再发布 `beta-v0.4.1` 测试版，下一份正式版使用 `v0.4.2`；客户端和 Windows Installer 都不会自动降级。
+- `.github/workflows/release.yml` 只由上述标签触发。它在独立 GitHub 运行器上执行 Ruff、Python 发行与采样测试、前端构建、原生 Release 构建、普通 EXE 与独立 ZIP 的合成资料自检、离线界面测试、Rust 测试和完整 MSI/ZIP/CAB 静态验包；全部通过后才写临时私钥、签发清单并上传。
+
+### 自动发布步骤
+
+1. 更新版本号（`native/Cargo.toml`、`native/Cargo.lock`、`web/package.json`、`web/package-lock.json`），补齐 `docs/releases/X.Y.Z.md`，提交并推送 `main`。
+2. 确认 `main` 的普通 Windows CI 已通过，且仓库 Secrets 中两条私钥均存在。按版本递增顺序推送与版本一致的标签，例如先推正式版 `v0.4.0`，再推测试版 `beta-v0.4.1`。标签必须指向已经推送的提交。
+3. 工作流创建草稿 Release，上传 MSI、便携 ZIP、MSI 的校验与签名文件、`SHA256SUMS.txt`、`release-manifest.json` 以及 `latest.json`，随后发布正式版或预发布。测试版最后覆盖 `beta-channel` 中的 `latest.json`；在替换前旧清单继续可用，客户端不会看到未上传完成的安装包。
+4. 在工作流日志中只检查步骤和汇总，不打印私钥。完成后下载 Release 的 MSI 或 ZIP，核对 SHA-256；随后分别请求正式版和测试版清单，确认 `channel`、`version`、`platforms.windows-x86_64.url` 与 Release 附件一致。客户端测试使用合成签名源，不依赖生产密钥。
+
+### 本地签发复核
+
+只有授权的维护者才在工作树外准备私钥并运行签发。脚本先核对完整构建和 MSI，再确认私钥与指定通道公钥匹配：
+
+```powershell
+python -X utf8 -m scripts.publish_windows --channel stable --private-key <工作树外PEM> --notes-file docs/releases/0.4.0.md
+```
+
+输出为 `out/dist/latest.json`、`LiangSCManager-X.Y.Z-x64.msi.sha256` 与 `LiangSCManager-X.Y.Z-x64.msi.sig`。签名覆盖去掉 `signature`、按键排序且无多余空白的 UTF-8 JSON；`.sig` 与清单签名相同。脚本本身不上传任何文件，正式分发由上述标签工作流完成。
+
+### 发布前实机复核
+
+自动构建与合成自检不能替代真实安装升级。正式扩大分发前，应在可丢弃的独立 Windows 环境验证相邻版本的安装、升级、失败回滚、保留用户数据和卸载；勿在含真实游戏资料的机器上首次执行未经验证的安装器。原生版数据位于 `%LOCALAPPDATA%\LiangSCManager\Native`，先备份再测试。当前仓库工作流已静态核对 MSI 范围、升级顺序、快捷方式和内嵌 CAB，但开发机未运行安装器或真实游戏。

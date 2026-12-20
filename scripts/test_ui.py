@@ -196,7 +196,7 @@ window.__syntheticIPC = request => {{
     }}
     return null;
   }}
-  if(action==='finish' && !Object.keys(args).length) return null;
+  if(action==='finish' && (!Object.keys(args).length || args.manifest)) return null;
   if(action==='resetRoot') {{
     window.__syntheticModel.root='SYNTHETIC-ONLY/second';
     window.__syntheticModel.prefs.updateMode=0;
@@ -208,7 +208,8 @@ window.ipc={{postMessage(raw) {{
   const request=JSON.parse(raw);
   if(request.action==='updateCheck') {{
     window.__syntheticRequests.push(request);
-    window.completeUpdateCheck=()=>window.__liangReceive({{id:request.id,value:{{version:'9.8.7',notes:'模拟更新'}}}});
+    window.completeUpdateCheck=()=>window.__liangReceive({{id:request.id,value:{{version:'9.8.7',notes:'模拟更新',
+      channel:request.args.channel||'stable'}}}});
     return;
   }}
   queueMicrotask(()=>{{
@@ -280,6 +281,8 @@ class OfflineUITest(unittest.TestCase):
         allowed = {"bootstrap", "snapshot", "keysView", "keysSave", "keysAction", "preferences", "history", "restore", "batch"}
         if self._testMethodName.startswith("test_pending_update"):
             allowed.update({"updateCancel", "updateCheck", "resetRoot", "updateDownload"})
+        if self._testMethodName.startswith("test_update_channel_switch"):
+            allowed.update({"updateCancel", "updateCheck", "updateDownload", "finish"})
         if self._testMethodName.startswith("test_window"):
             allowed.update({"window", "finish", "updateCancel"})
         requests = self.page.evaluate("window.__syntheticRequests")
@@ -779,6 +782,54 @@ class OfflineUITest(unittest.TestCase):
         expect(self.button("立即检查")).to_be_visible()
         self.assertFalse(self.requests("updateDownload"))
         self.assertEqual(sum("lastCheck" in request["changes"] for request in self.requests("preferences")), 1)
+
+    def test_update_channel_switch_cancels_old_work_and_binds_check_download_install(self) -> None:
+        self.page.evaluate("window.__syntheticModel.updates = true")
+        self.page.keyboard.press("F5")
+        self.go("设置")
+        self.button("版本与更新").click()
+        channel = self.page.get_by_label("更新通道")
+        expect(channel).to_have_value("stable")
+
+        self.button("立即检查").click()
+        expect(self.button("取消")).to_be_visible()
+        checked, = self.requests("updateCheck")
+        self.assertEqual(checked["channel"], "stable")
+        channel.select_option("beta")
+        expect(channel).to_have_value("beta")
+        self.assertTrue(self.requests("updateCancel"))
+        self.page.wait_for_function(
+            "window.__syntheticRequests.some(request=>request.action==='preferences'"
+            "&&request.args.changes.updateChannel==='beta')")
+        preference = [args["changes"] for args in self.requests("preferences")
+                      if "updateChannel" in args["changes"]][-1]
+        self.assertEqual(preference, {"updateChannel": "beta", "lastCheck": 0})
+
+        self.page.evaluate("window.completeUpdateCheck()")
+        expect(self.button("立即检查")).to_be_visible()
+        self.assertFalse(self.requests("updateDownload"))
+
+        self.button("立即检查").click()
+        expect(self.button("取消")).to_be_visible()
+        self.assertEqual(len(self.requests("updateCheck")), 2)
+        self.assertEqual(self.requests("updateCheck")[-1]["channel"], "beta")
+        self.page.evaluate("window.completeUpdateCheck()")
+        expect(self.button("下载更新")).to_be_visible()
+        self.button("下载更新").click()
+        expect(self.button("退出并安装")).to_be_visible()
+        downloaded, = self.requests("updateDownload")
+        self.assertEqual(downloaded["channel"], "beta")
+        self.assertEqual(downloaded["manifest"]["channel"], "beta")
+
+        self.button("退出并安装").click()
+        expect(self.dialog).to_contain_text("退出并安装更新？")
+        self.button("退出并安装", self.dialog).click()
+        self.page.wait_for_function(
+            "window.__syntheticRequests.some(request=>request.action==='finish'&&request.args.manifest)")
+        installed = [args for args in self.requests("finish") if args.get("manifest")][-1]
+        self.assertEqual(installed["channel"], "beta")
+        self.assertEqual(installed["manifest"]["channel"], "beta")
+        self.assertTrue(installed["confirmed"])
 
     def test_pending_update_close_prompts_for_editor_before_install(self) -> None:
         self.start_pending_update()

@@ -27,6 +27,7 @@ TARGET = "x86_64-pc-windows-gnu"
 WIX = "wixsharp.wix.bin.3.14.1"
 WIX_SHA256 = "e1864fca96756322eaa1d8ac64bb9ec2ca83adcd25b2da08126cab8ad9c681f2"
 MAX_PACKAGE = 256 * 1024 * 1024
+UPDATE_CONFIG = "update-config.json"
 
 
 def package_name(version):
@@ -51,20 +52,44 @@ def version_of(root):
     return version
 
 
-def channel_settings():
-    repo = os.environ.get("LIANG_UPDATE_REPOSITORY", "")
-    encoded = os.environ.get("LIANG_UPDATE_PUBLIC_KEY_B64", "")
-    if not repo and not encoded:
-        return None
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}", repo):
-        raise SystemExit("请同时提供有效的更新仓库 owner/repository 和公钥，或同时取消两项设置。")
+def update_config():
+    path = ROOT / UPDATE_CONFIG
+    if not path.is_file():
+        raise SystemExit("缺少 update-config.json，无法构建可验证的更新通道。")
     try:
-        key = base64.b64decode(encoded, validate=True)
-    except ValueError:
-        raise SystemExit("请提供标准 Base64 编码的更新公钥。") from None
-    if len(key) != 32 or base64.b64encode(key).decode() != encoded or not any(key):
-        raise SystemExit("需要标准 Base64 编码的 32 字节 Ed25519 原始公钥。")
-    return {"repository": repo, "public_key_sha256": hashlib.sha256(key).hexdigest()}
+        config = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+    except (UnicodeDecodeError, ValueError):
+        raise SystemExit("update-config.json 格式无效。") from None
+    if (not isinstance(config, dict) or set(config) != {"schema", "repository", "channels"}
+            or type(config.get("schema")) is not int or config["schema"] != 1
+            or not isinstance(config.get("channels"), dict)
+            or set(config["channels"]) != {"stable", "beta"}):
+        raise SystemExit("update-config.json 必须是第 1 版双通道配置。")
+    repo = config["repository"]
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}", repo):
+        raise SystemExit("update-config.json 中的更新仓库无效。")
+    for channel, entry in config["channels"].items():
+        if not isinstance(entry, dict) or set(entry) != {"public_key"} or not isinstance(entry["public_key"], str):
+            raise SystemExit(f"{channel} 更新通道配置无效。")
+        encoded = entry["public_key"]
+        try:
+            key = base64.b64decode(encoded, validate=True)
+        except ValueError:
+            raise SystemExit(f"{channel} 更新公钥不是标准 Base64。") from None
+        if len(key) != 32 or base64.b64encode(key).decode() != encoded or not any(key):
+            raise SystemExit(f"{channel} 更新通道需要 32 字节 Ed25519 公钥。")
+    return config
+
+
+def channel_settings():
+    config = update_config()
+    channels = {}
+    for channel, entry in config["channels"].items():
+        key = base64.b64decode(entry["public_key"], validate=True)
+        channels[channel] = {"public_key_sha256": hashlib.sha256(key).hexdigest()}
+    if channels["stable"]["public_key_sha256"] == channels["beta"]["public_key_sha256"]:
+        raise SystemExit("正式版与测试版必须使用不同的更新公钥。")
+    return {"repository": config["repository"], "channels": channels}
 
 
 def unique_object(pairs):
@@ -92,7 +117,7 @@ def source_sha256(root):
         "native/Cargo.toml", "native/Cargo.lock", "native/build.rs", "native/assets/liang-manager.rc",
         "native/assets/liang-manager.ico", "native/src/main.rs", "native/src/lib.rs",
         "web/package.json", "web/package-lock.json", "web/tsconfig.json", "web/bundle.mjs", "web/src/main.tsx",
-        "scripts/package_windows.py", "scripts/installer.wxs", *NOTICES,
+        "scripts/package_windows.py", "scripts/installer.wxs", UPDATE_CONFIG, *NOTICES,
     )}
     for name in ("native/src", "native/assets", "web/src", "web/public"):
         for path in (root / name).rglob("*"):

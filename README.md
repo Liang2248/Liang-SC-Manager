@@ -2,11 +2,22 @@
 
 Windows x64 上的《星际争霸 II》本地资料管理器。使用 Rust、Tao/Wry 和系统 Microsoft Edge WebView2，内嵌简体中文界面。独立社区项目，与暴雪无隶属关系。项目代码采用 [MIT](LICENSE)。
 
-**0.3.1 · Windows x64 本地离线验收版**。已只读核对匹配版本的游戏资源与玩家快捷键文件，编辑、写入和恢复使用隔离资料验证。游戏内生效、重登同步、录像播放、存档加载和实际安装升级仍待验证。
+## 下载 Windows x64 版
+
+[前往 GitHub Releases 下载最新版](https://github.com/Liang2248/Liang-SC-Manager/releases/latest)
+
+在发布页的 **Assets（附件）** 中按需选择一个文件。
+
+- **安装版（MSI）** 下载以 `-x64.msi` 结尾的文件，双击为当前 Windows 用户安装。
+- **便携版（ZIP）** 下载以 `-x64-portable.zip` 结尾的文件，完整解压后运行 `LiangSCManager.exe`。包内的 `WebView2Loader.dll` 必须与 EXE 放在同一目录。**请勿单独复制 EXE**，移动时请连同 `LICENSE` 和 `THIRD_PARTY_NOTICES.md` 一起复制整个文件夹。
+
+两种版本都使用系统 WebView2，无需安装 Python、Node.js 或 Rust。若缺少 WebView2，请安装 [微软 Evergreen 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。
+
+应用内置正式版与测试版两条更新通道，可在「设置 → 版本与更新」切换。正式版通过上方链接下载；测试版请在 [Releases 页面](https://github.com/Liang2248/Liang-SC-Manager/releases) 选择带 `Pre-release` 标记的 `beta-vX.Y.Z` 版本。两条通道使用独立清单和验签公钥，默认仅在用户点击「立即检查」时联网；也可在设置中启用每日检查或自动下载，并在退出时确认安装。
 
 ## 打开与选择账号
 
-完整解压 `out/dist/LiangSCManager-0.3.1-x64-portable.zip`，运行 `LiangSCManager.exe`。请保留同目录的 `WebView2Loader.dll`、`LICENSE` 和 `THIRD_PARTY_NOTICES.md`。也可使用当前用户版 `LiangSCManager-0.3.1-x64.msi`。玩家无需安装 Python、Node.js 或 Rust。若缺少 WebView2，请安装 [微软 Evergreen 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。
+**0.4.x 本地验收范围**。已只读核对匹配版本的游戏资源与玩家快捷键文件，编辑、写入和恢复使用隔离资料验证。游戏内生效、重登同步、录像播放、存档加载和实际安装升级仍待验证。
 
 拖动左上角标志或页头空白处移动窗口，双击可最大化或还原。右上角保留最小化、最大化和关闭按钮。关闭时若有未保存的键位修改，可返回编辑。
 
@@ -35,7 +46,11 @@ Windows x64 上的《星际争霸 II》本地资料管理器。使用 Rust、Tao
 
 数据位于 `%LOCALAPPDATA%\LiangSCManager\Native`。`location.json` 保存文档位置，`profile-*.json` 按资料目录保存偏好、别名、收藏、备注与地图确认；`index.json` 是可重建的录像缓存；`operations` 与 `backups` 需一起保留。重建索引不删除偏好和备份。`WebView2` 存放运行时用户数据，`updates` 存放已下载的更新。0.1 版资料另行保留，不自动迁移。请勿公开真实录像、备份、昵称、账号、路径或配置文件。
 
-应用业务联网仅用于[签名更新](docs/UPDATE-V2.md)。未配置正式仓库和验签公钥时为本地离线版，不主动检查。系统 WebView2 运行时与游戏客户端由其各自的更新机制管理。
+应用业务联网仅用于[双通道签名更新](docs/UPDATE-V2.md)。正式构建从 `update-config.json` 读取固定仓库和两条通道的公钥，不需要也不包含私钥；缺失或无效配置的本地构建不启用联网更新。默认「手动检查」，开启定时模式后才自动访问发布源。系统 WebView2 运行时与游戏客户端由其各自的更新机制管理。
+
+## 开发说明
+
+据项目维护者估算，90%以上代码由AI辅助构建，架构设计、验收与发布由项目维护者负责。该比例为维护者的估算，并非精确统计。
 
 ## 构建与验证
 

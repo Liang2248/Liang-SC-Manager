@@ -3,7 +3,6 @@
 import base64
 import hashlib
 import json
-import os
 from pathlib import Path
 import struct
 import sys
@@ -48,14 +47,19 @@ class ReleaseTools(TestCase):
             changes = mock.patch.multiple(module, ROOT=self.root, OUT=self.output, DIST=self.dist)
             changes.start()
             self.addCleanup(changes.stop)
-        channel = mock.patch.dict(os.environ, {"LIANG_UPDATE_REPOSITORY": "", "LIANG_UPDATE_PUBLIC_KEY_B64": ""})
-        channel.start()
-        self.addCleanup(channel.stop)
         for item in ("native/src/main.rs", "native/src/lib.rs", "native/src/keys/global.tsv", "web/src/main.tsx",
                      "web/src/ui.css", "web/bundle.mjs", "web/package-lock.json", "web/package.json", "web/tsconfig.json",
                      "native/build.rs", "native/assets/liang-manager.rc", "native/assets/liang-manager.ico",
                      "scripts/package_windows.py", "scripts/installer.wxs", "LICENSE", "THIRD_PARTY_NOTICES.md"):
             self.write(item, item.encode())
+        self.update_config = self.write("update-config.json", json.dumps({
+            "schema": 1,
+            "repository": "Example/Release",
+            "channels": {
+                "stable": {"public_key": base64.b64encode(bytes(range(32))).decode()},
+                "beta": {"public_key": base64.b64encode(bytes(range(1, 33))).decode()},
+            },
+        }).encode())
         self.write("native/Cargo.toml", b'[package]\nname="liang-sc-manager"\nversion="1.2.3"\n')
         self.write("native/Cargo.lock", b'[[package]]\nname="webview2-com-sys"\nversion="0.38.2"\n')
         self.exe = self.write("out/target/release/liang-sc-manager.exe", image())
@@ -214,24 +218,47 @@ class ReleaseTools(TestCase):
         with self.assertRaises(ValueError):
             verify.check_manifest()
         manifest.write_text(text, encoding="utf-8")
-        with mock.patch.dict(os.environ, {"LIANG_UPDATE_REPOSITORY": "example/repo"}):
-            with self.assertRaises(SystemExit):
-                verify.check_manifest()
-            os.environ["LIANG_UPDATE_PUBLIC_KEY_B64"] = base64.b64encode(bytes(range(32))).decode()
-            with self.assertRaises(SystemExit):
-                verify.check_manifest()
+        changed = json.loads(self.update_config.read_text(encoding="utf-8"))
+        changed["channels"]["beta"]["public_key"] = base64.b64encode(bytes([9]) * 32).decode()
+        self.update_config.write_text(json.dumps(changed), encoding="utf-8")
+        with self.assertRaises(SystemExit):
+            verify.check_manifest()
 
-    def test_rust_fixture_verifies_without_a_signing_key(self):
-        key = mock.Mock()
-        key.sign.return_value = base64.b64decode("cAaFN8ri5Upuq9/NcJitIQ0UNAc8pNpHXVfXQmxZtRUUblztx1ryAopmA+291QTMouVv+N56C9l0Ijb0RJJWDA==")
-        public = publish_windows.Ed25519PublicKey.from_public_bytes(
-            base64.b64decode("2nsuRUu2UpEc6QSxdGz1bU+ZU017PtidEVlxYZhfpkQ="))
+    def test_stable_and_beta_manifests_are_channel_and_signature_bound(self):
+        key = publish_windows.Ed25519PrivateKey.from_private_bytes(bytes([17]) * 32)
+        public = key.public_key()
         self.msi.write_bytes(b"synthetic offline test installer")
         with mock.patch.object(publish_windows, "datetime") as clock:
             clock.now.return_value.isoformat.return_value = "2026-12-19T12:00:00+00:00"
-            result = publish_windows.signed_manifest("Example/Release", "1.2.3", self.msi, key, "测试一\n测试二", public)
-        signature = base64.b64decode(result.pop("signature"))
-        public.verify(signature, publish_windows.canonical(result))
+            stable = publish_windows.signed_manifest(
+                "Example/Release", "1.2.3", self.msi, key, "测试一\n测试二", public, "stable")
+            beta = publish_windows.signed_manifest(
+                "Example/Release", "1.2.3", self.msi, key, "测试版说明", public, "beta")
+        for result, channel, tag in ((stable, "stable", "v1.2.3"), (beta, "beta", "beta-v1.2.3")):
+            signature = base64.b64decode(result.pop("signature"))
+            public.verify(signature, publish_windows.canonical(result))
+            self.assertEqual(result["channel"], channel)
+            self.assertIn(f"/download/{tag}/", result["platforms"]["windows-x86_64"]["url"])
+        for bad in ("", "nightly", None):
+            with self.assertRaises(ValueError):
+                publish_windows.signed_manifest(
+                    "Example/Release", "1.2.3", self.msi, key, "说明", public, bad)
+
+    def test_update_config_rejects_duplicate_channels_keys_and_shared_keys(self):
+        base = json.loads(self.update_config.read_text(encoding="utf-8"))
+        variants = [
+            '{"schema":1,"schema":1,"repository":"Example/Release","channels":{}}',
+            json.dumps({**base, "schema": 2}),
+            json.dumps({**base, "repository": "bad/repo/name"}),
+            json.dumps({**base, "channels": {"stable": base["channels"]["stable"]}}),
+            json.dumps({**base, "channels": {
+                "stable": base["channels"]["stable"], "beta": base["channels"]["stable"]}}),
+        ]
+        for text in variants:
+            with self.subTest(text=text[:80]):
+                self.update_config.write_text(text, encoding="utf-8")
+                with self.assertRaises(SystemExit):
+                    packaging.channel_settings()
 
     def test_publish_rejects_wrong_filename_and_invalid_notes_before_signing(self):
         key = mock.Mock()
