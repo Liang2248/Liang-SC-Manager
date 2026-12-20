@@ -23,7 +23,7 @@ use tao::{
     dpi::{LogicalSize, PhysicalSize},
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoopBuilder},
-    window::{Icon, WindowBuilder},
+    window::{Icon, ResizeDirection, WindowBuilder},
 };
 use wry::{NewWindowResponse, WebContext, WebViewBuilder, WebViewBuilderExtWindows};
 
@@ -31,7 +31,34 @@ use wry::{NewWindowResponse, WebContext, WebViewBuilder, WebViewBuilderExtWindow
 enum Message {
     Response(String),
     Exit(i32),
+    FrameReady,
+    Minimize,
+    ToggleMaximize,
+    Drag,
+    Resize(ResizeDirection),
 }
+
+fn window_command(args: &Value) -> Option<Message> {
+    use ResizeDirection::*;
+    Some(match args["operation"].as_str()? {
+        "minimize" => Message::Minimize,
+        "toggleMaximize" => Message::ToggleMaximize,
+        "drag" => Message::Drag,
+        "resize" => Message::Resize(match args["edge"].as_str()? {
+            "n" => North,
+            "ne" => NorthEast,
+            "e" => East,
+            "se" => SouthEast,
+            "s" => South,
+            "sw" => SouthWest,
+            "w" => West,
+            "nw" => NorthWest,
+            _ => return None,
+        }),
+        _ => return None,
+    })
+}
+
 #[derive(Clone)]
 struct Audit {
     start: Instant,
@@ -110,12 +137,22 @@ fn run(checking: bool) -> Answer<()> {
         .with_title("Liang SC Manager")
         .with_inner_size(LogicalSize::new(1190., 780.))
         .with_min_inner_size(LogicalSize::new(910., 595.))
+        .with_decorations(false)
+        .with_resizable(true)
+        .with_undecorated_shadow(true)
         .with_window_icon(icon)
         .with_taskbar_icon(taskbar_icon)
         .with_visible(!checking)
         .build(&event_loop)
         .map_err(|_| "窗口初始化失败。")?;
+    if checking {
+        if window.is_decorated() || !window.is_resizable() {
+            return Err("窗口样式未生效。".into());
+        }
+        audit.mark("frameless");
+    }
     let proxy = event_loop.create_proxy();
+    let frame = proxy.clone();
     let background = proxy.clone();
     let (sender, receiver) = mpsc::sync_channel::<Value>(64);
     let mut desktop = Desktop::new(storage.clone(), root, checking)?;
@@ -198,6 +235,15 @@ fn run(checking: bool) -> Answer<()> {
             let _ = proxy.send_event(reply(id, Err("正在退出，请稍候。".into())));
             return;
         }
+        if action == "window" {
+            if let Some(command) = window_command(&message["args"]).filter(|_| !checking) {
+                let _ = proxy.send_event(command);
+                let _ = proxy.send_event(reply(id, Ok(Value::Null)));
+            } else {
+                let _ = proxy.send_event(reply(id, Err("不支持的窗口操作。".into())));
+            }
+            return;
+        }
         if action == "finish" {
             closing.store(true, Ordering::Release);
         }
@@ -271,7 +317,10 @@ fn run(checking: bool) -> Answer<()> {
         .with_on_page_load_handler(move |event, _| {
             page_log.mark(match event {
                 wry::PageLoadEvent::Started => "loading",
-                wry::PageLoadEvent::Finished => "loaded",
+                wry::PageLoadEvent::Finished => {
+                    let _ = frame.send_event(Message::FrameReady);
+                    "loaded"
+                }
             })
         })
         .with_new_window_req_handler(|_, _| NewWindowResponse::Deny)
@@ -279,6 +328,7 @@ fn run(checking: bool) -> Answer<()> {
         .build(&window)
         .map_err(|error| format!("无法启动界面，请检查 Microsoft Edge WebView2 运行时。{error}"))?;
     audit.mark("webview");
+    let mut maximized = None;
     event_loop.run(move |event, _, control| {
         let _keep = (&window, &context, &lock);
         *control = ControlFlow::Wait;
@@ -287,8 +337,24 @@ fn run(checking: bool) -> Answer<()> {
                 if view.evaluate_script(&script).is_err() { audit.mark("reply-error"); }
             }
             Event::UserEvent(Message::Exit(code)) => *control = ControlFlow::ExitWithCode(code),
+            Event::UserEvent(Message::Minimize) => window.set_minimized(true),
+            Event::UserEvent(Message::ToggleMaximize) => window.set_maximized(!window.is_maximized()),
+            Event::UserEvent(Message::Drag) => {
+                let _ = window.drag_window();
+            }
+            Event::UserEvent(Message::Resize(edge)) if !window.is_maximized() => {
+                let _ = window.drag_resize_window(edge);
+            }
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => {
                 let _ = view.evaluate_script("window.__liangClose ? window.__liangClose() : window.ipc.postMessage(JSON.stringify({id:'close',action:'finish',args:{}}))");
+            }
+            Event::UserEvent(Message::FrameReady)
+            | Event::WindowEvent { event: WindowEvent::Resized(_), .. } => {
+                let current = window.is_maximized();
+                if maximized != Some(current) || matches!(event, Event::UserEvent(Message::FrameReady)) {
+                    maximized = Some(current);
+                    let _ = view.evaluate_script(&format!("window.__liangSetMaximized?.({current})"));
+                }
             }
             _ => {}
         }
@@ -304,5 +370,30 @@ fn main() {
                 .show();
         }
         std::process::exit(2)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn edges_map_to_distinct_native_resize_handles() {
+        let mut directions = std::collections::HashSet::new();
+        for edge in ["n", "ne", "e", "se", "s", "sw", "w", "nw"] {
+            let command = window_command(&json!({"operation":"resize", "edge":edge}));
+            let Some(Message::Resize(direction)) = command else {
+                panic!("missing resize handle for {edge}");
+            };
+            assert!(directions.insert(direction));
+        }
+    }
+
+    #[test]
+    fn frame_channel_cannot_bypass_exit_confirmation() {
+        for operation in ["close", "finish", "exit", "resize", "unknown"] {
+            assert!(window_command(&json!({"operation":operation})).is_none());
+        }
+        assert!(window_command(&json!({"operation":"resize", "edge":"invalid"})).is_none());
     }
 }

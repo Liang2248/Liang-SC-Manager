@@ -175,12 +175,8 @@
 .keys-edit-set button { max-width: 100%; }
 .keys-edit-set button:hover .keys-cap, .keys-big-cap:hover .keys-cap { transform: translateY(-1px); border-color: var(--keys-accent); color: var(--keys-accent); }
 .keys-edit-set button:active .keys-cap, .keys-big-cap:active .keys-cap { transform: translateY(1px); }
-.keys-rapid, .keys-caution { border-radius: 9px; color: var(--keys-text); padding: 10px 12px; margin: 3px 0 16px; background: color-mix(in srgb, var(--keys-tint) 75%, var(--keys-surface)); }
-.keys-rapid > div { display: flex; gap: 5px; color: var(--keys-accent); align-items: center; }
-.keys-rapid strong { font-size: 12px; }
-.keys-rapid .keys-link { margin-left: auto; }
-.keys-rapid p, .keys-caution span, .keys-caution small { margin: 4px 0 0; color: var(--keys-faint); font-size: 12px; display: block; line-height: 1.65; }
-.keys-caution { background: color-mix(in srgb, var(--keys-gold) 8%, var(--keys-surface)); }
+.keys-caution { border-radius: 9px; color: var(--keys-text); padding: 10px 12px; margin: 3px 0 16px; background: color-mix(in srgb, var(--keys-gold) 8%, var(--keys-surface)); }
+.keys-caution span, .keys-caution small { margin: 4px 0 0; color: var(--keys-faint); font-size: 12px; display: block; line-height: 1.65; }
 .keys-caution strong, .keys-warning, .keys-amber { color: var(--keys-gold); }
 .keys-inherit { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .keys-code { display: block; margin-top: 11px; font: 11px/1.5 Consolas, monospace; overflow-wrap: anywhere; }
@@ -239,7 +235,6 @@
   .keys-inspector-head { padding: 13px 14px; gap: 8px; }
   .keys-controls { padding: 11px 13px; }
   .keys-inspector-bottom { padding: 8px 10px; }
-  .keys-rapid { padding: 8px 10px; }
   .keys-inherit { gap: 7px; }
   .keys .keys-big-cap { min-height: 49px; margin-bottom: 10px; }
   .keys-binding-title { margin-bottom: 5px; }
@@ -249,7 +244,8 @@
   .keys-heading { gap: 8px; }
   .keys-current { max-width: 35%; }
   .keys-toolbar { padding: 6px; gap: 2px; }
-  .keys-toolbar .keys-mark, .keys-default, .keys-rule { display: none; }
+  .keys-toolbar .keys-mark, .keys-rule { display: none; }
+  .keys-default { flex-shrink: 0; padding-inline: 5px; font-size: 11px; }
   .keys-toolbar > .keys-picker { flex-basis: 166px; }
   .keys-filters button { padding: 0 5px; }
   .keys-work { grid-template-columns: minmax(0, 1fr) 250px; }

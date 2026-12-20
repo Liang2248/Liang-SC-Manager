@@ -4,10 +4,10 @@ import * as Menu from '@radix-ui/react-dropdown-menu'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import {
   ArrowLeftRight, ArrowRight, ArrowRightLeft, Check, CheckCircle2, ChevronDown,
-  CircleAlert, CircleHelp, Copy, Crosshair, Ellipsis, FileDown, FileInput, FolderInput, Grid3X3,
+  CircleAlert, CircleHelp, Copy, Ellipsis, FileDown, FileInput, FolderInput, Grid3X3,
   History, KeyRound, Keyboard, LoaderCircle, Mouse, Pencil, Plus, Redo2,
-  RotateCcw, Save, Search, Sparkles, Star, Trash2,
-  TriangleAlert, Undo2, Unlink2, X, Zap,
+  RotateCcw, Save, Search, Star, Trash2,
+  TriangleAlert, Undo2, Unlink2, X,
 } from 'lucide-react'
 import './keys.css'
 
@@ -46,7 +46,6 @@ const success: Record<Action, string> = {
   rename: '已重命名', move: '方案已移动', copy: '方案已复制', delete: '方案已删除',
   default: '已更新账号配置，请登录游戏核对默认方案', import: '已导入方案', export: '已导出副本', save: '修改已保存', saveAs: '已创建方案',
 }
-const alphabet = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
 const empty: Changes = {}
 const isSame = (left: string[], right: string[]) => left.length === right.length && left.every((key, index) => key === right[index])
 const matchesName = (first: string, second: string) => Boolean(first && second && first.toLowerCase() === second.toLowerCase())
@@ -71,7 +70,6 @@ const keyName = (key: string) => key.split('+').map(part => displayKeys[part] ||
 const races = ['人类', '异虫', '星灵']
 const scopes = [...races, '全局', '更多']
 const globalOrder = ['AI', '镜头', '聊天', '编组', '英雄', '物品栏', '菜单', '观战者', '录像', '单位管理', '用户界面', 'UI编辑器', '顶部技能条法术', '网格按键']
-const abilityTarget = (row: Command) => row.section === 'Hotkeys' && row.id === 'TargetChoose' && row.group === '单位管理' && row.known !== false
 const unresolved = (row?: Command) => Boolean(row?.unresolved && !row.custom)
 const scopeOf = (row: Command) => races.includes(row.group) ? row.group : row.section === 'Hotkeys' && row.known !== false && row.group !== '地图与扩展' ? '全局' : '更多'
 function grouping(row: Command) {
@@ -88,7 +86,6 @@ function groupKey(row: Command) {
 function matchesCommand(row: Command, terms: string[]) {
   if (!terms.length) return true
   const words = [row.name, row.id, row.group, row.kind, row.unit, scopeOf(row),
-    abilityTarget(row) ? '快速施法 速施法 自动释放技能 选择目标 rapid fire' : '',
     row.group === '人类' ? '人族' : '', ...row.keys, ...row.keys.map(keyName)].join(' ').toLowerCase()
   return terms.every(term => {
     if (term.includes('+')) return row.keys.some(key => normalized(key) === normalized(term))
@@ -139,24 +136,26 @@ function mergeKeys(commands: Command[], changes: Changes) {
   })
 }
 function conflicts(rows: Command[]) {
-  const grouped = new Map<string, Command[]>()
+  const grouped = new Map<string, { row: Command; added: boolean }[]>()
   const matches = new Map<string, Set<string>>()
   for (const row of rows) {
     const unit = row.id.split('/')[1]
     const scope = row.section === 'Commands' ? unit || (row.group === '通用指令' ? '通用' : '') : row.group
-    if (!scope || abilityTarget(row) || row.id === 'TargetCancel' || row.group === '地图与扩展' || unresolved(row)) continue
+    if (!scope || row.group === '地图与扩展' || unresolved(row)) continue
     for (const key of row.keys) {
-      const label = [row.section, scope, normalized(key)].join(':')
+      const chord = normalized(key)
+      const added = row.custom && !row.base.some(base => normalized(base) === chord)
+      const label = [row.section, scope, chord].join(':')
       const seen = grouped.get(label) ?? []
-      for (const previous of seen) {
-        if (!previous.custom && !row.custom) continue
+      for (const { row: previous, added: wasAdded } of seen) {
+        if (previous.id === row.id || (!wasAdded && !added)) continue
         for (const [source, other] of [[previous, row], [row, previous]]) {
           const related = matches.get(source.id) ?? new Set<string>()
           related.add(keyName(key) + ' · ' + other.name)
           matches.set(source.id, related)
         }
       }
-      seen.push(row)
+      seen.push({ row, added })
       grouped.set(label, seen)
     }
   }
@@ -493,23 +492,10 @@ function Inspector({ row, collision, change, capture, goTo, modified, origin, fi
   capture: (cmd: Command, position: number) => void; goTo: (id: string) => void; modified: boolean; origin?: string
   file: string; original?: Command
 }) {
-  const rapid = abilityTarget(row)
   const field = row.id.startsWith(row.section + ':') ? row.id.slice(row.section.length + 1) : row.id
   const secondary = row.keys.slice(1)
-  const ready = row.keys[0]?.toLowerCase() === 'leftmousebutton' && alphabet.every(letter => secondary.some(key => key.toUpperCase() === letter))
-  function completeAlphabet() {
-    if (!rapid || ready || unresolved(row)) return
-    const existing = new Set<string>()
-    const next = ['LeftMouseButton', ...row.keys, ...alphabet].filter(key => {
-      const id = normalized(key)
-      if (existing.has(id)) return false
-      existing.add(id)
-      return true
-    })
-    change(row, next)
-  }
   return <div className="keys-inspect" key={row.id}>
-    <div className="keys-inspector-head"><span className="keys-mark">{rapid ? <Crosshair size={23} /> : <KeyRound size={21} />}</span>
+    <div className="keys-inspector-head"><span className="keys-mark"><KeyRound size={21} /></span>
       <span className="keys-label"><strong>{row.name}</strong><small title={groupKey(row)}>{groupKey(row)} · {modified ? '待保存' : row.custom ? '方案文件' : unresolved(row) ? '未解析' : row.reference ? '位置参考' : '继承预设'}</small></span>
     </div>
     <div className="keys-controls">
@@ -521,10 +507,6 @@ function Inspector({ row, collision, change, capture, goTo, modified, origin, fi
         <button className="keys-link" onClick={() => capture(row, row.keys.length)} disabled={!row.keys.length}><Plus size={14} />添加副键</button></div>
       <div className="keys-edit-set">{secondary.length ? secondary.map((key, index) => <button aria-label={'编辑副键 ' + (index + 1) + ' ' + keyName(key)}
         key={index} onClick={() => capture(row, index + 1)}><Cap value={key} /></button>) : <span className="keys-faint">{row.keys.length ? '暂无副键' : '先设置主键，然后添加副键。'}</span>}</div>
-      {rapid && !unresolved(row) && <div className="keys-rapid"><div><Zap size={16} /><strong>快速施法</strong>
-        <button className="keys-link" disabled={ready} onClick={completeAlphabet}>
-          {!ready ? <><Sparkles size={14} />补全 A–Z</> : <><Check size={14} />A–Z 已齐全</>}
-        </button></div><p>{ready ? '鼠标左键为主键，26 个字母均可确认目标。' : row.keys[0]?.toLowerCase() === 'leftmousebutton' ? '只补齐缺少的字母，保留已有副键顺序。' : '将鼠标左键设为主键，原按键保留为副键，并补齐字母。'}</p></div>}
       {collision && <div className="keys-caution"><strong><TriangleAlert size={14} />以下按键可能重叠</strong>
         {[...collision].slice(0, 6).map(name => <span key={name}>{name}</span>)}<small>不同命令面板可复用按键。</small></div>}
       {row.slot && <button className="keys-link" onClick={() => goTo(row.slot!)}><Grid3X3 size={15} />查看对应网格按键</button>}
@@ -568,16 +550,17 @@ function Workspace({ data, account, invoke, refresh, notice, dirty }: Props) {
   const [cursor, setCursor] = useState(0)
   const [modal, setModal] = useState<Modal>()
   const [search, setSearch] = useState('')
-  const [scope, setScope] = useState('全局')
+  const [chosenScope, setScope] = useState<string | null>(null)
   const [kind, setKind] = useState('全部')
   const [opened, setOpened] = useState<Set<string> | null>(null)
   const [filter, setFilter] = useState('全部')
-  const [focus, setFocus] = useState('TargetChoose')
+  const [focus, setFocus] = useState('')
   const [jump, setJump] = useState(0)
   const searchRef = useRef<HTMLInputElement>(null)
   const changes = history[cursor] ?? empty
   const touched = Object.keys(changes).length
   const rows = useMemo(() => mergeKeys(model?.commands ?? [], changes), [model, changes])
+  const scope = chosenScope ?? (rows.length && !rows.some(row => scopeOf(row) === '全局') ? scopeOf(rows[0]) : '全局')
   const collisions = useMemo(() => conflicts(rows), [rows])
   const filtering = Boolean(search.trim()) || filter !== '全部'
   const matches = useMemo(() => {
@@ -592,7 +575,8 @@ function Workspace({ data, account, invoke, refresh, notice, dirty }: Props) {
   const expanded = useMemo(() => {
     if (opened) return opened
     if (filtering) return new Set(groups.map(group => group.id))
-    const initialGroup = groups.find(group => group.rows.some(row => row.id === focus)) ?? groups[0]
+    const initialGroup = groups.find(group => group.rows.some(row => row.id === focus))
+      ?? groups.find(group => group.rows.some(row => !unresolved(row))) ?? groups[0]
     return new Set(initialGroup ? [initialGroup.id] : [])
   }, [groups, opened, filtering, focus])
   const visible = useMemo(() => groups.flatMap(group => expanded.has(group.id) ? group.rows : []), [groups, expanded])
@@ -600,15 +584,20 @@ function Workspace({ data, account, invoke, refresh, notice, dirty }: Props) {
   const original = useMemo(() => model?.commands.find(row => row.id === active?.id), [model, active?.id])
   const toggle = (id: string) => {
     const next = new Set(expanded)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
+    if (next.has(id)) {
+      next.delete(id)
+      if (active && groupKey(active) === id) setFocus('')
+    } else {
+      next.add(id)
+      setFocus(groups.find(group => group.id === id)?.rows[0]?.id ?? '')
+    }
     setOpened(next)
   }
-  const browse = (next: string, selection = '全部') => {
-    setScope(next); setKind(selection); setOpened(null)
+  const browse = (next: string | null, selection = '全部') => {
+    setScope(next); setKind(selection); setOpened(null); setFocus('')
   }
   const query = (value: string, mode = filter) => {
-    setSearch(value); setFilter(mode); browse(value.trim() || mode !== '全部' ? '' : '全局')
+    setSearch(value); setFilter(mode); browse(value.trim() || mode !== '全部' ? '' : null)
   }
   const isDefault = Boolean(configured && sourceKey(configured) === sourceKey(source))
   const preset = presets.find(item => item.id === (model?.preset || source.preset))
@@ -618,7 +607,7 @@ function Workspace({ data, account, invoke, refresh, notice, dirty }: Props) {
   const close = () => setModal(undefined)
   const action = (value: Action) => setModal({ type: 'action', action: value })
   const capture = (cmd: Command, position: number) => setModal({ type: 'capture', cmd, position })
-  const reset = () => { query('', '全部'); setFocus('TargetChoose') }
+  const reset = () => query('', '全部')
   const goTo = (id: string) => {
     const row = rows.find(item => item.id === id)
     if (!row) return
@@ -678,7 +667,10 @@ function Workspace({ data, account, invoke, refresh, notice, dirty }: Props) {
     close()
     if (operation === 'save' || operation === 'saveAs') clear()
     if (operation === 'delete' || operation === 'move') load(options.find(item => item.name !== source.name) ?? { name: '', preset: 'standard' })
-    else if (['rename', 'import', 'save', 'saveAs'].includes(operation) || (operation === 'copy' && targetAccount === account)) load({ name, preset: '' })
+    else if (['rename', 'import', 'save', 'saveAs'].includes(operation) || (operation === 'copy' && targetAccount === account)) {
+      load({ name, preset: '' })
+      if (operation === 'save' && active) goTo(active.id)
+    }
     try { await refresh() } catch (reason) { notice('操作已完成，刷新失败：' + errorText(reason)) }
   }
   const filters = ['全部','自定义','待保存','可能冲突']
@@ -688,7 +680,7 @@ function Workspace({ data, account, invoke, refresh, notice, dirty }: Props) {
   const selectors = options.map(item => ({id: sourceKey(item), title: item.title, note: item.description, group: choiceGroup(item), active: configured === item}))
   return <div className="keys">
     <div className="keys-heading"><h1>快捷键</h1>
-      {owner && <span className="keys-current" title={owner.label + ' · 账号配置中的默认方案'}><Star size={13} />游戏默认：{defaultLabel}</span>}
+      {owner && !isDefault && <span className="keys-current" data-no-drag title={owner.label + ' · 游戏默认：' + defaultLabel}><Star size={13} /><span>游戏默认：{defaultLabel}</span></span>}
       <span className="keys-spacer" />
       {owner && <button className="keys-link keys-muted" disabled={Boolean(touched)} title={touched ? '请先保存或放弃当前修改' : '导入本机文件'} onClick={() => action('import')}><FileInput size={16} />导入</button>}
       <button className="keys-btn" onClick={() => setModal({ type: 'templates' })}><Plus size={16} />从模板新建</button>
@@ -728,7 +720,6 @@ function Workspace({ data, account, invoke, refresh, notice, dirty }: Props) {
           <div className="keys-searchbar"><div className="keys-query"><Search size={16} /><input type="text" ref={searchRef} placeholder="跨分类搜索功能、单位或按键" aria-label="搜索功能、单位或按键" value={search} onChange={event => query(event.target.value)}
             onKeyDown={event => { if (event.key === 'Escape') query('') }} />
             {search ? <button className="keys-icon" aria-label="清除搜索" onClick={() => query('')}><X size={13} /></button> : <span>Ctrl F</span>}</div>
-            {rows.some(abilityTarget) && <button className="keys-link" title="全局 · 单位管理 · 选择技能或AI目标" onClick={() => goTo('TargetChoose')}><Zap size={14} />快速施法</button>}
           </div>
           <div className="keys-scopes" role="group" aria-label="功能分类">
             {(filtering ? ['', ...scopes] : scopes).map(item => <button key={item} aria-pressed={scope === item} onClick={() => browse(item)}>{item || '全部范围'}</button>)}

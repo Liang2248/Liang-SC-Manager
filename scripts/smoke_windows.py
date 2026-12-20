@@ -66,7 +66,7 @@ def check(documents, directory, *, payload=None):
         raise RuntimeError(f"Missing WebView2 check log. Exit: {process.returncode}")
     events = [line.split() for line in reports[0].read_text(encoding="utf8").splitlines()]
     stages = {name: int(tick) for tick, name in events}
-    required = {"webview", "loaded", "bootstrap", "scanned", "uiReady", "history", "finish", "complete"}
+    required = {"frameless", "webview", "loaded", "bootstrap", "scanned", "uiReady", "history", "finish", "complete"}
     if isolated:
         required.add("batch")
         if snapshot(documents) != before:

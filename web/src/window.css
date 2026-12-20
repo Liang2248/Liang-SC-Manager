@@ -1,0 +1,74 @@
+.layout {
+  --frame-top: 22px;
+  --page-inset: 28px;
+  --caption-button: 36px;
+  --caption-space: calc(var(--caption-button) * 3 + 32px);
+}
+.layout .page { padding-top: var(--frame-top); }
+.layout .rail { padding-top: calc(var(--frame-top) - 1px); }
+.layout :is(.keys-heading, .lib-top, .settings > h1) {
+  margin-right: var(--caption-space);
+  height: 38px;
+  flex: 0 0 38px;
+}
+.layout .settings > h1 { display: flex; align-items: center; }
+.layout .keys-heading h1 { flex-shrink: 0; }
+.layout .keys-current { min-width: 0; }
+.keys-current > span { overflow: hidden; text-overflow: ellipsis; }
+.layout .issue { margin-top: calc(var(--frame-top) + 50px); }
+.window-drag { position: fixed; z-index: 3; inset: 0 0 auto; height: var(--frame-top); }
+.window-drag, .brand, .keys-heading, .lib-top, .settings > h1 {
+  -webkit-app-region: drag;
+  app-region: drag;
+  user-select: none;
+}
+:is(.keys-heading, .lib-top) button, [data-no-drag], .window-controls, .window-resize {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+body:has([role=dialog], [role=menu]) :is(.window-drag, .brand, .keys-heading, .lib-top, .settings > h1) {
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
+}
+.window-controls {
+  position: fixed;
+  z-index: 4;
+  top: calc(var(--frame-top) + 2px);
+  right: var(--page-inset);
+  display: flex;
+  align-items: center;
+  color: var(--muted);
+}
+.window-controls::before { content: ''; width: 1px; height: 18px; margin-right: 13px; background: color-mix(in srgb, var(--line) 80%, var(--muted)); }
+.window-controls button {
+  display: grid;
+  place-items: center;
+  width: var(--caption-button);
+  height: 34px;
+  padding: 0;
+  border-radius: 7px;
+  cursor: default;
+  transition: background .12s, color .12s;
+}
+.window-controls svg { stroke-width: 1.75; }
+.window-controls button:hover { color: var(--text); background: color-mix(in srgb, var(--text) 7%, transparent); }
+.window-controls .window-close:hover { color: white; background: #c94950; }
+.window-controls button:active { opacity: .74; }
+.window-resize { position: fixed; z-index: 5; touch-action: none; user-select: none; }
+.window-resize:is([data-edge=n], [data-edge=s]) { inset-inline: 10px; height: 5px; cursor: ns-resize; }
+.window-resize:is([data-edge=w], [data-edge=e]) { inset-block: 10px; width: 5px; cursor: ew-resize; }
+.window-resize[data-edge^=n] { top: 0; }
+.window-resize[data-edge^=s] { bottom: 0; }
+.window-resize[data-edge$=e] { right: 0; }
+.window-resize[data-edge$=w] { left: 0; }
+.window-resize:is([data-edge=ne], [data-edge=sw]) { width: 10px; height: 10px; cursor: nesw-resize; }
+.window-resize:is([data-edge=nw], [data-edge=se]) { width: 10px; height: 10px; cursor: nwse-resize; }
+@media (max-width: 1080px) {
+  .layout { --frame-top: 16px; --page-inset: 18px; --caption-button: 32px; }
+  .layout .keys-heading { gap: 9px; }
+}
+@media (max-height: 650px) { .layout { --frame-top: 14px; } }
+@media (forced-colors: active) {
+  .window-controls button:hover { background: Highlight; color: HighlightText; }
+  .window-controls button:focus-visible { outline-color: Highlight; }
+}

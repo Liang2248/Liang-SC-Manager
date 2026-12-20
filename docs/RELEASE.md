@@ -2,7 +2,7 @@
 
 ## 本地构建
 
-0.3.0 构建使用 `windres.exe` 编译窗口图标资源。将其所在目录加入 `PATH`，或用 `WINDRES` 环境变量指定可执行文件的完整路径。构建输出到 `out/dist`，本地清单位于 `out/release-manifest.json`。`out` 由 Git 忽略，按清单取用本次文件。
+构建使用 `windres.exe` 编译窗口图标资源。将其所在目录加入 `PATH`，或用 `WINDRES` 环境变量指定可执行文件的完整路径。构建输出到 `out/dist`，本地清单位于 `out/release-manifest.json`。`out` 由 Git 忽略，按清单取用本次文件。
 
 完整验包静态读取 MSI 数据库和内嵌 CAB，不运行安装器。核对安装状态时不要查询 `Win32_Product`，以免触发 Windows Installer 一致性检查。安装、升级、回滚和卸载须单独在获准的隔离环境验证。
 

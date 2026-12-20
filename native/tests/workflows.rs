@@ -1427,6 +1427,44 @@ fn local_profiles_match_source_and_keep_secondary_order() {
 }
 
 #[test]
+fn scheme_names_do_not_change_commands_or_secondary_key_order() {
+    let (space, mut app) = setup();
+    let folder = space.path().join("测试资料 SC2/Accounts/11110001/Hotkeys");
+    let names = ["快速施法", "普通方案"];
+    let army = "F2,Q,W,E,R,T,Y,U,I,O,P,A,S,D,F,G,H,J,K,L,Z,X,C,V,B,N,M";
+    let original = format!(
+        "[Settings]\r\n[Hotkeys]\r\nTargetChoose=MiddleMouseButton,Z,B\r\nArmySelect={army}\r\n[Commands]\r\n"
+    );
+    for name in names {
+        fs::write(folder.join(format!("{name}.SC2Hotkeys")), &original).unwrap();
+    }
+    app.dispatch("bootstrap", &json!({})).unwrap();
+    for name in names {
+        let request = json!({"account":"11110001","name":name});
+        let model = app.dispatch("keysView", &request).unwrap();
+        let commands = model["commands"].as_array().unwrap();
+        let keys = |id: &str| &commands.iter().find(|row| row["id"] == id).unwrap()["keys"];
+        assert_eq!(
+            keys("TargetChoose"),
+            &json!(["MiddleMouseButton", "Z", "B"])
+        );
+        assert_eq!(
+            keys("ArmySelect"),
+            &json!(army.split(',').collect::<Vec<_>>())
+        );
+        let edit = json!({
+            "name":name,"target":name,"account":"11110001","hash":model["hash"],
+            "confirmed":true,"changes":{"TargetChoose":["MiddleMouseButton","Z","W"]}
+        });
+        app.dispatch("keysSave", &edit).unwrap();
+        assert_eq!(
+            fs::read_to_string(folder.join(format!("{name}.SC2Hotkeys"))).unwrap(),
+            original.replace("Button,Z,B", "Button,Z,W")
+        );
+    }
+}
+
+#[test]
 fn existing_hotkeys_reject_stale_edits_then_roundtrip_the_approved_change() {
     let (space, mut app) = setup();
     app.dispatch("bootstrap", &json!({})).unwrap();

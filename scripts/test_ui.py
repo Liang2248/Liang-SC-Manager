@@ -14,6 +14,7 @@ from playwright.sync_api import expect, Browser, BrowserContext, Page, Playwrigh
 
 ROOT = Path(__file__).resolve().parents[1]
 ENTRY = ROOT / "web" / "dist" / "index.html"
+ORDERED_SECONDARIES = list("QWERTYUIOPASDFGHJKLZXCVBNM")
 EDGE = next((
     candidate for candidate in (
         Path(os.environ.get("PROGRAMFILES(X86)", r"C:/Program Files (x86)"))
@@ -54,7 +55,10 @@ def bank(identifier: str, account: str, character: str, filename: str, date: str
 def fixture() -> dict:
     accounts = [
         {"id": "synthetic-account-a", "label": "模拟账号甲", "current": "模拟方案甲",
-         "tail": "00421", "last": "2026-12-20", "schemes": [{"name": "模拟方案甲"}, {"name": "另一个隔离方案"}]},
+         "tail": "00421", "last": "2026-12-20", "schemes": [
+             {"name": "模拟方案甲", "overrides": {"TargetChoose": ["LeftMouseButton", *ORDERED_SECONDARIES]}},
+             {"name": "另一个隔离方案", "overrides": {"TargetChoose": ["LeftMouseButton", "Q"]}},
+         ]},
         {"id": "synthetic-account-b", "label": "模拟账号乙", "current": "模拟方案乙",
          "tail": "00864", "last": "2026-12-19", "schemes": [{"name": "模拟方案乙"}]},
     ]
@@ -104,11 +108,6 @@ def bridge_script(model: dict) -> str:
     return f"""
 window.__syntheticModel = {encoded};
 window.__syntheticRequests = [];
-const rapidLetters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
-window.__syntheticSchemes = Object.fromEntries(window.__syntheticModel.accounts.flatMap(owner =>
-  owner.schemes.map(item => [owner.id + '::' + item.name, {{preset: 'standard', target:
-    item.name === '模拟方案甲' ? ['LeftMouseButton', ...rapidLetters] :
-    item.name === '另一个隔离方案' ? ['LeftMouseButton', 'Q'] : ['LeftMouseButton']}}])));
 window.__syntheticHistory = [{{id:'synthetic-recovery',title:'模拟操作 · 合成录像和存档',
   date:'2026-12-20 09:00:00',state:'completed',items:[
     {{path:'合成地图/ProfileAlphaBank.SC2Bank',status:'可安全恢复',canRestore:true,current:'before-synthetic-one'}},
@@ -117,18 +116,19 @@ window.__syntheticHistory = [{{id:'synthetic-recovery',title:'模拟操作 · �
   ]}}];
 window.__syntheticSnapshot = () => {{
   const data = structuredClone(window.__syntheticModel);
-  for (const owner of data.accounts) owner.label = data.prefs.aliases?.[owner.id] || owner.label;
+  for (const owner of data.accounts) {{
+    owner.label = data.prefs.aliases?.[owner.id] || owner.label;
+    owner.schemes = owner.schemes.map(item => ({{name:item.name}}));
+  }}
   for (const row of data.profiles) row.label = data.prefs.aliases?.[row.account + '/' + row.id] || row.label;
   return data;
 }};
 window.__syntheticKeyView = args => {{
   const key = args.account + '::' + args.name;
-  const chosen = args.name ? window.__syntheticSchemes[key] :
-    {{preset: args.preset || 'standard',target:['LeftMouseButton']}};
+  const owner = window.__syntheticModel.accounts.find(item => item.id === args.account);
+  const chosen = args.name ? owner?.schemes.find(item => item.name === args.name) : {{preset:args.preset}};
   if (!chosen) throw Error('Unknown synthetic scheme');
-  let target = [...chosen.target];
-  if (args.changes && Object.prototype.hasOwnProperty.call(args.changes, 'TargetChoose'))
-    target = args.changes.TargetChoose ?? ['LeftMouseButton'];
+  const overrides = {{...chosen.overrides, ...args.changes}};
   const definitions = [
     ['TargetChoose','选择技能或AI目标','单位管理',['LeftMouseButton']],
     ['TargetCancel','取消目标','单位管理',['RightMouseButton']],
@@ -140,14 +140,16 @@ window.__syntheticKeyView = args => {{
     ['ControlGroupRecall1','选择编组 1','编组',['1']],
     ['ReplayRestart','重新播放','录像',['Control+E']],
   ];
-  const commands = definitions.map(([id,name,group,base]) => ({{id,name,group,section:'Hotkeys',keys:id==='TargetChoose'?target:base,base,
-    custom:id==='TargetChoose' && JSON.stringify(target)!==JSON.stringify(base),known:true,slot:null}}));
+  const commands = definitions.map(([id,name,group,base]) => ({{id,name,group,section:'Hotkeys',base}}));
   commands.push({{id:'CommandCenter/SCV',name:'建造指挥中心',group:'人类',kind:'单位',unit:'工程兵',section:'Commands',
-    keys:['C'],base:['C'],custom:false,known:true,slot:null}});
+    base:['C']}});
   for (let index=1;index<=36;index++) commands.push({{id:'Marine/Barracks' + index,name:'合成训练功能 ' + index,
-    group:'人类',kind:'建筑',unit:'兵营',section:'Commands',
-    keys:['M'],base:['M'],custom:false,known:true,slot:null}});
-  return {{commands,hash:'synthetic-hash-' + key,preset:chosen.preset,origin:'离线合成方案'}};
+    group:'人类',kind:'建筑',unit:'兵营',section:'Commands',base:['M']}});
+  for (const command of commands) {{
+    const binding = overrides[command.id];
+    Object.assign(command, {{keys:[...(binding ?? command.base)],custom:binding != null,known:true,slot:null}});
+  }}
+  return {{commands,hash:'synthetic-hash-' + key,preset:chosen.preset || 'standard',origin:'离线合成方案'}};
 }};
 window.__syntheticIPC = request => {{
   window.__syntheticRequests.push(structuredClone(request));
@@ -158,9 +160,12 @@ window.__syntheticIPC = request => {{
     if(args.confirmed!==true) throw Error('Blocked unconfirmed synthetic key write');
     const saved = window.__syntheticKeyView(args);
     const targetName = args.target;
-    window.__syntheticSchemes[args.account + '::' + targetName] = {{preset:args.preset || saved.preset,target:[...saved.commands.find(row=>row.id==='TargetChoose').keys]}};
     const owner = window.__syntheticModel.accounts.find(item=>item.id===args.account);
-    if(!owner.schemes.some(item=>item.name.toLowerCase()===targetName.toLowerCase())) owner.schemes.push({{name:targetName}});
+    const target = owner.schemes.find(item => item.name === targetName);
+    const overrides = Object.fromEntries(saved.commands.filter(row => row.custom).map(row => [row.id, row.keys]));
+    const scheme = {{name:targetName, preset:saved.preset, overrides}};
+    if (target) Object.assign(target, scheme);
+    else owner.schemes.push(scheme);
     return {{name:targetName}};
   }}
   if (action==='keysAction') {{
@@ -184,6 +189,14 @@ window.__syntheticIPC = request => {{
   }}
   if(action==='batch') return {{}};
   if(action==='updateCancel'||action==='updateDownload') return null;
+  if(action==='window') {{
+    if(args.operation==='toggleMaximize') {{
+      window.__syntheticMaximized = !window.__syntheticMaximized;
+      window.__liangSetMaximized(window.__syntheticMaximized);
+    }}
+    return null;
+  }}
+  if(action==='finish' && !Object.keys(args).length) return null;
   if(action==='resetRoot') {{
     window.__syntheticModel.root='SYNTHETIC-ONLY/second';
     window.__syntheticModel.prefs.updateMode=0;
@@ -267,6 +280,8 @@ class OfflineUITest(unittest.TestCase):
         allowed = {"bootstrap", "snapshot", "keysView", "keysSave", "keysAction", "preferences", "history", "restore", "batch"}
         if self._testMethodName.startswith("test_pending_update"):
             allowed.update({"updateCancel", "updateCheck", "resetRoot", "updateDownload"})
+        if self._testMethodName.startswith("test_window"):
+            allowed.update({"window", "finish", "updateCancel"})
         requests = self.page.evaluate("window.__syntheticRequests")
         self.assertFalse({item["action"] for item in requests} - allowed)
         for item in requests:
@@ -306,10 +321,86 @@ class OfflineUITest(unittest.TestCase):
                 person.locator("button:not(.character)").first.click()
         expect(people).to_have_count(0)
 
+    def expect_generic_controls(self) -> None:
+        labels = re.compile(r"^(?:快速施法|补全 A–Z|A–Z 已齐全)$")
+        expect(self.page.locator(".keys-work").get_by_text(labels)).to_have_count(0)
+
+    def expect_first_command(self) -> None:
+        expect(self.page.locator(".keys-inspector-head")).to_contain_text("镜头移至所选单位")
+        expect(self.page.locator(".keys-option").first).to_have_attribute("aria-selected", "true")
+        self.expect_generic_controls()
+
+    def find_command(self, name: str) -> None:
+        self.page.keyboard.press("Control+f")
+        search = self.page.get_by_role("textbox", name="搜索功能、单位或按键")
+        expect(search).to_be_focused()
+        search.fill(name)
+        expect(self.page.locator(".keys-option")).to_have_count(1)
+        expect(self.page.locator(".keys-inspector-head")).to_contain_text(name)
+        self.expect_generic_controls()
+
+    def bind_key(self, action: str, key: str) -> None:
+        self.button(action).click()
+        expect(self.dialog).to_be_visible()
+        self.page.keyboard.press(key)
+        self.button("应用", self.dialog).click()
+        expect(self.dialog).to_have_count(0)
+
     def open_partial_scheme(self) -> None:
         self.button("切换快捷键方案").click()
         self.page.get_by_role("menuitem", name=re.compile("另一个隔离方案")).click()
+        self.expect_first_command()
+        self.find_command("选择技能或AI目标")
         expect(self.page.locator(".keys-edit-set kbd")).to_have_text(["Q"])
+
+    def test_window_header_layout_and_controls(self) -> None:
+        self.page.set_viewport_size({"width": 910, "height": 595})
+        self.page.emulate_media(reduced_motion="reduce", color_scheme="dark")
+        controls = self.page.get_by_role("group", name="窗口控制")
+        for name in ("录像库", "地图存档", "设置", "快捷键"):
+            self.go(name)
+            expect(controls.get_by_role("button")).to_have_count(3)
+            self.assertTrue(self.page.evaluate("""() => {
+              const frame = document.querySelector('.window-controls').getBoundingClientRect();
+              const title = document.querySelector('main h1').getBoundingClientRect();
+              return Math.abs(frame.top + frame.height/2 - title.top - title.height/2) < 4 &&
+                frame.right <= innerWidth && [...document.querySelectorAll('.lib-top button,.keys-heading button')]
+                  .every(button => button.getBoundingClientRect().right < frame.left);
+            }"""), name)
+        self.expect_first_command()
+        expect(self.page.locator(".keys-default")).to_be_visible()
+        expect(self.page.locator(".keys-current")).to_have_count(0)
+        self.screenshot("17-window-compact")
+        self.assertFalse(self.requests("window"))
+        self.button("最小化窗口").click()
+        self.button("最大化窗口").click()
+        expect(self.page.locator(".window-resize")).to_have_count(0)
+        self.button("还原窗口").press("Enter")
+        expect(self.page.locator(".window-resize")).to_have_count(8)
+        self.page.mouse.click(908, 593)
+        self.assertEqual(self.requests("window"), [
+            {"operation": "minimize"}, {"operation": "toggleMaximize"}, {"operation": "toggleMaximize"},
+            {"operation": "resize", "edge": "se"},
+        ])
+        self.page.locator(".brand").dblclick()
+        expect(self.button("还原窗口")).to_be_visible()
+        self.page.evaluate("window.__liangSetMaximized(false)")
+        expect(self.button("最大化窗口")).to_be_visible()
+
+    def test_window_close_keeps_draft_until_confirmation(self) -> None:
+        self.go("快捷键")
+        self.open_partial_scheme()
+        self.bind_key("添加副键", "w")
+        self.button("关闭窗口").click()
+        expect(self.dialog).to_contain_text("快捷键还有未保存的改动")
+        self.button("返回编辑", self.dialog).click()
+        expect(self.page.locator(".keys-edit-set kbd")).to_have_text(["Q", "W"])
+        self.assertFalse(self.requests("finish"))
+        self.button("关闭窗口").click()
+        self.button("放弃修改并继续", self.dialog).click()
+        self.page.wait_for_function("window.__syntheticRequests.some(item=>item.action==='finish')")
+        self.assertEqual(self.requests("finish"), [{}])
+        self.assertFalse(self.requests("keysSave"))
 
     def test_minimum_window_forced_colors_keyboard_and_cancel(self) -> None:
         self.page.set_viewport_size({"width": 910, "height": 595})
@@ -317,11 +408,14 @@ class OfflineUITest(unittest.TestCase):
         self.assertTrue(self.page.evaluate("matchMedia('(forced-colors: active)').matches"))
         self.assertTrue(self.page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches"))
         self.go("快捷键")
-        expect(self.page.locator(".keys-edit-set kbd")).to_have_text(list("ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
-        expect(self.button("A–Z 已齐全")).to_be_disabled()
+        self.find_command("选择技能或AI目标")
+        expect(self.page.locator(".keys-edit-set kbd")).to_have_text(ORDERED_SECONDARIES)
         self.open_partial_scheme()
-        self.button("补全 A–Z").press("Enter")
-        expect(self.button("A–Z 已齐全")).to_be_disabled()
+        self.button("添加副键").press("Enter")
+        expect(self.dialog).to_be_visible()
+        self.page.keyboard.press("w")
+        self.button("应用", self.dialog).press("Enter")
+        expect(self.page.locator(".keys-edit-set kbd")).to_have_text(["Q", "W"])
         self.page.keyboard.press("Control+s")
         expect(self.dialog).to_contain_text("1 项差异")
         for name in ("取消", "确认保存"):
@@ -332,7 +426,7 @@ class OfflineUITest(unittest.TestCase):
         expect(self.dialog).to_have_count(0)
         self.assertFalse(self.requests("keysSave"))
         self.page.keyboard.press("Control+z")
-        expect(self.button("补全 A–Z")).to_be_enabled()
+        expect(self.page.locator(".keys-edit-set kbd")).to_have_text(["Q"])
         self.go("录像库")
         self.page.keyboard.press("Control+f")
         search = self.page.get_by_role("textbox", name="搜索录像")
@@ -351,27 +445,34 @@ class OfflineUITest(unittest.TestCase):
         expect(self.dialog).to_have_count(0)
         self.assertFalse(self.requests("fileAction"))
 
-    def test_hotkey_alphabet_preview_cancel_save_and_discard(self) -> None:
+    def test_hotkey_binding_order_search_and_comparison(self) -> None:
         self.go("快捷键")
-        expect(self.page.locator(".keys-inspector-head")).to_contain_text("选择技能或AI目标")
-        expect(self.page.locator(".keys-inspector-head")).to_contain_text("全局 · 单位管理")
+        self.expect_first_command()
         expect(self.button("切换快捷键方案")).to_contain_text("模拟方案甲")
-        expect(self.button("编辑主键 LeftMouseButton")).to_be_visible()
         self.assertEqual(self.requests("keysView")[-1]["name"], "模拟方案甲")
-        self.assertFalse(self.requests("keysSave"))
         self.screenshot("01-hotkeys-default")
+        self.page.get_by_role("treeitem", name="单位管理", exact=True).click()
+        self.page.get_by_role("treeitem", name=re.compile("选择技能或AI目标")).click()
+        expect(self.page.locator(".keys-inspector-head")).to_contain_text("全局 · 单位管理")
+        expect(self.button("编辑主键 LeftMouseButton")).to_be_visible()
+        self.expect_generic_controls()
         secondary = self.page.locator(".keys-edit-set kbd")
-        letters = list("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
-        expect(secondary).to_have_text(letters)
-        expect(self.button("A–Z 已齐全")).to_be_disabled()
+        expect(secondary).to_have_text(ORDERED_SECONDARIES)
+        self.screenshot("02-hotkeys-ordered-bindings")
         self.page.locator(".keys-source summary").click()
         expect(self.page.locator(".keys-source")).to_contain_text("模拟方案甲.SC2Hotkeys")
-        expect(self.page.locator(".keys-source code")).to_have_text("[Hotkeys] TargetChoose=LeftMouseButton," + ",".join(letters))
+        expect(self.page.locator(".keys-source code")).to_have_text(
+            "[Hotkeys] TargetChoose=LeftMouseButton," + ",".join(ORDERED_SECONDARIES))
         expect(self.page.locator(".keys-inspect")).to_contain_text("离线合成方案")
         self.page.locator(".keys-source summary").click()
+        self.button("比较方案").click()
+        expect(self.button("对照方案", self.dialog)).to_contain_text("另一个隔离方案")
+        expect(self.dialog).to_contain_text("1 项差异")
+        expect(self.dialog.locator(".keys-diff:not(.keys-diff-head) kbd")).to_have_count(29)
+        self.button("关闭", self.dialog.locator(".keys-footer")).click()
         self.page.get_by_role("treeitem", name=re.compile("选择提示目标")).click()
         expect(self.page.locator(".keys-inspector-head")).to_contain_text("选择提示目标")
-        expect(self.page.locator(".keys-rapid")).to_have_count(0)
+        expect(secondary).to_have_count(0)
         self.button("全部折叠").click()
         expect(self.page.locator(".keys-option")).to_have_count(0)
         self.button("人类", self.page.locator(".keys-scopes")).click()
@@ -381,25 +482,47 @@ class OfflineUITest(unittest.TestCase):
         search = self.page.get_by_role("textbox", name="搜索功能、单位或按键")
         expect(search).to_be_focused()
         search.fill("快速施法")
-        expect(self.page.locator(".keys-option")).to_have_count(1)
-        expect(self.page.locator(".keys-inspector-head")).to_contain_text("选择技能或AI目标")
+        expect(self.page.locator(".keys-results")).to_contain_text("没有匹配的功能")
+        self.find_command("选择技能或AI目标")
+        expect(secondary).to_have_text(ORDERED_SECONDARIES)
+        self.assertFalse(self.requests("keysSave"))
+
+    def test_hotkey_scheme_name_does_not_define_bindings(self) -> None:
+        model = fixture()
+        owner = model["accounts"][0]
+        owner["current"] = "快速施法"
+        owner["schemes"] = [{"name": owner["current"], "overrides": {
+            "ArmySelect": ["F2", *ORDERED_SECONDARIES], "TargetChoose": ["MiddleMouseButton", "Z", "B"],
+        }}]
+        self.scan_fixture(model)
+        self.go("快捷键")
+        self.expect_first_command()
+        expect(self.button("切换快捷键方案")).to_contain_text(owner["current"])
+        self.find_command("选择技能或AI目标")
+        expect(self.button("编辑主键 MiddleMouseButton")).to_be_visible()
+        expect(self.page.locator(".keys-edit-set kbd")).to_have_text(["Z", "B"])
+        self.find_command("选择所有部队")
+        expect(self.page.locator(".keys-edit-set kbd")).to_have_text(ORDERED_SECONDARIES)
+        self.assertFalse(self.requests("keysSave"))
+
+    def test_hotkey_preview_cancel_save_and_discard(self) -> None:
+        self.go("快捷键")
         self.open_partial_scheme()
-        expect(self.page.locator(".keys-inspector-head")).to_contain_text("选择技能或AI目标")
-        self.button("补全 A–Z").click()
-        custom_letters = list("QABCDEFGHIJKLMNOPRSTUVWXYZ")
-        expect(secondary).to_have_text(custom_letters)
-        expect(self.button("A–Z 已齐全")).to_be_disabled()
+        secondary = self.page.locator(".keys-edit-set kbd")
+        self.bind_key("编辑主键 LeftMouseButton", "F7")
+        self.bind_key("添加副键", "w")
+        self.bind_key("编辑副键 1 Q", "z")
+        expect(secondary).to_have_text(["Z", "W"])
         self.button("撤销").click()
-        expect(secondary).to_have_text(["Q"])
+        expect(secondary).to_have_text(["Q", "W"])
         self.button("重做").click()
-        expect(secondary).to_have_text(custom_letters)
-        self.screenshot("02-hotkeys-a-to-z-draft")
+        expect(secondary).to_have_text(["Z", "W"])
         self.page.keyboard.press("Control+s")
         expect(self.dialog.get_by_text("1 项差异", exact=True)).to_be_visible()
-        expect(self.dialog.locator(".keys-diff:not(.keys-diff-head) kbd")).to_have_count(29)
+        expect(self.dialog.locator(".keys-diff:not(.keys-diff-head) kbd")).to_have_count(5)
         self.screenshot("03-save-preview")
         self.button("取消", self.dialog).click()
-        expect(secondary).to_have_text(custom_letters)
+        expect(secondary).to_have_text(["Z", "W"])
         self.assertFalse(self.requests("keysSave"))
         self.page.keyboard.press("Control+s")
         self.button("确认保存", self.dialog).click()
@@ -408,22 +531,35 @@ class OfflineUITest(unittest.TestCase):
         saved, = self.requests("keysSave")
         self.assertEqual(saved["account"], "synthetic-account-a")
         self.assertEqual(saved["name"], "另一个隔离方案")
-        self.assertEqual(saved["changes"], {"TargetChoose": ["LeftMouseButton", *custom_letters]})
-        expect(secondary).to_have_text(custom_letters)
-        self.button("编辑副键 1 Q").click()
+        self.assertEqual(saved["changes"], {"TargetChoose": ["F7", "Z", "W"]})
+        self.find_command("选择技能或AI目标")
+        expect(self.button("编辑主键 F7")).to_be_visible()
+        expect(secondary).to_have_text(["Z", "W"])
+        self.button("编辑主键 F7").click()
         self.button("移除按键", self.dialog).click()
-        expect(secondary).to_have_text(custom_letters[1:])
+        expect(self.button("编辑主键 Z")).to_be_visible()
+        expect(secondary).to_have_text(["W"])
+        self.button("撤销").click()
+        self.button("编辑副键 1 Z").click()
+        self.button("移除按键", self.dialog).click()
+        expect(secondary).to_have_text(["W"])
         self.button("录像库", self.page.locator(".rail")).click()
         expect(self.dialog).to_contain_text("快捷键还有未保存的改动")
         self.screenshot("04-unsaved-navigation-guard")
         self.button("返回编辑", self.dialog).click()
-        expect(secondary).to_have_text(custom_letters[1:])
+        expect(secondary).to_have_text(["W"])
         self.button("录像库", self.page.locator(".rail")).click()
         self.button("放弃修改并继续", self.dialog).click()
         expect(self.page.locator("main h1")).to_have_text("录像")
         self.go("快捷键")
         expect(self.button("切换快捷键方案")).to_contain_text("模拟方案甲")
-        expect(secondary).to_have_text(letters)
+        self.find_command("选择技能或AI目标")
+        expect(secondary).to_have_text(ORDERED_SECONDARIES)
+        self.button("切换快捷键方案").click()
+        self.page.get_by_role("menuitem", name=re.compile("另一个隔离方案")).click()
+        self.find_command("选择技能或AI目标")
+        expect(self.button("编辑主键 F7")).to_be_visible()
+        expect(secondary).to_have_text(["Z", "W"])
         expect(self.page.locator(".keys-toolbar > .keys-primary")).to_be_disabled()
         self.assertEqual(len(self.requests("keysSave")), 1)
 
@@ -435,13 +571,16 @@ class OfflineUITest(unittest.TestCase):
             if template["id"] == "standard":
                 self.screenshot("05-template-picker")
             self.dialog.get_by_text(template["name"], exact=True).click()
-            expect(self.page.locator(".keys-inspector-head")).to_contain_text("选择技能或AI目标")
+            self.expect_first_command()
             self.assertEqual(self.requests("keysView")[-1]["preset"], template["id"])
-        self.button("补全 A–Z").click()
-        expect(self.button("编辑主键 LeftMouseButton")).to_be_visible()
-        expect(self.page.locator(".keys-edit-set kbd")).to_have_text(list("ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
+            self.find_command("选择技能或AI目标")
+            expect(self.button("编辑主键 LeftMouseButton")).to_be_visible()
+            expect(self.page.locator(".keys-edit-set kbd")).to_have_count(0)
+        self.find_command("选择所有部队")
+        self.bind_key("添加副键", "a")
         self.button("添加副键").click()
         self.page.keyboard.press("a")
+        expect(self.dialog).to_contain_text("这个功能已经绑定了此键。")
         expect(self.button("应用", self.dialog)).to_be_disabled()
         self.page.keyboard.press("Control+Shift+q")
         self.button("应用", self.dialog).click()
@@ -449,17 +588,22 @@ class OfflineUITest(unittest.TestCase):
         self.page.locator(".keys-toolbar > .keys-primary").click()
         self.dialog.locator("input").fill("模拟方案甲")
         expect(self.button("创建方案", self.dialog)).to_be_disabled()
-        self.dialog.locator("input").fill("速施实验室")
+        self.dialog.locator("input").fill("合成训练方案")
         self.button("创建方案", self.dialog).click()
-        expect(self.button("切换快捷键方案")).to_contain_text("速施实验室")
+        expect(self.button("切换快捷键方案")).to_contain_text("合成训练方案")
+        self.assertEqual(self.requests("keysSave")[-1]["changes"], {"ArmySelect": ["F2", "A", "Control+Shift+Q"]})
+        self.find_command("选择所有部队")
+        expect(self.page.locator(".keys-edit-set kbd")).to_have_count(2)
         self.button("设为默认").click()
         self.assertFalse(self.requests("keysAction"))
         self.button("确认设为游戏默认", self.dialog).click()
-        expect(self.page.locator(".keys-current")).to_contain_text("速施实验室")
+        expect(self.button("切换快捷键方案")).to_contain_text("合成训练方案")
+        expect(self.page.locator(".keys-default")).to_be_visible()
         self.assertEqual(self.requests("keysAction")[-1]["operation"], "default")
         self.choose_scope("模拟账号乙")
         expect(self.button("切换快捷键方案")).to_contain_text("模拟方案乙")
-        expect(self.button("补全 A–Z")).to_be_visible()
+        self.expect_first_command()
+        self.find_command("选择所有部队")
         expect(self.page.locator(".keys-edit-set kbd")).to_have_count(0)
         self.assertEqual(self.requests("keysView")[-1]["account"], "synthetic-account-b")
 
@@ -640,14 +784,14 @@ class OfflineUITest(unittest.TestCase):
         self.start_pending_update()
         self.go("快捷键")
         self.open_partial_scheme()
-        self.button("补全 A–Z").click()
-        expect(self.page.locator(".keys-inspect")).to_contain_text("A–Z 已齐全")
+        self.bind_key("添加副键", "w")
+        expect(self.page.locator(".keys-edit-set kbd")).to_have_text(["Q", "W"])
         self.page.evaluate("window.completeUpdateCheck()")
         self.page.wait_for_function("window.__syntheticRequests.some(request=>request.action==='updateDownload')")
         self.page.evaluate("window.__liangClose()")
         expect(self.dialog).to_contain_text("快捷键还有未保存的改动")
         self.button("返回编辑", self.dialog).click()
-        expect(self.page.locator(".keys-inspect")).to_contain_text("A–Z 已齐全")
+        expect(self.page.locator(".keys-edit-set kbd")).to_have_text(["Q", "W"])
         self.page.evaluate("window.__liangClose()")
         self.button("放弃修改并继续", self.dialog).click()
         expect(self.dialog).to_contain_text("退出并安装更新？")

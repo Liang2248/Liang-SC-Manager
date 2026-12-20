@@ -216,7 +216,7 @@ fn grid_cell_overrides_only_change_commands_using_that_cell() {
 }
 
 #[test]
-fn rapid_fire_preserves_the_mouse_and_all_26_secondary_keys_in_order() {
+fn command_bindings_preserve_primary_and_all_26_secondary_keys_in_order() {
     let keys: Vec<_> = std::iter::once("LeftMouseButton".to_owned())
         .chain(
             "EABCDFGHIJKLMNOPQRSTUVWXYZ"

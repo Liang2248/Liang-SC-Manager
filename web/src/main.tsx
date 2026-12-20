@@ -6,6 +6,7 @@ import {Clapperboard,Keyboard,Archive,Settings2,History,ChevronDown,RefreshCw,Pa
 import './ui.css'
 import Keys from './Keys'
 import Library from './Library'
+import WindowControls from './WindowControls'
 
 type Prefs=Record<string,any>
 type Model={accounts:Owner[];profiles:Profile[];presets:{id:string;name:string;description:string}[];root:string;installed:boolean;install?:string;replays:any[];saves:any[];version:string;updates:boolean;skipped:number;prefs:Prefs;checking?:boolean}
@@ -138,14 +139,14 @@ function App(){
        throw Error('页面未就绪')
      }
      await waitFor('.keys-inspect .keys-big-cap')
+     await waitFor('.window-controls .window-close')
      await invoke('uiReady')
      if(new Set(data.presets.map(item=>item.id)).size!==7)throw Error('预设缺失')
      for(const item of data.presets){
        const result=await invoke('keysView',{name:'',account:'',preset:item.id})
-       const target=result.commands?.find((row:any)=>row.section==='Hotkeys'&&row.id==='TargetChoose')
-       const missing=result.source==='reference'&&['us','us-left'].includes(item.id)
-       if(result.preset!==item.id||target?.group!=='单位管理'||target.name!=='选择技能或AI目标'||
-          (missing?(!target.unresolved||target.keys.length):target.keys[0]!=='LeftMouseButton'))throw Error('预设读取不一致')
+       const globals=result.commands?.filter((row:any)=>row.section==='Hotkeys')
+       if(result.preset!==item.id||!globals?.length||globals.some((row:any)=>
+         !row.group||!row.name||!Array.isArray(row.keys)||(result.source==='game'&&row.unresolved)))throw Error('预设读取不一致')
      }
      if(data.replays.length)await invoke('batch',{ids:[data.replays[0].id],last:true})
      await invoke('history')
@@ -227,6 +228,7 @@ function App(){
  {page==='keys'?<Keys data={data} account={switchOwner} invoke={invoke} refresh={refresh} notice={notice} dirty={setDirty}/>:page==='settings'?<Settings data={data} directory={directory} prefer={prefer} refresh={refresh} scan={scan} updates={updatesPanel} history={()=>showHistory(true)} notice={notice} scope={scope} onScope={change}/>:<Library data={data} account={scope.account} profile={scope.profile} invoke={invoke} refresh={refresh} notice={notice} page={page} navigate={setPage} history={()=>showHistory(true)} prefer={prefer}/>}
  </div>}
  </main>
+ <WindowControls invoke={invoke} notice={notice}/>
  {pending&&<Modal title="快捷键还有未保存的改动" close={()=>setPending(undefined)}><p>继续将放弃这次修改。若要保留，请返回编辑器并按 Ctrl + S。</p><footer><button className="btn" onClick={()=>{resetEditor(value=>value+1);setDirty(false);setPending(undefined);pending()}}>放弃修改并继续</button><button className="primary" onClick={()=>setPending(undefined)}>返回编辑</button></footer></Modal>}
  {history&&<Recovery refresh={reloadEditor} notice={notice} close={()=>showHistory(false)}/>}
  {install&&<Modal title="退出并安装更新？" close={()=>setInstall(false)}><p>更新包已经下载。退出后会再次验证并交给 Windows 安装程序。</p><footer><button className="btn" onClick={()=>{later(true);setInstall(false)}}>稍后安装</button><button className="primary" onClick={()=>void finish(true)}>退出并安装</button></footer></Modal>}
