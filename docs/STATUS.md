@@ -1,10 +1,15 @@
 # Liang SC Manager 开发记录
 
-## 2026-12-20 · Windows 下载入口与更新通道规划
+## 2026-12-20 · 0.4.1 测试版与 0.4.0 正式版：双通道签名更新和自动发布
 
-- README 和当前版本说明加入 [GitHub Releases 下载入口](https://github.com/Liang2248/Liang-SC-Manager/releases/latest)，说明当前用户安装版 MSI 和便携版 ZIP 的使用方式，以及 EXE 与 WebView2 Loader 的同目录要求。
-- 正式版、测试版更新通道正在规划中。目前引导用户手动下载，通道切换、在线检查与升级仍待验证。下载入口指向最新发布页，版本和附件以页面实际内容为准。
-- README 补充 AI 辅助开发声明，比例采用维护者估算，架构设计、验收与发布由维护者负责。
+- 构建信任配置集中到 `update-config.json`：仓库固定为 `Liang2248/Liang-SC-Manager`，正式版与测试版分别持有独立 Ed25519 公钥。程序只编译公钥；私钥保存在工作树外，并仅通过 GitHub Actions Secret 提供给标签发布任务。打包与验包会拒绝重复字段、缺失通道、非法公钥或两条通道共用公钥。
+- 更新协议拆成两条独立信任域：正式版读取 `releases/latest/download/latest.json`，接受 `vX.Y.Z`；测试版读取 `releases/download/beta-channel/latest.json`，接受 `beta-vX.Y.Z`。原生层按所选通道核对签名、清单通道、版本、固定 URL、大小和摘要；下载与安装前分别复核，切换通道会取消旧任务、清空候选并清零检查时间。
+- 「设置 → 版本与更新」可选正式版或测试版。检查、下载、退出安装和持久化偏好都显式携带 `channel`；正式版 `0.4.0` 切换到测试版时，能够发现并获取更高版本的 `0.4.1`，不会跨通道混装，也不会自动降级。发布页使用完整中文 Markdown，应用内更新行只显示单独的简短纯文本摘要。
+- `.github/workflows/release.yml` 由 `v*` 或 `beta-v*` 标签触发，先运行 Ruff、发行/采样脚本、前端构建、原生构建、普通与便携包合成自检、25 项离线界面测试、Rust 测试及 MSI/ZIP/CAB 静态验包；通过后按通道用对应私钥签发 `latest.json`，生成 `SHA256SUMS.txt`，创建草稿 Release、上传全部附件并发布。测试版再更新固定 `beta-channel` 清单。普通 CI 仍只有只读权限。
+- 本机全量回归：Rust 库测试 53 通过、2 项可选跳过；窗口测试 2 通过；工作流 27 通过、2 项本机可选跳过；Python 发行与采样 22 项、离线界面 25 项全部通过。`cargo fmt --check`、Ruff、严格 TypeScript 与前端打包通过。`0.4.0` 与 `0.4.1` 分别生成 MSI 和便携 ZIP，清单、ZIP、CAB、架构与升级规则静态核验通过；普通 EXE 和独立解压 ZIP 均用合成资料自检通过，未执行安装器。
+- GitHub 外部验收：正式版标签 `v0.4.0` 的发布流程 `50593950730` 成功，[最新正式 Release](https://github.com/Liang2248/Liang-SC-Manager/releases/tag/v0.4.0) 已发布 MSI（1,417,216 字节，SHA-256 `c0a3dc931d32c4a89470d9b1fffe2fe06be2702ec257b429e55dd2fee0ce7182`）、便携 ZIP、签名、校验表、构建清单与清单；测试版标签 `beta-v0.4.1` 的流程 `50594490770` 成功，[测试 Release](https://github.com/Liang2248/Liang-SC-Manager/releases/tag/beta-v0.4.1) 标记为预发布并包含同套附件；固定 `beta-channel` 只保存最新测试版清单。
+- 两个公开固定清单地址均通过 HTTPS 实际获取并返回 200，分别用正式版和测试版公钥验签通过，版本为 `0.4.0`/`0.4.1`，目标 URL、通道与简短摘要正确。GitHub 最新 Release 接口仍指向非预发布的 `v0.4.0`。下载的正式版与测试版 MSI、ZIP、清单和 `SHA256SUMS.txt` 逐项校验通过；测试版发布附件中的清单与 `beta-channel` 指针逐字节一致。对应 `main` 普通 CI 成功。
+- 限制：没有运行 MSI 安装、真实跨版本升级/回滚或卸载，也没有向真实游戏资料写入；没有 Authenticode 证书签名。公钥/协议、公开更新源、清单签名与附件哈希已验收，真实安装后的升级体验仍需在可丢弃 Windows 环境中复核。便携 ZIP 内含 EXE 与必需的 `WebView2Loader.dll`，不提供会因缺少 DLL 而无法运行的单独 EXE 附件。
 
 ---
 
