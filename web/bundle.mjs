@@ -3,7 +3,7 @@ import {mkdir, writeFile} from 'node:fs/promises'
 import {createHash} from 'node:crypto'
 import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
-const bundle = await build({entryPoints:['src/main.tsx'],bundle:true,format:'iife',target:'chrome108',minify:true,charset:'utf8',write:false,outdir:'dist',legalComments:'eof',define:{'process.env.NODE_ENV':'"production"'}})
+const bundle = await build({entryPoints:['src/main.tsx'],bundle:true,loader:{'.png':'dataurl'},format:'iife',target:'chrome108',minify:true,charset:'utf8',write:false,outdir:'dist',legalComments:'eof',define:{'process.env.NODE_ENV':'"production"'}})
 const script=bundle.outputFiles.find(file=>file.path.endsWith('.js')).text.replaceAll(/<\/script/gi,'<\\/script')
 const style=bundle.outputFiles.find(file=>file.path.endsWith('.css')).text
 const digest=createHash('sha256').update(script).digest('base64')

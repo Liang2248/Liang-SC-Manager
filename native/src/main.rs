@@ -18,11 +18,12 @@ use std::{
     thread,
     time::Instant,
 };
+use tao::platform::windows::{IconExtWindows, WindowBuilderExtWindows};
 use tao::{
-    dpi::LogicalSize,
+    dpi::{LogicalSize, PhysicalSize},
     event::{Event, WindowEvent},
     event_loop::{ControlFlow, EventLoopBuilder},
-    window::WindowBuilder,
+    window::{Icon, WindowBuilder},
 };
 use wry::{NewWindowResponse, WebContext, WebViewBuilder, WebViewBuilderExtWindows};
 
@@ -100,10 +101,17 @@ fn run(checking: bool) -> Answer<()> {
     files::local(&browser_path, true)?;
     let mut context = WebContext::new(Some(browser_path));
     let event_loop = EventLoopBuilder::<Message>::with_user_event().build();
+    let icon = Icon::from_resource(1, None).ok();
+    let taskbar_icon = Icon::from_resource(1, Some(PhysicalSize::new(64, 64))).ok();
+    if checking && (icon.is_none() || taskbar_icon.is_none()) {
+        return Err("应用图标无法加载。".into());
+    }
     let window = WindowBuilder::new()
         .with_title("Liang SC Manager")
         .with_inner_size(LogicalSize::new(1190., 780.))
         .with_min_inner_size(LogicalSize::new(910., 595.))
+        .with_window_icon(icon)
+        .with_taskbar_icon(taskbar_icon)
         .with_visible(!checking)
         .build(&event_loop)
         .map_err(|_| "窗口初始化失败。")?;

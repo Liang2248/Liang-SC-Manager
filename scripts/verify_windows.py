@@ -277,9 +277,11 @@ def check_package(installer):
         if registry != [["1", r"Software\LiangSCManager\Installer", "Version", version]]:
             raise SystemExit("MSI 的注册表目标或版本不符合当前用户安装范围。")
 
-        shortcuts = rows("Shortcut", "Directory_", "Target", "WkDir")
-        if shortcuts != [["ProgramMenuFolder", "[#Executable]", "INSTALLDIR"]]:
+        shortcuts = rows("Shortcut", "Directory_", "Target", "WkDir", "Icon_")
+        if shortcuts != [["ProgramMenuFolder", "[#Executable]", "INSTALLDIR", "ApplicationIcon.ico"]]:
             raise SystemExit("开始菜单快捷方式不符合当前发布约定。")
+        if rows("Icon", "Name") != [["ApplicationIcon.ico"]] or properties.get("ARPPRODUCTICON") != "ApplicationIcon.ico":
+            raise SystemExit("MSI 开始菜单图标不符合当前发布约定。")
         directories = {key: (parent, name.split("|")[-1])
                        for key, parent, name in rows("Directory", "Directory", "Directory_Parent", "DefaultDir")}
         if directories.get("Applications") != ("LocalAppDataFolder", "Programs") or \

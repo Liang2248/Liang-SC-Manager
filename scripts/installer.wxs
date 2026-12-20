@@ -22,7 +22,7 @@
               <File Id="License" Source="$(var.Payload)\LICENSE" />
               <File Id="Notices" Source="$(var.Payload)\THIRD_PARTY_NOTICES.md" />
               <Shortcut Id="StartApp" Directory="ProgramMenuFolder" Name="Liang SC Manager"
-                        Target="[#Executable]" WorkingDirectory="INSTALLDIR" />
+                        Target="[#Executable]" WorkingDirectory="INSTALLDIR" Icon="ApplicationIcon.ico" />
               <RegistryValue Root="HKCU" Key="Software\LiangSCManager\Installer" Name="Version"
                              Value="$(var.Version)" Type="string" KeyPath="yes" />
               <RemoveFolder Id="RemoveAppDirectory" Directory="INSTALLDIR" On="uninstall" />
@@ -35,5 +35,7 @@
     <Feature Id="Complete" Title="Liang SC Manager" Level="1">
       <ComponentRef Id="DesktopApp" />
     </Feature>
+    <Icon Id="ApplicationIcon.ico" SourceFile="$(var.ProjectRoot)\native\assets\liang-manager.ico" />
+    <Property Id="ARPPRODUCTICON" Value="ApplicationIcon.ico" />
   </Product>
 </Wix>

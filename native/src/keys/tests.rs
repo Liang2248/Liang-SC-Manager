@@ -18,7 +18,7 @@ fn presets_roundtrip_without_materializing_every_inherited_command() {
         ("grid-left", "BracketOpen", "F5"),
         ("classic", "A", "F2"),
     ];
-    assert_eq!(presets().as_array().unwrap().len(), expected.len());
+    assert_eq!(presets_for(None).as_array().unwrap().len(), 7);
     for (preset, attack, army) in expected {
         let data = view(&[], preset).unwrap();
         assert_eq!(data["preset"], preset);
@@ -41,6 +41,146 @@ fn presets_roundtrip_without_materializing_every_inherited_command() {
         assert!(copy.len() < 150);
         assert_eq!(view(&copy, "").unwrap(), data);
     }
+}
+
+#[test]
+fn all_seven_settings_only_profiles_roundtrip_and_only_new_bindings_are_saved() {
+    let profiles = [
+        ("standard", ""),
+        ("standard-left", "Suffix=_NRS\r\n"),
+        ("grid", "Grid=1\r\nSuffix=_GLS\r\n"),
+        ("grid-left", "Grid=1\r\nSuffix=_GRS\r\n"),
+        ("classic", "AllowSetConflicts=1\r\nSuffix=_SC1\r\n"),
+        ("us", "Suffix=_USD\r\n"),
+        ("us-left", "Suffix=_USDL\r\n"),
+    ];
+    let list = presets_for(None);
+    for (position, (id, fields)) in profiles.iter().enumerate() {
+        let file = format!("[Settings]\r\n{fields}");
+        assert_eq!(list[position]["id"], *id);
+        assert_eq!(list[position]["source"], "reference");
+        assert_eq!(edit(b"", id, &json!({})).unwrap(), file.as_bytes());
+        assert_eq!(
+            edit(file.as_bytes(), "", &json!({})).unwrap(),
+            file.as_bytes()
+        );
+        let changed = edit(
+            file.as_bytes(),
+            id,
+            &json!({"TargetChoose":["LeftMouseButton","W"],"Attack":["U"]}),
+        )
+        .unwrap();
+        let data = view(&changed, "").unwrap();
+        assert_eq!(data["preset"], *id);
+        let target = command(&data, "TargetChoose");
+        assert_eq!(target["section"], "Hotkeys");
+        assert_eq!(target["name"], "选择技能或AI目标");
+        assert_eq!(target["group"], "单位管理");
+        assert_eq!(target["keys"], json!(["LeftMouseButton", "W"]));
+        assert_eq!(command(&data, "Attack")["section"], "Commands");
+        assert_eq!(command(&data, "Attack")["keys"], json!(["U"]));
+        assert!(changed.starts_with(file.as_bytes()));
+        assert!(changed.len() < 160);
+    }
+}
+
+#[test]
+fn contradictory_or_unknown_settings_are_not_invented_layouts() {
+    for text in [
+        "[Settings]\nSuffix=_UNKNOWN",
+        "[Settings]\nGrid=1\nSuffix=_USD",
+        "[Settings]\nGrid=0\nSuffix=_GRS",
+        "[Settings]\nGrid=2",
+        "[Settings]\nGrid=1\ngrid=1",
+        "[Settings]\nSuffix=_USDL\nsuffix=_NRS",
+        "[Other]\nname=x",
+    ] {
+        assert!(view(text.as_bytes(), "").is_err());
+        assert!(edit(text.as_bytes(), "", &json!({})).is_err());
+    }
+    let model = view(b"[Settings]\nSuffix=_USDL", "").unwrap();
+    assert_eq!(model["source"], "reference");
+    assert_eq!(command(&model, "Attack")["unresolved"], true);
+    assert!(!model["commands"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|row| row["id"] == "CommandButton00"));
+}
+
+#[test]
+#[ignore = "read-only local SC2 client; no game process or account writes"]
+fn local_game_catalog_is_verified_and_cleared_after_switch() {
+    let doc = crate::library::documents();
+    let root = crate::library::find_game(&doc).expect("game unavailable");
+    let start = std::time::Instant::now();
+    let list = presets_for(Some(&root));
+    println!(
+        "verified catalog loading: {} ms",
+        start.elapsed().as_millis()
+    );
+    assert_eq!(list.as_array().unwrap().len(), 7);
+    assert!(list
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|layout| layout["source"] == "game"));
+    let current = game::current().unwrap();
+    println!("localized entries: {}", current.labels.len());
+    assert!(current.labels.len() >= 260);
+    assert!(current
+        .labels
+        .get("TargetChoose")
+        .is_some_and(|(name, group)| name == "选择技能或AI目标" && group == "单位管理"));
+    for layout in catalog::LAYOUTS {
+        let data = view(&[], layout.id).unwrap();
+        assert_eq!(data["source"], "game");
+        let rows = data["commands"].as_array().unwrap();
+        let globals = rows
+            .iter()
+            .filter(|item| item["section"] == "Hotkeys")
+            .count();
+        let unknown = rows
+            .iter()
+            .filter(|item| item["unresolved"] == true)
+            .count();
+        println!("{} global: {globals}, unresolved: {unknown}", layout.id);
+        assert_eq!(globals, if layout.grid() { 264 } else { 249 });
+        assert!(command(&data, "TargetChoose")["keys"] == json!(["LeftMouseButton"]));
+        let us = matches!(layout.id, "us" | "us-left");
+        let left = matches!(layout.id, "grid-left" | "standard-left" | "us-left");
+        let ping = command(&data, "QuickPing")["keys"].as_array().unwrap();
+        assert_eq!(ping.len(), 1);
+        assert_eq!(ping[0] == "Alt+LeftMouseButton", !us);
+        assert!(command(&data, "ArmySelect")["keys"] == json!([if left { "F5" } else { "F2" }]));
+        if layout.grid() {
+            assert!(
+                command(&data, "CommandButton00")["keys"] == json!([if left { "U" } else { "Q" }])
+            );
+            assert!(command(&data, "Attack")["keys"] == command(&data, "CommandButton04")["keys"]);
+        } else {
+            assert!(command(&data, "Attack")["keys"] == json!([if left { "K" } else { "A" }]));
+        }
+        assert!(rows
+            .iter()
+            .flat_map(|row| row["keys"].as_array().unwrap())
+            .all(|key| key
+                .as_str()
+                .is_some_and(|token| token.is_ascii() && !token.contains('/'))));
+        assert!(rows
+            .iter()
+            .all(|item| item["section"] != "Hotkeys" || item["unresolved"] != true));
+        let copy = edit(&[], layout.id, &json!({})).unwrap();
+        assert!(Some(copy.as_slice()) == current.template(layout).map(str::as_bytes));
+        assert!(view(&copy, "").unwrap() == data);
+    }
+    let other = presets_for(None);
+    assert!(other
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|layout| layout["source"] == "reference"));
+    assert!(game::current().is_none());
 }
 
 #[test]

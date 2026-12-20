@@ -53,6 +53,7 @@ class ReleaseTools(TestCase):
         self.addCleanup(channel.stop)
         for item in ("native/src/main.rs", "native/src/lib.rs", "native/src/keys/global.tsv", "web/src/main.tsx",
                      "web/src/ui.css", "web/bundle.mjs", "web/package-lock.json", "web/package.json", "web/tsconfig.json",
+                     "native/build.rs", "native/assets/liang-manager.rc", "native/assets/liang-manager.ico",
                      "scripts/package_windows.py", "scripts/installer.wxs", "LICENSE", "THIRD_PARTY_NOTICES.md"):
             self.write(item, item.encode())
         self.write("native/Cargo.toml", b'[package]\nname="liang-sc-manager"\nversion="1.2.3"\n')
@@ -138,7 +139,8 @@ class ReleaseTools(TestCase):
         self.write("docs/STATUS.md", b"updated after build")
         self.assertEqual(verify.check_manifest(), self.msi)
         for relative in ("web/src/ui.css", "web/package-lock.json", "native/Cargo.lock", "native/src/keys/global.tsv",
-                         "scripts/installer.wxs", "THIRD_PARTY_NOTICES.md", "web/dist/index.html", self.msi, self.portable,
+                         "native/assets/liang-manager.ico", "native/build.rs", "scripts/installer.wxs",
+                         "THIRD_PARTY_NOTICES.md", "web/dist/index.html", self.msi, self.portable,
                          *(self.dist / name for name in verify.PAYLOAD.values())):
             path = self.root / relative
             old = path.read_bytes()

@@ -89,7 +89,8 @@ def fingerprint(path):
 
 def source_sha256(root):
     inputs = {root / name for name in (
-        "native/Cargo.toml", "native/Cargo.lock", "native/src/main.rs", "native/src/lib.rs",
+        "native/Cargo.toml", "native/Cargo.lock", "native/build.rs", "native/assets/liang-manager.rc",
+        "native/assets/liang-manager.ico", "native/src/main.rs", "native/src/lib.rs",
         "web/package.json", "web/package-lock.json", "web/tsconfig.json", "web/bundle.mjs", "web/src/main.tsx",
         "scripts/package_windows.py", "scripts/installer.wxs", *NOTICES,
     )}
@@ -172,6 +173,7 @@ def build_msi(stage, version):
     tools = wix_bin(stage)
     obj = stage / "installer.wixobj"
     run(tools / "candle.exe", "-nologo", "-arch", "x64", f"-dVersion={version}", f"-dPayload={stage}",
+        f"-dProjectRoot={ROOT}",
         "-out", obj, ROOT / "scripts/installer.wxs")
     run(tools / "light.exe", "-nologo", "-sval", "-spdb", "-out", installer, obj)
     if not 0 < installer.stat().st_size <= MAX_PACKAGE:

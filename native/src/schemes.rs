@@ -26,13 +26,33 @@ fn scheme(library: &Library, account: &str, name: &str) -> Answer<PathBuf> {
     files::local(&path, true)?;
     Ok(path)
 }
+fn destination(library: &Library, account: &str, name: &str) -> Answer<PathBuf> {
+    if keys::is_builtin(name) {
+        return Err("此名称为游戏预设保留，请换个名称。".into());
+    }
+    scheme(library, account, name)
+}
+
+fn read_profile(path: &Path) -> Answer<Vec<u8>> {
+    let data = read_small(path, 2 * 1024 * 1024)?;
+    if data.is_empty()
+        || matches!(
+            data.as_slice(),
+            [0xef, 0xbb, 0xbf] | [0xff, 0xfe] | [0xfe, 0xff]
+        )
+    {
+        return Err("此方案为空，无法判断原有布局。请从游戏重新导出。".into());
+    }
+    Ok(data)
+}
+
 fn source(library: &Library, args: &Value) -> Answer<(Vec<u8>, String)> {
     let name = label(args, "name");
     if name.is_empty() {
         return Ok((vec![], String::new()));
     }
     let path = scheme(library, &label(args, "account"), &name)?;
-    let data = read_small(&path, 4194304)?;
+    let data = read_profile(&path)?;
     let hash = digest(&data);
     if args.get("hash").is_some() && label(args, "hash") != hash {
         return Err("方案在外部有改动，请先重新打开。".into());
@@ -84,11 +104,11 @@ pub fn write(
             .file_stem()
             .and_then(|stem| stem.to_str())
             .ok_or("无法识别方案名称。")?;
-        let data = read_small(&path, 4194304)?;
+        let data = read_profile(&path)?;
         keys::view(&data, "")?;
         return apply(
             "导入快捷键",
-            vec![create(scheme(library, &account, imported)?, data)],
+            vec![create(destination(library, &account, imported)?, data)],
             imported,
         );
     }
@@ -97,7 +117,7 @@ pub fn write(
     }
     let (data, hash) = source(library, args)?;
     if action == "keysSave" {
-        let path = scheme(library, &account, &target)?;
+        let path = destination(library, &account, &target)?;
         let updated = keys::edit(&data, &label(args, "preset"), &args["changes"])?;
         keys::view(&updated, "")?;
         let mut change = create(path, updated);
@@ -106,14 +126,23 @@ pub fn write(
         }
         return apply("保存快捷键", vec![change], &target);
     }
-    let path = scheme(library, &account, &name)?;
     let config = library
         .root
         .join("Accounts")
         .join(&account)
         .join("Variables.txt");
     if operation == "default" {
-        keys::view(&data, "")?;
+        let profile = if name.is_empty() {
+            keys::installed_profile(&label(args, "preset"))
+                .ok_or("未读取到对应的本机游戏预设，请检查游戏安装目录。")?
+        } else {
+            if keys::is_builtin(&name) {
+                return Err("方案文件与游戏预设同名，请先另存为新名称。".into());
+            }
+            keys::view(&data, "")?;
+            &name
+        };
+        let path = scheme(library, &account, profile)?;
         let original = read_small(&config, 4194304)?;
         let current =
             keys::current(&original).ok_or("请先在游戏里选择一次自定义方案并正常退出。")?;
@@ -124,13 +153,21 @@ pub fn write(
         {
             return Err("账号当前默认方案已变动，请刷新后重新选择。".into());
         }
-        let mut change = create(config, keys::make_default(&original, &name)?);
+        if keys::is_builtin(&current)
+            && scheme(library, &account, &current)?
+                .try_exists()
+                .map_err(|_| "无法核对同名方案。")?
+        {
+            return Err("当前默认方案与游戏预设同名，请先在游戏内核对。".into());
+        }
+        let mut change = create(config, keys::make_default(&original, profile)?);
         change.expected = Some(digest(&original));
-        if files::hash(&path)? != hash {
+        if !name.is_empty() && files::hash(&path)? != hash {
             return Err("方案已经改变，请重新打开。".into());
         }
-        return apply("设置账号默认快捷键", vec![change], &name);
+        return apply("设置账号默认快捷键", vec![change], profile);
     }
+    let path = scheme(library, &account, &name)?;
     if operation == "export" {
         let folder = picker(Prompt::ExportKeys).ok_or("已取消导出。")?;
         files::local(&folder, false)?;
@@ -148,7 +185,10 @@ pub fn write(
         } else {
             label(args, "targetAccount")
         };
-        changes.push(create(scheme(library, &target_account, &target)?, data));
+        changes.push(create(
+            destination(library, &target_account, &target)?,
+            data,
+        ));
     }
     if matches!(operation.as_str(), "rename" | "delete" | "move") {
         for reference in [config, library.root.join("Variables.txt")] {

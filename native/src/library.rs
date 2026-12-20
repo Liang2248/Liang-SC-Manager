@@ -116,7 +116,7 @@ pub fn find_game(root: &Path) -> Option<PathBuf> {
                 line.split_once('=')
                     .filter(|(name, _)| name.trim().eq_ignore_ascii_case("executable"))
             })
-            .map(|(_, value)| value.trim().trim_matches('"'))?,
+            .map(|(_, value)| value.trim_end_matches('\0').trim().trim_matches('"'))?,
     );
     files::local(&executable, false).ok()?;
     executable
@@ -444,7 +444,8 @@ impl Library {
             .map(PathBuf::from)
             .or_else(|| find_game(&self.root));
         let available = install.as_deref().is_some_and(installed);
-        json!({"accounts":self.accounts,"profiles":self.profiles,"root":self.root,"presets":keys::presets(),"replays":replays,"saves":saves,"install":install,"installed":available,"skipped":self.skipped,"prefs":prefs,"version":env!("CARGO_PKG_VERSION"),"updates":crate::update::configured()})
+        let presets = keys::presets_for(install.as_deref().filter(|_| available));
+        json!({"accounts":self.accounts,"profiles":self.profiles,"root":self.root,"presets":presets,"replays":replays,"saves":saves,"install":install,"installed":available,"skipped":self.skipped,"prefs":prefs,"version":env!("CARGO_PKG_VERSION"),"updates":crate::update::configured()})
     }
     pub fn batch(&mut self, ids: &[Value]) -> Answer {
         if ids.len() > 32 {

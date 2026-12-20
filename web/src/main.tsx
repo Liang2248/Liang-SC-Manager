@@ -1,18 +1,15 @@
 import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'react'
 import {createRoot} from 'react-dom/client'
 import * as Dialog from '@radix-ui/react-dialog'
-import * as Popover from '@radix-ui/react-popover'
-import {Clapperboard,Keyboard,Archive,Settings2,History,ChevronDown,RefreshCw,Pause,Play,Orbit,Check,CheckCircle2,ChevronRight,FolderOpen,Sun,Moon,Monitor,ShieldCheck,ArrowDownToLine,UsersRound,FolderCog,Palette,PencilLine,X,LoaderCircle,AlertCircle,HardDrive,Database,UserRound,Globe2,ArrowLeft,Undo2} from 'lucide-react'
+import {AccountDirectory,ScopePicker,useDirectory,type Owner,type Profile,type Scope} from './Accounts'
+import {Clapperboard,Keyboard,Archive,Settings2,History,ChevronDown,RefreshCw,Pause,Play,Check,CheckCircle2,ChevronRight,FolderOpen,Sun,Moon,Monitor,ShieldCheck,ArrowDownToLine,UsersRound,FolderCog,Palette,PencilLine,X,LoaderCircle,AlertCircle,HardDrive,Database,UserRound,Globe2,ArrowLeft,Undo2} from 'lucide-react'
 import './ui.css'
 import Keys from './Keys'
 import Library from './Library'
 
-type Profile={id:string;account:string;region:string;label:string;player:string;count:number;tail:string;last:string}
-type Owner={id:string;label:string;current:string;tail:string;last:string;schemes:{name:string}[]}
 type Prefs=Record<string,any>
 type Model={accounts:Owner[];profiles:Profile[];presets:{id:string;name:string;description:string}[];root:string;installed:boolean;install?:string;replays:any[];saves:any[];version:string;updates:boolean;skipped:number;prefs:Prefs;checking?:boolean}
 type Page='keys'|'replays'|'saves'|'settings'
-type Scope={account:string;profile:string}
 type Update={version:string;notes:string}
 type RequestArgs=Record<string,unknown>
 type Response={id:string;error?:string;value?:any}
@@ -32,24 +29,6 @@ const explain=(error:unknown)=>error instanceof Error?error.message:String(error
 function Modal({title,children,close,locked=false}:{title:string;children:ReactNode;close:()=>void;locked?:boolean}){
   return <Dialog.Root open onOpenChange={open=>{if(!open&&!locked)close()}}><Dialog.Portal><Dialog.Overlay className="scrim"/><Dialog.Content className="sheet" aria-describedby={undefined}><header><Dialog.Title>{title}</Dialog.Title><Dialog.Close className="icon" disabled={locked} aria-label="关闭"><X/></Dialog.Close></header>{children}</Dialog.Content></Dialog.Portal></Dialog.Root>
 }
-function avatar(name:string,index:number){return <span className={'avatar hue'+index%5}>{name?Array.from(name)[0].toUpperCase():<Globe2/>}</span>}
-function ScopePicker({data,scope,change,keys}:{data:Model;scope:Scope;change:(scope:Scope)=>void;keys:boolean}){
- const [open,setOpen]=useState(false)
- const owner=data.accounts.find(item=>item.id===scope.account)
- const roles=data.profiles.filter(item=>item.account===scope.account)
- const selected=roles.find(item=>item.id===scope.profile)
- const choose=(account:string,profile='')=>{setOpen(false);change({account,profile})}
- const name=(!keys&&selected?.label)||owner?.label||(data.accounts.length?'全部账号':'未找到账号')
- const regions=[...new Set(roles.map(role=>role.region))]
- const detail=!owner?'本机资料':keys?owner.schemes.length+' 套自定义':selected?selected.region+' · '+selected.tail:regions.join(' / ')||'暂无角色'
- return <Popover.Root open={open} onOpenChange={setOpen}><Popover.Trigger className="switcher" aria-label="切换账号与角色">{avatar(owner?name:'',data.accounts.indexOf(owner!)+1)}<span title={name+' · '+detail}><b>{name}</b><small>{detail}</small></span><ChevronDown size={15}/></Popover.Trigger><Popover.Portal><Popover.Content className="people" side="right" align="start" sideOffset={14} collisionPadding={12}>
-  <h3>{keys?'选择账号 · 同一账号下各地区共用方案':'选择账号或角色'}</h3><div className="people-list">
-  {!keys&&<button onClick={()=>choose('')}>{avatar('',0)}<span><b>全部账号</b><small>浏览所有地区的录像和存档</small></span>{!owner&&<Check/>}</button>}
-  {data.accounts.map((account,index)=>{const roles=data.profiles.filter(role=>role.account===account.id);return <div key={account.id} className="person"><button onClick={()=>choose(account.id)}>{avatar(account.label,index+1)}<span><b>{account.label} <em>···{account.tail}</em></b><small>{[...new Set(roles.map(role=>role.region))].join(' / ')||'暂无角色'} · {account.schemes.length} 套方案{account.last?' · '+account.last.slice(0,10):''} </small></span>{account.id===scope.account&&(keys||!selected)&&<Check/>}</button>
-  {!keys&&roles.map(role=><button key={role.id} className="character" onClick={()=>choose(account.id,role.id)}><span><b>{role.region}　{role.label}</b><small>{role.count} 场录像 · 角色尾号 {role.tail}</small></span>{selected===role&&<Check/>}</button>)}</div>})}
-  {!data.accounts.length&&<p>在设置中选择包含 Accounts 的游戏文档目录。</p>}</div></Popover.Content></Popover.Portal></Popover.Root>
-}
-
 type RecordItem={path:string;status:string;current:string|null;canRestore:boolean}
 type Receipt={id:string;title:string;date:string;state:string;items:RecordItem[]}
 function Recovery({close,refresh,notice}:{close:()=>void;refresh:()=>Promise<void>;notice:(s:string)=>void}){
@@ -66,14 +45,14 @@ function Recovery({close,refresh,notice}:{close:()=>void;refresh:()=>Promise<voi
 const pages=[['replays','录像库',Clapperboard],['keys','快捷键',Keyboard],['saves','地图存档',Archive]] as const
 const settings=[['people','账号与角色',UsersRound],['paths','资料位置',FolderCog],['appearance','外观',Palette],['update','版本与更新',ArrowDownToLine]] as const
 function Setting({title,note,children}:{title:string;note?:string;children:ReactNode}){return <div className="setting"><div><b>{title}</b><small>{note}</small></div><div>{children}</div></div>}
-function Settings({data,prefer,refresh,scan,updates,history,notice}:{data:Model;prefer:(changes:Prefs)=>Promise<void>;refresh:()=>Promise<void>;scan:(action:string)=>Promise<void>;updates:ReactNode;history:()=>void;notice:(msg:string)=>void}){
+function Settings({data,directory,prefer,refresh,scan,updates,history,notice,scope,onScope}:{data:Model;directory:ReturnType<typeof useDirectory>;prefer:(changes:Prefs)=>Promise<void>;refresh:()=>Promise<void>;scan:(action:string)=>Promise<void>;updates:ReactNode;history:()=>void;notice:(msg:string)=>void;scope:Scope;onScope:(scope:Scope)=>void}){
  const [tab,setTab]=useState('people'),[rename,setRename]=useState<{key:string;name:string;original:string}>(),[reset,setReset]=useState(false)
  const edit=(key:string,name:string)=><button className="icon" title="编辑显示名称" aria-label={'编辑名称 '+name} onClick={()=>setRename({key,name:data.prefs.aliases?.[key]||'',original:name})}><PencilLine/></button>
  async function saveAlias(){if(!rename)return;try{await prefer({aliases:{...data.prefs.aliases,[rename.key]:rename.name.trim()}});await refresh();setRename(undefined);notice('已更新本机显示名称')}catch(error){notice(explain(error))}}
  const choose=(action:string)=>void scan(action).catch(reason=>notice(explain(reason)))
  return <div className="settings"><h1>设置</h1><div className="setting-body"><nav>{settings.map(([key,name,Icon])=><button key={key} aria-current={tab===key} onClick={()=>setTab(key)}><Icon/>{name}</button>)}</nav><div className="setting-scroll" key={tab}>
- {tab==='people'&&<><h2>账号与角色</h2><p>昵称来自与角色编号相符的录像。你也可以给账号或角色取个好记的名字。</p>{data.accounts.map((owner,index)=><section key={owner.id}><div className="owner">{avatar(owner.label,index+1)}<div><b>{owner.label}</b><small>账号尾号 {owner.tail} · {owner.current?'默认方案：'+owner.current:'尚未选择自定义方案'}</small></div>{edit(owner.id,owner.label)}</div>{data.profiles.filter(role=>role.account===owner.id).map(role=><Setting key={role.id} title={role.region+'　'+role.label} note={(role.player&&role.player!==role.label?'游戏昵称：'+role.player+' · ':'')+'角色尾号 '+role.tail+' · '+role.count+' 场录像'+(role.last?' · 最近 '+role.last.slice(0,10):'')}>{edit(owner.id+'/'+role.id,role.label)}</Setting>)}</section>)}{!data.accounts.length&&<button className="btn" onClick={()=>setTab('paths')}>检查游戏文档位置 <ChevronRight/></button>}</>}
- {tab==='paths'&&<><h2>资料位置</h2><p>游戏文档存放录像、存档和方案。安装目录用于核对录像的打开方式。</p><section>{[['游戏文档',data.root,'Root'],['游戏安装目录',data.install||'未找到，不影响本地浏览','Install']].map(([title,path,action])=><Setting key={action} title={title} note={path}><button className="btn" onClick={()=>choose('choose'+action)}><FolderOpen/>选择</button><button className="icon" title="恢复自动查找" onClick={()=>choose('reset'+action)}><Undo2/></button></Setting>)}</section><section><Setting title="备份与恢复" note="按操作时间找回旧方案、游戏存档和录像。"><button className="btn" onClick={history}>查看记录</button></Setting><Setting title="录像索引" note="重新读取地图、玩家和存档线索，保留收藏与备注。"><button className="btn" onClick={()=>setReset(true)}>重建索引</button></Setting></section></>}
+ {tab==='people'&&<AccountDirectory key={data.root} directory={directory} scope={scope} change={onScope} edit={edit} paths={()=>setTab('paths')}/>}
+ {tab==='paths'&&<><h2>资料位置</h2><p>游戏文档存放录像、存档和方案。从安装目录读取游戏快捷键预设，并核对录像的打开方式。</p><section>{[['游戏文档',data.root,'Root'],['游戏安装目录',data.install||'未找到，不影响本地浏览','Install']].map(([title,path,action])=><Setting key={action} title={title} note={path}><button className="btn" onClick={()=>choose('choose'+action)}><FolderOpen/>选择</button><button className="icon" title="恢复自动查找" onClick={()=>choose('reset'+action)}><Undo2/></button></Setting>)}</section><section><Setting title="备份与恢复" note="按操作时间找回旧方案、游戏存档和录像。"><button className="btn" onClick={history}>查看记录</button></Setting><Setting title="录像索引" note="重新读取地图、玩家和存档线索，保留收藏与备注。"><button className="btn" onClick={()=>setReset(true)}>重建索引</button></Setting></section></>}
  {tab==='appearance'&&<><h2>外观</h2><p>选择窗口配色和切页效果。</p><div className="themes">{([['light','浅色',Sun],['dark','深色',Moon],['system','跟随系统',Monitor]] as const).map(([key,title,Icon])=><button className={'theme '+key} aria-pressed={(data.prefs.theme||'system')===key} key={key} onClick={()=>void prefer({theme:key})}><div className="mini"><i/><i/><i/></div><span><Icon/>{title}{(data.prefs.theme||'system')===key&&<Check/>}</span></button>)}</div><section><Setting title="减少动效" note="关闭页面切换动画。系统减弱动效设置始终优先。"><button className="toggle" aria-label="减少动效" role="switch" aria-checked={data.prefs.motion===false} onClick={()=>void prefer({motion:data.prefs.motion===false})}/></Setting></section></>}
  {tab==='update'&&<><h2>版本与更新</h2><p>Liang SC Manager　{data.version}　·　Windows x64　·　MIT</p>{updates}<section><Setting title="隐私" note="账号信息、游戏资料和备份保存在这台电脑上。只有启用的更新功能会请求发布源。"><ShieldCheck/></Setting></section></>}
  </div></div>
@@ -83,6 +62,7 @@ function Settings({data,prefer,refresh,scan,updates,history,notice}:{data:Model;
 }
 function App(){
  const [data,setData]=useState<Model>(),[page,setPage]=useState<Page>('keys'),[scope,setScope]=useState<Scope>({account:'',profile:''})
+ const directory=useDirectory(data?.accounts,data?.profiles)
  const [error,setError]=useState(''),[note,notice]=useState(''),[history,showHistory]=useState(false),[dirty,setDirty]=useState(false),[paused,setPaused]=useState(false),[loading,setLoading]=useState(true)
  const [pending,setPending]=useState<()=>void>(),[update,setUpdate]=useState<Update|null>(null),[state,stage]=useState(''),[install,setInstall]=useState(false),[ready,setReady]=useState(false),[defer,later]=useState(false)
  const generation=useRef(0),updates=useRef(0),queue=useRef(Promise.resolve()),lock=useRef(false),[remaining,setRemaining]=useState(0)
@@ -159,8 +139,14 @@ function App(){
      }
      await waitFor('.keys-inspect .keys-big-cap')
      await invoke('uiReady')
-     if(data.presets.length!==5)throw Error('模板缺失')
-     for(const item of data.presets){const result=await invoke('keysView',{name:'',account:'',preset:item.id});if(!result.commands?.some((row:any)=>row.id==='TargetChoose'))throw Error('无主键')}
+     if(new Set(data.presets.map(item=>item.id)).size!==7)throw Error('预设缺失')
+     for(const item of data.presets){
+       const result=await invoke('keysView',{name:'',account:'',preset:item.id})
+       const target=result.commands?.find((row:any)=>row.section==='Hotkeys'&&row.id==='TargetChoose')
+       const missing=result.source==='reference'&&['us','us-left'].includes(item.id)
+       if(result.preset!==item.id||target?.group!=='单位管理'||target.name!=='选择技能或AI目标'||
+          (missing?(!target.unresolved||target.keys.length):target.keys[0]!=='LeftMouseButton'))throw Error('预设读取不一致')
+     }
      if(data.replays.length)await invoke('batch',{ids:[data.replays[0].id],last:true})
      await invoke('history')
      if(stopped)return
@@ -228,8 +214,8 @@ function App(){
  const navigation=(next:Page)=>{if(next!==page)guard(()=>setPage(next))}
  const switchOwner=scope.account||data?.accounts[0]?.id||''
  const updatesPanel=!data?.updates?<section><Setting title="本地离线版" note="此版本未连接更新源。如需升级，请使用发布者提供的新版安装包。"><ShieldCheck/></Setting></section>:<section>{['手动检查','每日检查，下载前询问','自动下载，退出时询问安装'].map((title,index)=><Setting key={title} title={title}><button className="toggle" role="radio" aria-label={title} aria-checked={mode===index} onClick={()=>{cancel();setUpdate(null);setReady(false);void prefer({updateMode:index})}}/></Setting>)}<Setting title={state||(update?'发现版本 '+update.version:'检查新版')} note={update?.notes}>{state?<button className="btn" onClick={cancel}>取消</button>:<button className="primary" onClick={()=>ready?guard(()=>setInstall(true)):update?void download(update):void check()}>{ready?'退出并安装':update?'下载更新':'立即检查'}</button>}{ready&&!defer&&<button className="btn" onClick={()=>later(true)}>稍后安装</button>}</Setting></section>
- return <div className="layout"><aside className="rail"><div className="brand"><span><Orbit size={24}/></span><div>Liang <b>SC</b><small>MANAGER</small></div></div>
- {data&&<ScopePicker data={data} scope={page==='keys'?{account:switchOwner,profile:''}:scope} change={change} keys={page==='keys'}/>}
+ return <div className="layout"><aside className="rail"><div className="brand"><span aria-hidden="true"/><div>Liang <b>SC</b><small>MANAGER</small></div></div>
+ {data&&<ScopePicker key={data.root} directory={directory} scope={page==='keys'?{account:switchOwner,profile:''}:scope} change={change} keys={page==='keys'}/>}
  <nav className="nav">{pages.map(([id,title,Icon])=><button key={id} aria-current={page===id} onClick={()=>navigation(id)}><Icon/>{title}{page===id&&<span/>}</button>)}</nav>
  <div className="rail-foot"><div className="index"><button title={paused?'继续读取录像':'暂停读取录像'} disabled={!remaining} onClick={()=>setPaused(value=>!value)}>{remaining?(paused?<Play/>:<Pause/>):<CheckCircle2/>}{remaining?(paused?'已暂停 · ':'解析中 · ')+remaining:'本地资料'}</button><button className="icon" disabled={loading} title="重新扫描 F5" onClick={()=>guard(rescan)}><RefreshCw className={loading?'spin':''}/></button></div>
  {data&&data.skipped>0&&<small title="已跳过不可访问的文件、链接或云端占位文件。请检查本地可用性和权限。">有 {data.skipped} 项无法读取</small>}
@@ -238,7 +224,7 @@ function App(){
  <main>{error&&<div className="issue"><AlertCircle/>{error}<button className="btn" onClick={()=>void refresh().catch(()=>{})}>重试</button></div>}
  {!data&&!error&&<div className="loading"><LoaderCircle className="spin"/>正在识别本机账号…</div>}
  {data&&<div className="page" data-screen={page} key={page==='keys'?page+switchOwner+':'+editorVersion:page==='settings'?page:'library'}>
- {page==='keys'?<Keys data={data} account={switchOwner} invoke={invoke} refresh={refresh} notice={notice} dirty={setDirty}/>:page==='settings'?<Settings data={data} prefer={prefer} refresh={refresh} scan={scan} updates={updatesPanel} history={()=>showHistory(true)} notice={notice}/>:<Library data={data} account={scope.account} profile={scope.profile} invoke={invoke} refresh={refresh} notice={notice} page={page} navigate={setPage} history={()=>showHistory(true)} prefer={prefer}/>}
+ {page==='keys'?<Keys data={data} account={switchOwner} invoke={invoke} refresh={refresh} notice={notice} dirty={setDirty}/>:page==='settings'?<Settings data={data} directory={directory} prefer={prefer} refresh={refresh} scan={scan} updates={updatesPanel} history={()=>showHistory(true)} notice={notice} scope={scope} onScope={change}/>:<Library data={data} account={scope.account} profile={scope.profile} invoke={invoke} refresh={refresh} notice={notice} page={page} navigate={setPage} history={()=>showHistory(true)} prefer={prefer}/>}
  </div>}
  </main>
  {pending&&<Modal title="快捷键还有未保存的改动" close={()=>setPending(undefined)}><p>继续将放弃这次修改。若要保留，请返回编辑器并按 Ctrl + S。</p><footer><button className="btn" onClick={()=>{resetEditor(value=>value+1);setDirty(false);setPending(undefined);pending()}}>放弃修改并继续</button><button className="primary" onClick={()=>setPending(undefined)}>返回编辑</button></footer></Modal>}

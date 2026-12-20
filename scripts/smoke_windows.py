@@ -71,7 +71,7 @@ def check(documents, directory, *, payload=None):
         required.add("batch")
         if snapshot(documents) != before:
             raise RuntimeError("Check unexpectedly changed the synthetic game directory.")
-    if (process.returncode or required - stages.keys() or sum(name == "keysView" for _, name in events) < 6
+    if (process.returncode or required - stages.keys() or sum(name == "keysView" for _, name in events) < 8
             or {"request-error", "blocked", "reply-error", "checkFailed"}.intersection(stages)):
         raise RuntimeError(f"Desktop check failed: {process.returncode}, {stages}")
     return {"synthetic": isolated, "process_ms": elapsed, "stages_ms": stages}

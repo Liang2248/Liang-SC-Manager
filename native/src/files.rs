@@ -458,7 +458,7 @@ fn allowed(root: &Path, relative: &Path) -> Checked<bool> {
     }
 }
 
-fn check_switch(path: &Path, before: &[u8], after: &[u8]) -> Checked<String> {
+fn check_switch(path: &Path, before: &[u8], after: &[u8], restoring: bool) -> Checked<String> {
     let name = crate::keys::current(after).ok_or("无法识别唯一的默认方案字段。")?;
     if !valid_name(&name) || crate::keys::make_default(before, &name)? != after {
         return Err("仅允许修改账号的 hotkeyprofile 值。".into());
@@ -468,6 +468,22 @@ fn check_switch(path: &Path, before: &[u8], after: &[u8]) -> Checked<String> {
         .ok_or(OUTSIDE)?
         .join("Hotkeys")
         .join(format!("{name}.SC2Hotkeys"));
+    if crate::keys::is_builtin(&name) {
+        local(&target, true)?;
+        if target.try_exists().map_err(file_error)? {
+            return Err("账号下有与游戏预设同名的文件，请先核对。".into());
+        }
+        if !restoring
+            && !crate::keys::presets().as_array().is_some_and(|presets| {
+                presets
+                    .iter()
+                    .any(|preset| preset["source"] == "game" && preset["profile"] == name)
+            })
+        {
+            return Err("未能核实游戏预设，请检查安装目录。".into());
+        }
+        return Ok(digest(name.as_bytes()));
+    }
     let scheme = read_bytes(&target, 2 * MIB)?;
     if scheme.is_empty() {
         return Err("目标快捷键方案为空。".into());
@@ -577,7 +593,13 @@ fn recheck(root: &Path, plan: &Plan) -> Checked<()> {
         if let Some(expected) = &plan.scheme {
             let original = read_bytes(&change.path, 2 * MIB)?;
             let replacement = change.data.as_deref().ok_or(OUTSIDE)?;
-            if check_switch(&change.path, &original, replacement)? != *expected {
+            if check_switch(
+                &change.path,
+                &original,
+                replacement,
+                change.restore.is_some(),
+            )? != *expected
+            {
                 return Err("目标方案已更改，请重新预览。".into());
             }
         }
@@ -665,7 +687,7 @@ fn prepare(root: &Path, storage: &Path, changes: Vec<Change>) -> Checked<Vec<Pla
             if Some(digest(&old)) != content {
                 return Err(STALE.into());
             }
-            Some(check_switch(path, &old, data)?)
+            Some(check_switch(path, &old, data, change.restore.is_some())?)
         } else {
             None
         };
@@ -1285,6 +1307,7 @@ fn inspect(
                 &path,
                 &read_bytes(&path, 2 * MIB)?,
                 &read_bytes(&backup, 2 * MIB)?,
+                true,
             )?;
         }
     } else {

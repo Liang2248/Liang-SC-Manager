@@ -3,6 +3,10 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 #[path = "keys/catalog.rs"]
 mod catalog;
+#[path = "keys/game.rs"]
+mod game;
+#[path = "keys/units.rs"]
+mod units;
 
 #[cfg(test)]
 #[path = "keys/tests.rs"]
@@ -228,6 +232,7 @@ impl<'source> Profile<'source> {
         let mut section = Section::Other;
         let mut in_section = false;
         let mut suffix = None;
+        let mut grid = None;
         let lines: Vec<&str> = text.split_inclusive('\n').collect();
         for (index, line) in lines.iter().enumerate() {
             let raw = line.trim();
@@ -263,6 +268,12 @@ impl<'source> Profile<'source> {
                 if key == "suffix" && suffix.replace(record.value).is_some() {
                     return Err("文件包含重复的布局设置。".into());
                 }
+                if key == "grid" {
+                    if grid.is_some() || !matches!(record.value, "0" | "1") {
+                        return Err("文件的 Grid 选项重复或无效。".into());
+                    }
+                    grid = Some(record.value == "1");
+                }
                 continue;
             }
             if key == "ignorehotkeyconflicts" {
@@ -283,12 +294,16 @@ impl<'source> Profile<'source> {
             tabs.insert(section, index + 1);
         }
         if !text.is_empty()
+            && !tabs.contains_key(&Section::Settings)
             && !tabs.contains_key(&Section::Hotkeys)
             && !tabs.contains_key(&Section::Commands)
         {
             return Err("找不到快捷键或单位命令区域，请核实文件。".into());
         }
         let layout = catalog::layout(text.is_empty(), preset, suffix.unwrap_or(""))?;
+        if grid.is_some_and(|enabled| enabled != layout.grid()) {
+            return Err("方案的 Grid 选项与排列后缀不一致，请在游戏中核对。".into());
+        }
         Ok(Self {
             lines,
             tabs,
@@ -298,13 +313,35 @@ impl<'source> Profile<'source> {
     }
 }
 
+pub fn presets_for(install: Option<&std::path::Path>) -> Value {
+    game::refresh(install);
+    presets()
+}
+
+pub(crate) fn is_builtin(name: &str) -> bool {
+    catalog::LAYOUTS
+        .iter()
+        .any(|layout| layout.profile.eq_ignore_ascii_case(name))
+}
+
+pub(crate) fn installed_profile(id: &str) -> Option<&'static str> {
+    let layout = catalog::LAYOUTS.iter().find(|layout| layout.id == id)?;
+    let client = game::current()?;
+    client.template(*layout)?;
+    Some(layout.profile)
+}
+
 pub fn presets() -> Value {
+    let client = game::current();
     Value::Array(
         catalog::LAYOUTS
             .iter()
             .map(|layout| {
                 json!({
-                    "id":layout.id, "name":layout.name, "description":layout.description
+                    "id":layout.id, "name":client.as_ref().map_or(layout.name, |client| client.name(*layout)), "description":layout.description,
+                    "source": if client.is_some() { "game" } else { "reference" },
+                    "build":client.as_ref().map(|_|game::VERSION),
+                    "profile": layout.profile
                 })
             })
             .collect(),
@@ -348,7 +385,17 @@ fn extras(profile: &Profile<'_>) -> Vec<(String, Section, String)> {
 }
 
 pub fn view(bytes: &[u8], preset: &str) -> Result<Value, String> {
-    let doc = Document::read(bytes)?;
+    let client = game::current();
+    let doc = if bytes.is_empty() {
+        let layout = catalog::layout(true, preset, "")?;
+        let source = client
+            .as_ref()
+            .and_then(|client| client.template(layout))
+            .unwrap_or_default();
+        Document::read(source.as_bytes())?
+    } else {
+        Document::read(bytes)?
+    };
     let profile = Profile::parse(&doc.text, preset)?;
     let mut commands = Vec::with_capacity(catalog::entries().len() + profile.overrides.len());
     let mut slots = HashMap::new();
@@ -358,12 +405,18 @@ pub fn view(bytes: &[u8], preset: &str) -> Result<Value, String> {
             .filter(|entry| entry.group == "网格按键" && !entry.id.starts_with("CommandButtonAlt"))
         {
             let key = cell.binding(profile.layout);
+            let installed = client
+                .as_ref()
+                .and_then(|game| game.binding(profile.layout, &cell.id, true));
             let changed = profile
                 .overrides
                 .get(&(Section::Hotkeys, cell.id.to_ascii_lowercase()));
             slots.insert(
                 key,
-                (cell.id.as_str(), changed.map(|(_, record)| record.value)),
+                (
+                    cell.id.as_str(),
+                    changed.map(|(_, record)| record.value).or(installed),
+                ),
             );
         }
     }
@@ -374,8 +427,23 @@ pub fn view(bytes: &[u8], preset: &str) -> Result<Value, String> {
         if item.group == "网格按键" && !profile.layout.grid() && custom.is_none() {
             continue;
         }
-        let inherited = item.binding(profile.layout);
-        let mut base = split_keys(inherited);
+        let global = item.section == Section::Hotkeys;
+        let use_grid = !global && profile.layout.grid();
+        let direct = client
+            .as_ref()
+            .filter(|_| !use_grid)
+            .and_then(|game| game.binding(profile.layout, &item.id, global));
+        let reference = item.binding(profile.layout);
+        let inherited = direct.unwrap_or(reference);
+        let unresolved = direct.is_none()
+            && (matches!(profile.layout.id, "us" | "us-left")
+                || reference == "?"
+                || (client.is_some() && !use_grid));
+        let mut base = if unresolved {
+            Vec::new()
+        } else {
+            split_keys(inherited)
+        };
         let mut slot = None;
         if item.section == Section::Commands {
             if let Some((id, changed)) = base.first().and_then(|key| slots.get(key)) {
@@ -392,15 +460,50 @@ pub fn view(bytes: &[u8], preset: &str) -> Result<Value, String> {
             }
         }
         let keys = custom.map_or_else(|| base.clone(), |(_, record)| split_keys(record.value));
-        commands.push(json!({"id":item.id, "name":item.name, "group":item.group,
-            "section":item.section.title(), "keys":keys, "base":base, "custom":custom.is_some(), "known":true, "slot":slot}));
+        let labels = client
+            .as_ref()
+            .filter(|_| global)
+            .and_then(|game| game.labels.get(&item.id));
+        let name = labels.map_or(item.name, |(name, _)| name.as_str());
+        let group = if item.group == "网格按键" {
+            item.group
+        } else {
+            labels.map_or(item.group, |(_, group)| group.as_str())
+        };
+        let mut row = json!({"id":item.id, "name":name, "group":group,
+            "section":item.section.title(), "keys":keys, "base":base, "custom":custom.is_some(), "known":true, "slot":slot});
+        if unresolved {
+            row["unresolved"] = json!(true);
+        }
+        if use_grid {
+            row["reference"] = json!(true);
+        }
+        if !global {
+            if let Some((unit, kind)) = units::classify(&item.id) {
+                row["unit"] = json!(unit);
+                row["kind"] = json!(kind);
+            }
+        }
+        commands.push(row);
     }
     for (id, section, key) in extras(&profile) {
         let (_, record) = &profile.overrides[&(section, key.to_ascii_lowercase())];
         commands.push(json!({"id":id, "name":catalog::extra_name(&key), "group":"地图与扩展",
             "section":section.title(), "keys":split_keys(record.value), "base":[], "custom":true, "known":false}));
     }
-    Ok(json!({"preset":profile.layout.id,"commands":commands}))
+    let source = if client.is_some() {
+        "game"
+    } else {
+        "reference"
+    };
+    let origin = if client.is_some() {
+        format!("本机游戏 {} · {}", game::VERSION, profile.layout.profile)
+    } else {
+        "离线参考 · 未匹配本机游戏资源".to_owned()
+    };
+    Ok(
+        json!({"preset":profile.layout.id,"commands":commands,"source":source,"build":client.as_ref().map(|_|game::VERSION),"origin":origin}),
+    )
 }
 
 fn join_keys(value: &Value) -> Result<String, String> {
@@ -453,7 +556,10 @@ pub fn edit(bytes: &[u8], preset: &str, changes: &Value) -> Result<Vec<u8>, Stri
     let doc = Document::read(bytes)?;
     let template;
     let source = if doc.text.is_empty() {
-        template = catalog::layout(true, preset, "")?.template();
+        let layout = catalog::layout(true, preset, "")?;
+        template = game::current()
+            .and_then(|game| game.template(layout).map(str::to_owned))
+            .unwrap_or_else(|| layout.template());
         template.as_str()
     } else {
         &doc.text

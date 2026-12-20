@@ -1201,6 +1201,232 @@ fn checking_is_read_only_even_when_a_request_claims_confirmation() {
 }
 
 #[test]
+fn restore_builtin_reference_across_volumes_without_creating_a_shadow_file() {
+    let (space, _local, mut app) = split_setup();
+    let folder = space.path().join("测试资料 SC2/Accounts/11110001");
+    let config = folder.join("Variables.txt");
+    let initial = b"volume=17\r\nhotkeyprofile=\"2_GridLeftSide.SC2Hotkeys\" ; original\r\n";
+    fs::write(&config, initial).unwrap();
+    app.dispatch("bootstrap", &json!({})).unwrap();
+    let fake = json!({"account":"11110001","operation":"default","name":"","preset":"classic","confirmed":true});
+    assert!(app.dispatch("keysAction", &fake).is_err());
+    let shadow = folder.join("Hotkeys/2_GridLeftSide.SC2Hotkeys");
+    let create = json!({"account":"11110001","name":"","preset":"grid","target":"2_gridleftside","changes":{},"confirmed":true});
+    assert!(app.dispatch("keysSave", &create).is_err());
+    assert!(!shadow.exists());
+    let mut choose =
+        json!({"account":"11110001","operation":"default","name":"Base","confirmed":true});
+    choose["hash"] = app.dispatch("keysView", &choose).unwrap()["hash"].clone();
+    app.dispatch("keysAction", &choose).unwrap();
+    assert_eq!(
+        keys::current(&fs::read(&config).unwrap()).as_deref(),
+        Some("Base")
+    );
+    fs::write(&shadow, b"[Settings]\n").unwrap();
+    let log = app.dispatch("history", &json!({})).unwrap();
+    assert_eq!(log[0]["items"][0]["canRestore"], false);
+    fs::remove_file(&shadow).unwrap();
+    undo_all(&mut app, &log[0]["id"]);
+    assert_eq!(fs::read(&config).unwrap(), initial);
+    assert!(!shadow.exists());
+}
+
+#[test]
+fn every_template_survives_a_cross_volume_save_change_and_undo() {
+    let (space, _local, mut app) = split_setup();
+    let account = "11110001";
+    let folder = space.path().join("测试资料 SC2/Accounts/11110001/Hotkeys");
+    fs::write(folder.join("Empty.SC2Hotkeys"), b"").unwrap();
+    let snapshot = app.dispatch("bootstrap", &json!({})).unwrap();
+    assert!(app
+        .dispatch("keysView", &json!({"account":account,"name":"Empty"}))
+        .is_err());
+    let presets = snapshot["presets"].as_array().unwrap();
+    assert_eq!(presets.len(), 7);
+    for item in presets {
+        let id = &item["id"];
+        let target = format!("自用 {}", id.as_str().unwrap());
+        let path = folder.join(format!("{target}.SC2Hotkeys"));
+        let create =
+            json!({"account":account,"preset":id,"target":target,"changes":{},"confirmed":true});
+        app.dispatch("keysSave", &create).unwrap();
+        let before = fs::read(&path).unwrap();
+        let mut edit = json!({"account":account,"name":target,"target":target,"confirmed":true});
+        let model = app.dispatch("keysView", &edit).unwrap();
+        assert_eq!(model["preset"], *id);
+        edit["hash"] = model["hash"].clone();
+        edit["changes"] =
+            json!({"TargetChoose":["LeftMouseButton","E","A"],"Marine/Barracks":["Control+M"]});
+        let preview = app.dispatch("keysView", &edit).unwrap();
+        app.dispatch("keysSave", &edit).unwrap();
+        let saved = app
+            .dispatch("keysView", &json!({"account":account,"name":target}))
+            .unwrap();
+        assert_eq!(saved["preset"], *id);
+        assert!(saved["commands"] == preview["commands"]);
+        assert!(fs::read(&path).unwrap().starts_with(&before));
+        let log = app.dispatch("history", &json!({})).unwrap();
+        undo_all(&mut app, &log[0]["id"]);
+        assert_eq!(fs::read(path).unwrap(), before);
+    }
+}
+
+#[test]
+#[ignore = "installed game read-only; synthetic accounts and storage only"]
+fn installed_templates_create_edit_and_switch_in_synthetic_accounts() {
+    use liang_sc_manager::library::{documents, find_game};
+    let install = find_game(&documents()).expect("game unavailable");
+    let (space, _local, mut app) = split_setup();
+    let folder = space.path().join("测试资料 SC2/Accounts/11110001");
+    let config = folder.join("Variables.txt");
+    let original = fs::read(&config).unwrap();
+    let snapshot = app
+        .dispatch_with_picker("chooseInstall", &json!({}), &|prompt| {
+            assert_eq!(prompt, Prompt::Installation);
+            Some(install.clone())
+        })
+        .unwrap();
+    let presets = snapshot["presets"].as_array().unwrap();
+    assert_eq!(presets.len(), 7);
+    for preset in presets {
+        assert!(preset["source"] == "game");
+        let id = preset["id"].as_str().unwrap();
+        let name = format!("临时副本 {id}");
+        let mut args = json!({"account":"11110001","name":"","preset":id,"target":name,"changes":{},"confirmed":true});
+        app.dispatch("keysSave", &args).unwrap();
+        let file = folder.join("Hotkeys").join(format!("{name}.SC2Hotkeys"));
+        let unmodified = fs::read(&file).unwrap();
+        assert!(unmodified == keys::edit(&[], id, &json!({})).unwrap());
+        let mut edit = json!({"account":"11110001","name":name,"target":name,"confirmed":true});
+        let opened = app.dispatch("keysView", &edit).unwrap();
+        assert!(opened["source"] == "game" && opened["preset"] == id);
+        edit["hash"] = opened["hash"].clone();
+        edit["changes"] = json!({"TargetChoose":["LeftMouseButton","E","A","B"]});
+        app.dispatch("keysSave", &edit).unwrap();
+        let saved = app
+            .dispatch("keysView", &json!({"account":"11110001","name":name}))
+            .unwrap();
+        assert!(saved["commands"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(
+                |row| row["id"] == "TargetChoose" && row["keys"] == edit["changes"]["TargetChoose"]
+            ));
+        args["operation"] = json!("default");
+        let shadow = folder.join("Hotkeys").join(format!(
+            "{}.SC2Hotkeys",
+            preset["profile"].as_str().unwrap()
+        ));
+        fs::write(&shadow, &unmodified).unwrap();
+        assert!(app.dispatch("keysAction", &args).is_err());
+        assert_eq!(fs::read(&config).unwrap(), original);
+        assert_eq!(fs::read(&shadow).unwrap(), unmodified);
+        fs::remove_file(&shadow).unwrap();
+        app.dispatch("keysAction", &args).unwrap();
+        assert_eq!(
+            keys::current(&fs::read(&config).unwrap()).as_deref(),
+            preset["profile"].as_str()
+        );
+        let log = app.dispatch("history", &json!({})).unwrap();
+        undo_all(&mut app, &log[0]["id"]);
+        assert_eq!(fs::read(&config).unwrap(), original);
+        app.dispatch("snapshot", &json!({})).unwrap();
+    }
+    let offline = app.dispatch("resetInstall", &json!({})).unwrap();
+    assert!(offline["presets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|preset| preset["source"] == "reference"));
+    assert!(app.dispatch("keysAction", &json!({"account":"11110001","operation":"default","name":"","preset":"classic","confirmed":true})).is_err());
+    assert_eq!(fs::read(&config).unwrap(), original);
+}
+
+#[test]
+#[ignore = "read-only installed client and local profiles; all edits remain in memory"]
+fn local_profiles_match_source_and_keep_secondary_order() {
+    use liang_sc_manager::library::{documents, read_small};
+    let storage = tempfile::tempdir().unwrap();
+    let root = documents();
+    let mut app = Desktop::new(storage.path().join("audit"), Some(root.clone()), true).unwrap();
+    let data = app.dispatch("bootstrap", &json!({})).unwrap();
+    assert!(data["presets"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|item| item["source"] == "game"));
+    let mut checked = 0;
+    let mut alphabet = 0;
+    for owner in data["accounts"].as_array().unwrap() {
+        let account = owner["id"].as_str().unwrap();
+        for scheme in owner["schemes"].as_array().unwrap() {
+            let name = scheme["name"].as_str().unwrap();
+            let path = root
+                .join("Accounts")
+                .join(account)
+                .join("Hotkeys")
+                .join(format!("{name}.SC2Hotkeys"));
+            let bytes = read_small(&path, 2 * 1024 * 1024).unwrap();
+            let args = json!({"name":name,"account":account});
+            let model = app.dispatch("keysView", &args).unwrap();
+            assert!(model["source"] == "game");
+            assert!(keys::edit(&bytes, "", &json!({})).unwrap() == bytes);
+            let row = model["commands"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|row| row["id"] == "TargetChoose")
+                .unwrap();
+            assert!(
+                row["section"] == "Hotkeys"
+                    && row["group"] == "单位管理"
+                    && row["name"] == "选择技能或AI目标"
+            );
+            if let Ok(text) = std::str::from_utf8(&bytes) {
+                let mut hotkeys = false;
+                for line in text.trim_start_matches('\u{feff}').lines().map(str::trim) {
+                    if line.starts_with('[') {
+                        hotkeys = line.eq_ignore_ascii_case("[Hotkeys]");
+                    }
+                    if !hotkeys {
+                        continue;
+                    }
+                    let Some(value) = line.strip_prefix("TargetChoose=") else {
+                        continue;
+                    };
+                    let ordered: Vec<_> = value
+                        .split(',')
+                        .map(str::trim)
+                        .filter(|key| !key.is_empty())
+                        .collect();
+                    assert!(row["custom"] == true && row["keys"] == json!(ordered));
+                    if ordered.len() == 27
+                        && ordered[0] == "LeftMouseButton"
+                        && ('A'..='Z')
+                            .all(|letter| ordered[1..].contains(&letter.to_string().as_str()))
+                    {
+                        alphabet += 1;
+                    }
+                }
+            }
+            let change = json!({"TargetChoose":["LeftMouseButton","Shift+Q"]});
+            let edited = keys::edit(&bytes, "", &change).unwrap();
+            let next = keys::view(&edited, "").unwrap();
+            assert!(next["commands"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|row| row["id"] == "TargetChoose" && row["keys"] == change["TargetChoose"]));
+            assert!(read_small(&path, 2 * 1024 * 1024).unwrap() == bytes);
+            checked += 1;
+        }
+    }
+    println!("read-only profile round trips: {checked}; ordered alphabet profiles: {alphabet}");
+    assert!(checked > 0);
+}
+
+#[test]
 fn existing_hotkeys_reject_stale_edits_then_roundtrip_the_approved_change() {
     let (space, mut app) = setup();
     app.dispatch("bootstrap", &json!({})).unwrap();
